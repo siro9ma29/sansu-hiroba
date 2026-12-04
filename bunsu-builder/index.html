@@ -1,0 +1,1793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>教師提示用・分数ビルダー（小4算数）</title>
+  <style>
+    /* ==========================================================================
+       基本スタイル・カラー変数（教室後方からの視認性を重視した高コントラスト設計）
+       ========================================================================== */
+    :root {
+      --bg-app: #f1f5f9;
+      --bg-panel: #ffffff;
+      --border-color: #cbd5e1;
+      --text-main: #0f172a;
+      --text-sub: #475569;
+
+      /* 分数カラー：1のまとまり（濃い青）と あまり（明るいオレンジ） */
+      --color-whole: #2563eb;
+      --color-whole-dark: #1d4ed8;
+      --color-rem: #f97316;
+      --color-rem-dark: #ea580c;
+
+      /* 比較モード下段用カラー */
+      --color-b-whole: #0d9488;
+      --color-b-rem: #14b8a6;
+
+      --accent-red: #e11d48;
+      --accent-green: #16a34a;
+      --accent-purple: #7c3aed;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Meiryo", "Yu Gothic", sans-serif;
+      background-color: var(--bg-app);
+      color: var(--text-main);
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ==========================================================================
+       1. 上部操作バー（Header）
+       ========================================================================== */
+    .top-bar {
+      background: var(--bg-panel);
+      border-bottom: 2px solid var(--border-color);
+      padding: 8px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      box-shadow: var(--shadow-sm);
+      z-index: 20;
+      min-height: 60px;
+    }
+
+    .toolbar-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #f8fafc;
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1.5px solid #e2e8f0;
+    }
+
+    .btn {
+      appearance: none;
+      border: 2px solid transparent;
+      background: transparent;
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 15px;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: var(--radius-sm);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover {
+      background: #e2e8f0;
+    }
+
+    .btn:active {
+      transform: scale(0.96);
+    }
+
+    .btn.active {
+      background: var(--color-whole);
+      color: #ffffff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-toggle-visual.active-concrete {
+      background: #d97706;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(217, 119, 6, 0.35);
+    }
+
+    .btn-toggle-visual.active-semi {
+      background: #2563eb;
+      color: #fff;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.35);
+    }
+
+    .btn-action {
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      color: var(--text-main);
+    }
+
+    .btn-action.active {
+      background: var(--accent-purple);
+      border-color: var(--accent-purple);
+      color: #ffffff;
+    }
+
+    .btn-hide.active {
+      background: var(--accent-red);
+      border-color: var(--accent-red);
+      color: #ffffff;
+    }
+
+    .btn-reset {
+      background: #fee2e2;
+      color: #b91c1c;
+      border: 2px solid #fca5a5;
+    }
+    .btn-reset:hover {
+      background: #fecaca;
+    }
+
+    /* ==========================================================================
+       2. 中央メインステージ（Main Stage）
+       ========================================================================== */
+    .main-stage {
+      flex: 1;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background-color: #ffffff;
+      overflow: hidden;
+      transition: background 0.2s ease;
+    }
+
+    /* 単体表示コンテナ */
+    .single-view {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+    }
+
+    .single-view svg {
+      width: 100%;
+      height: 100%;
+      max-width: 1120px;
+      max-height: 440px;
+      overflow: visible;
+    }
+
+    /* 2だん比較表示コンテナ */
+    .compare-view {
+      width: 100%;
+      height: 100%;
+      display: none;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+      padding: 12px 24px;
+      position: relative;
+    }
+
+    .compare-row {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      background: rgba(255, 255, 255, 0.88);
+      border: 2px solid #cbd5e1;
+      border-radius: var(--radius-lg);
+      padding: 10px 16px;
+      flex: 1;
+      max-height: 220px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .compare-row.row-a {
+      border-left: 8px solid var(--color-whole);
+    }
+
+    .compare-row.row-b {
+      border-left: 8px solid var(--color-b-whole);
+    }
+
+    .compare-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 230px;
+      flex-shrink: 0;
+    }
+
+    .compare-svg-wrap {
+      flex: 1;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .compare-svg-wrap svg {
+      width: 100%;
+      height: 100%;
+      max-height: 180px;
+      overflow: visible;
+    }
+
+    /* SVG内の具体物⇔半具体物フェードトランジション */
+    .layer-concrete,
+    .layer-semi {
+      transition: opacity 0.4s ease;
+    }
+
+    .stage-concrete .layer-concrete { opacity: 1; }
+    .stage-concrete .layer-semi { opacity: 0; }
+
+    .stage-semi .layer-concrete { opacity: 0; }
+    .stage-semi .layer-semi { opacity: 1; }
+
+    /* 1のまとまり分割線のフェード */
+    .whole-divider {
+      transition: opacity 0.35s ease;
+    }
+    .merged-whole .whole-divider {
+      opacity: 0;
+    }
+
+    /* ピースのクリック判定 */
+    .piece-hit {
+      cursor: pointer;
+      transition: fill 0.12s ease;
+    }
+    .piece-hit:hover {
+      fill: rgba(255, 255, 255, 0.22);
+    }
+
+    /* 図かくしカーテン */
+    .stage-curtain {
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        45deg,
+        #1e293b,
+        #1e293b 20px,
+        #334155 20px,
+        #334155 40px
+      );
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      z-index: 15;
+      cursor: pointer;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .stage-curtain.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .curtain-badge {
+      background: rgba(15, 23, 42, 0.85);
+      border: 4px solid #f8fafc;
+      border-radius: 24px;
+      padding: 24px 48px;
+      text-align: center;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.4);
+    }
+
+    .curtain-badge .q-mark {
+      font-size: 64px;
+      font-weight: 900;
+      color: #facc15;
+      line-height: 1.1;
+    }
+
+    .curtain-badge .q-text {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 8px;
+    }
+
+    /* ヒントラベル（ステージ右上） */
+    .stage-hint {
+      position: absolute;
+      top: 10px;
+      right: 16px;
+      background: rgba(255, 255, 255, 0.9);
+      border: 1.5px solid #cbd5e1;
+      border-radius: 999px;
+      padding: 4px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-sub);
+      pointer-events: none;
+      z-index: 5;
+    }
+
+    /* ==========================================================================
+       3. 下部コントロール＆数値・数直線パネル（Footer）
+       ========================================================================== */
+    .bottom-panel {
+      background: var(--bg-panel);
+      border-top: 2px solid var(--border-color);
+      padding: 10px 18px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      box-shadow: 0 -4px 12px rgba(15, 23, 42, 0.06);
+      z-index: 20;
+    }
+
+    .controls-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* 分母・分子ステッパー */
+    .stepper-group {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stepper-box {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #f8fafc;
+      border: 2px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 6px 10px;
+    }
+
+    .stepper-label {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-sub);
+      margin-right: 4px;
+    }
+
+    .btn-step {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: none;
+      background: var(--color-whole);
+      color: #ffffff;
+      font-size: 26px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 0 var(--color-whole-dark);
+      transition: transform 0.1s;
+    }
+
+    .btn-step.num-btn {
+      background: var(--color-rem);
+      box-shadow: 0 3px 0 var(--color-rem-dark);
+    }
+
+    .btn-step:active {
+      transform: translateY(2px);
+      box-shadow: none;
+    }
+
+    .btn-step:disabled {
+      background: #cbd5e1;
+      box-shadow: none;
+      cursor: not-allowed;
+    }
+
+    .stepper-val {
+      font-size: 28px;
+      font-weight: 900;
+      min-width: 38px;
+      text-align: center;
+    }
+
+    /* 小型ステッパー（比較モード用） */
+    .mini-stepper {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .mini-step-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-step-row span.lbl {
+      font-size: 13px;
+      font-weight: 800;
+      width: 32px;
+      color: var(--text-sub);
+    }
+
+    .btn-mini {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: none;
+      background: #475569;
+      color: #fff;
+      font-size: 20px;
+      font-weight: 900;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-mini:active { transform: scale(0.92); }
+    .btn-mini:disabled { background: #cbd5e1; cursor: not-allowed; }
+
+    .mini-val {
+      font-size: 20px;
+      font-weight: 900;
+      min-width: 28px;
+      text-align: center;
+    }
+
+    /* 極太分数表示エリア */
+    .fraction-display-area {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    /* 分数カード＋名前ラベルのたて並び */
+    .frac-col {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 6px;
+    }
+
+    /* 分数の名前ラベル（別わく・タップでかくす） */
+    .name-box {
+      position: relative;
+      min-height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px 14px;
+      border-radius: 999px;
+      border: 2.5px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 20px;
+      font-weight: 900;
+      color: var(--text-main);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .name-box .mask-cover { font-size: 22px; }
+    .name-box.is-blank { visibility: hidden; }
+
+    .frac-card {
+      position: relative;
+      background: #f8fafc;
+      border: 2.5px solid #cbd5e1;
+      border-radius: var(--radius-md);
+      padding: 6px 20px;
+      min-width: 120px;
+      min-height: 78px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: border-color 0.15s, transform 0.1s;
+    }
+
+    .frac-card:hover {
+      border-color: var(--color-whole);
+    }
+
+    .frac-card-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-sub);
+      position: absolute;
+      top: 3px;
+      left: 8px;
+    }
+
+    /* 分数表記（極太括線） */
+    .math-frac {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-weight: 900;
+      line-height: 1;
+    }
+
+    .math-whole {
+      font-size: 40px;
+      color: var(--color-whole-dark);
+    }
+
+    .math-stack {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .math-num {
+      font-size: 28px;
+      padding: 0 6px 2px;
+      color: var(--text-main);
+    }
+
+    .math-bar {
+      width: 100%;
+      min-width: 34px;
+      height: 4px;
+      background-color: var(--text-main);
+      border-radius: 2px;
+    }
+
+    .math-den {
+      font-size: 28px;
+      padding: 3px 6px 0;
+      color: var(--text-main);
+    }
+
+    .eq-sign {
+      font-size: 32px;
+      font-weight: 900;
+      color: var(--text-sub);
+    }
+
+    /* 子と母のくらべ（○の大きさ＝分子・分母の数の大きさ） */
+    .ratio-card {
+      min-width: 96px;
+    }
+
+    .ratio-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      margin-top: 12px;
+      height: 104px;
+    }
+
+    .ratio-slot {
+      height: 48px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .ratio-slot.top { align-items: flex-end; }
+    .ratio-slot.bottom { align-items: flex-start; }
+
+    .ratio-circle {
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-weight: 900;
+      line-height: 1;
+      transition: width 0.25s ease, height 0.25s ease, font-size 0.25s ease;
+    }
+
+    .ratio-circle.child { background: var(--color-rem); }
+    .ratio-circle.mother { background: var(--color-whole); }
+
+    .ratio-circle.empty {
+      background: transparent;
+      border: 2.5px dashed var(--color-rem);
+      color: var(--color-rem);
+    }
+
+    .ratio-bar {
+      width: 56px;
+      height: 4px;
+      border-radius: 2px;
+      background: var(--text-main);
+    }
+
+    /* 個別目隠しカバー（？マスク） */
+    .mask-cover {
+      position: absolute;
+      inset: -2px;
+      background: #334155;
+      color: #facc15;
+      border-radius: inherit;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      font-weight: 900;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.15s ease;
+    }
+
+    .is-masked .mask-cover {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    /* 数直線のときは使わないボタンをうすくする */
+    .toolbar-group.is-off,
+    .btn:disabled {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+
+    /* 比較モード時は下部パネルをシンプルに */
+    body.mode-compare .bottom-panel {
+      display: none;
+    }
+
+    /* レスポンシブ調整（狭い画面向け） */
+    @media (max-width: 900px) {
+      .btn { font-size: 13px; padding: 6px 10px; }
+      .stepper-val { font-size: 22px; }
+      .btn-step { width: 38px; height: 38px; font-size: 22px; }
+      .math-whole { font-size: 32px; }
+      .math-num, .math-den { font-size: 22px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- =====================================================================
+       1. 上部操作バー
+       ===================================================================== -->
+  <header class="top-bar">
+    <!-- 形モデル切替 -->
+    <div class="toolbar-group" role="group" aria-label="形モデル">
+      <button class="btn active" id="btnShapeCircle" onclick="setShape('circle')">🍕 円</button>
+      <button class="btn" id="btnShapeTape" onclick="setShape('tape')">📏 テープ</button>
+      <button class="btn" id="btnShapeBeaker" onclick="setShape('beaker')">🧪 ます</button>
+      <button class="btn" id="btnShapeLine" onclick="setShape('numberline')">↔️ 数直線</button>
+    </div>
+
+    <!-- 表現モード切替（具体物 ⇔ 半具体物） -->
+    <div class="toolbar-group" role="group" aria-label="表現モード" id="groupVisual">
+      <button class="btn btn-toggle-visual active-concrete" id="btnConcrete" onclick="setVisualStage('concrete')">具体物</button>
+      <button class="btn btn-toggle-visual" id="btnSemi" onclick="setVisualStage('semi')">半具体物</button>
+    </div>
+
+    <!-- 表示モード切替（1つで見る ⇔ 2だんでくらべる） -->
+    <div class="toolbar-group" role="group" aria-label="表示モード">
+      <button class="btn active" id="btnModeSingle" onclick="setViewMode('single')">1つで見る</button>
+      <button class="btn" id="btnModeCompare" onclick="setViewMode('compare')">2だんでくらべる</button>
+    </div>
+
+    <!-- 授業提示ギミック -->
+    <div class="toolbar-group" role="group" aria-label="提示ギミック">
+      <button class="btn btn-action" id="btnMergeWhole" onclick="toggleMergeWhole()" title="1のまとまりの分割線を隠す・見せる">
+        🧩 1をまとめる
+      </button>
+      <button class="btn btn-action" id="btnAlignLine" onclick="toggleAlignLine()" style="display:none;" title="上下の大きさを比べる縦の補助線">
+        📐 そろえ線
+      </button>
+      <button class="btn btn-action btn-hide" id="btnHideStage" onclick="toggleHideStage()">🙈 図をかくす</button>
+    </div>
+
+    <!-- リセット -->
+    <button class="btn btn-reset" onclick="resetAll()">↺ リセット</button>
+  </header>
+
+  <!-- =====================================================================
+       2. 中央メインステージ
+       ===================================================================== -->
+  <main class="main-stage stage-concrete" id="mainStage">
+    <div class="stage-hint" id="stageHint">図をタップしてぬりつぶしを変えられます</div>
+
+    <!-- 1つで見るモード -->
+    <div class="single-view" id="singleView">
+      <svg id="singleSvg" viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet"></svg>
+    </div>
+
+    <!-- 2だんでくらべるモード -->
+    <div class="compare-view" id="compareView">
+      <!-- 上段 A -->
+      <div class="compare-row row-a">
+        <div class="compare-controls">
+          <div class="mini-stepper">
+            <div class="mini-step-row">
+              <span class="lbl">分母</span>
+              <button class="btn-mini" onclick="stepCompare('a', 'den', -1)">－</button>
+              <span class="mini-val" id="compADen">2</span>
+              <button class="btn-mini" onclick="stepCompare('a', 'den', 1)">＋</button>
+            </div>
+            <div class="mini-step-row">
+              <span class="lbl">分子</span>
+              <button class="btn-mini" onclick="stepCompare('a', 'num', -1)">－</button>
+              <span class="mini-val" id="compANum">1</span>
+              <button class="btn-mini" onclick="stepCompare('a', 'num', 1)">＋</button>
+            </div>
+          </div>
+          <div class="frac-card" id="compAFracCard" onclick="toggleMask('compA')" style="min-width:90px; min-height:74px; padding:4px 12px;">
+            <div class="math-frac" id="compAFracText" style="margin-top:0;"></div>
+            <div class="mask-cover">？</div>
+          </div>
+        </div>
+        <div class="compare-svg-wrap">
+          <svg id="compareSvgA" viewBox="0 0 720 150" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+
+      <!-- 下段 B -->
+      <div class="compare-row row-b">
+        <div class="compare-controls">
+          <div class="mini-stepper">
+            <div class="mini-step-row">
+              <span class="lbl">分母</span>
+              <button class="btn-mini" onclick="stepCompare('b', 'den', -1)">－</button>
+              <span class="mini-val" id="compBDen">4</span>
+              <button class="btn-mini" onclick="stepCompare('b', 'den', 1)">＋</button>
+            </div>
+            <div class="mini-step-row">
+              <span class="lbl">分子</span>
+              <button class="btn-mini" onclick="stepCompare('b', 'num', -1)">－</button>
+              <span class="mini-val" id="compBNum">2</span>
+              <button class="btn-mini" onclick="stepCompare('b', 'num', 1)">＋</button>
+            </div>
+          </div>
+          <div class="frac-card" id="compBFracCard" onclick="toggleMask('compB')" style="min-width:90px; min-height:74px; padding:4px 12px;">
+            <div class="math-frac" id="compBFracText" style="margin-top:0;"></div>
+            <div class="mask-cover">？</div>
+          </div>
+        </div>
+        <div class="compare-svg-wrap">
+          <svg id="compareSvgB" viewBox="0 0 720 150" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+      </div>
+    </div>
+
+    <!-- 図かくしカーテン -->
+    <div class="stage-curtain" id="stageCurtain" onclick="toggleHideStage()">
+      <div class="curtain-badge">
+        <div class="q-mark">？</div>
+        <div class="q-text">タップして図を見る</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- =====================================================================
+       3. 下部コントロール＆数値・数直線パネル
+       ===================================================================== -->
+  <footer class="bottom-panel" id="bottomPanel">
+    <div class="controls-row">
+      <!-- 分母・分子操作 -->
+      <div class="stepper-group">
+        <div class="stepper-box">
+          <span class="stepper-label">分母</span>
+          <button class="btn-step" id="btnDenMinus" onclick="changeDen(-1)">－</button>
+          <span class="stepper-val" id="valDen">4</span>
+          <button class="btn-step" id="btnDenPlus" onclick="changeDen(1)">＋</button>
+        </div>
+        <div class="stepper-box">
+          <span class="stepper-label">分子</span>
+          <button class="btn-step num-btn" id="btnNumMinus" onclick="changeNum(-1)">－</button>
+          <span class="stepper-val" id="valNum">5</span>
+          <button class="btn-step num-btn" id="btnNumPlus" onclick="changeNum(1)">＋</button>
+        </div>
+      </div>
+
+      <!-- 数値表示（タップで個別目隠し） -->
+      <div class="fraction-display-area">
+        <!-- 仮分数（または真分数） -->
+        <div class="frac-col">
+          <div class="frac-card" id="cardImproper" onclick="toggleMask('improper')" title="タップでかくす／見せる">
+            <div class="math-frac" id="displayImproper"></div>
+            <div class="mask-cover">？</div>
+          </div>
+          <div class="name-box" id="nameImproper" onclick="toggleMask('improperName')" title="タップでかくす／見せる">
+            <span id="nameImproperText">仮分数</span>
+            <div class="mask-cover">？</div>
+          </div>
+        </div>
+
+        <span class="eq-sign" id="eqSign" style="margin-top:20px;">＝</span>
+
+        <!-- 帯分数（または整数） -->
+        <div class="frac-col" id="colMixed">
+          <div class="frac-card" id="cardMixed" onclick="toggleMask('mixed')" title="タップでかくす／見せる">
+            <div class="math-frac" id="displayMixed"></div>
+            <div class="mask-cover">？</div>
+          </div>
+          <div class="name-box" id="nameMixed" onclick="toggleMask('mixedName')" title="タップでかくす／見せる">
+            <span id="nameMixedText">帯分数</span>
+            <div class="mask-cover">？</div>
+          </div>
+        </div>
+
+        <!-- 子と母のくらべ（○の大きさが分子・分母の数と連動） -->
+        <div class="frac-card ratio-card" id="cardType" onclick="toggleMask('type')" title="タップでかくす／見せる">
+          <span class="frac-card-title">子と母</span>
+          <div class="ratio-stack">
+            <div class="ratio-slot top"><div class="ratio-circle child" id="circleChild">子</div></div>
+            <div class="ratio-bar"></div>
+            <div class="ratio-slot bottom"><div class="ratio-circle mother" id="circleMother">母</div></div>
+          </div>
+          <div class="mask-cover">？</div>
+        </div>
+      </div>
+
+    </div>
+
+  </footer>
+
+  <!-- =====================================================================
+       JavaScript（状態管理・SVG描画・インタラクション）
+       ===================================================================== -->
+  <script>
+    const SVG_NS = "http://www.w3.org/2000/svg";
+
+    // アプリ全体の状態管理
+    const state = {
+      den: 4,              // 分母（2〜10）
+      num: 5,              // 分子（0〜den*3）
+      shape: 'circle',     // 'circle' | 'tape' | 'beaker' | 'numberline'
+      visualStage: 'concrete', // 'concrete' | 'semi'
+      viewMode: 'single',  // 'single' | 'compare'
+      mergeWhole: false,   // true: 1のまとまりの分割線を隠す
+      alignLine: true,     // 2だん比較時の縦ガイド線
+      hideStage: false,    // 図かくしカーテン
+      masks: {
+        improper: false,
+        mixed: false,
+        improperName: false,
+        mixedName: false,
+        type: false,
+        compA: false,
+        compB: false
+      },
+      // 2だん比較モード用データ
+      compA: { den: 2, num: 1 },
+      compB: { den: 4, num: 2 }
+    };
+
+    // SVG要素生成ヘルパー
+    function createEl(tag, attrs = {}) {
+      const el = document.createElementNS(SVG_NS, tag);
+      for (const [k, v] of Object.entries(attrs)) {
+        el.setAttribute(k, v);
+      }
+      return el;
+    }
+
+    // 扇形パス生成（角度は12時方向を0度として時計回り）
+    function describeSector(cx, cy, r, startAngleDeg, endAngleDeg) {
+      const startRad = (startAngleDeg - 90) * Math.PI / 180;
+      const endRad = (endAngleDeg - 90) * Math.PI / 180;
+      const x1 = cx + r * Math.cos(startRad);
+      const y1 = cy + r * Math.sin(startRad);
+      const x2 = cx + r * Math.cos(endRad);
+      const y2 = cy + r * Math.sin(endRad);
+      const largeArc = (endAngleDeg - startAngleDeg) > 180 ? 1 : 0;
+      return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+    }
+
+    /* =========================================================================
+       操作ハンドラ
+       ========================================================================= */
+    function setShape(shape) {
+      state.shape = shape;
+      document.getElementById('btnShapeCircle').classList.toggle('active', shape === 'circle');
+      document.getElementById('btnShapeTape').classList.toggle('active', shape === 'tape');
+      document.getElementById('btnShapeBeaker').classList.toggle('active', shape === 'beaker');
+      document.getElementById('btnShapeLine').classList.toggle('active', shape === 'numberline');
+
+      // 数直線には具体物／半具体物と「1をまとめる」がないので、うすくして押せなくする
+      const isLine = shape === 'numberline';
+      document.getElementById('groupVisual').classList.toggle('is-off', isLine);
+      document.getElementById('btnMergeWhole').disabled = isLine;
+      document.getElementById('stageHint').textContent = isLine
+        ? '目もりをタップして分子を変えられます'
+        : '図をタップしてぬりつぶしを変えられます';
+      updateAlignBtnVisibility();
+      renderAll();
+    }
+
+    function setVisualStage(stage) {
+      state.visualStage = stage;
+      const mainStage = document.getElementById('mainStage');
+      mainStage.classList.toggle('stage-concrete', stage === 'concrete');
+      mainStage.classList.toggle('stage-semi', stage === 'semi');
+
+      document.getElementById('btnConcrete').classList.toggle('active-concrete', stage === 'concrete');
+      document.getElementById('btnSemi').classList.toggle('active-semi', stage === 'semi');
+    }
+
+    function setViewMode(mode) {
+      state.viewMode = mode;
+      document.body.classList.toggle('mode-compare', mode === 'compare');
+      document.getElementById('btnModeSingle').classList.toggle('active', mode === 'single');
+      document.getElementById('btnModeCompare').classList.toggle('active', mode === 'compare');
+
+      document.getElementById('singleView').style.display = mode === 'single' ? 'flex' : 'none';
+      document.getElementById('compareView').style.display = mode === 'compare' ? 'flex' : 'none';
+
+      // 比較モードに切り替えた際、テープモデルだと「大きさの等しい分数」が見やすい
+      updateAlignBtnVisibility();
+      renderAll();
+    }
+
+    function updateAlignBtnVisibility() {
+      const btn = document.getElementById('btnAlignLine');
+      btn.style.display = (state.viewMode === 'compare' && (state.shape === 'tape' || state.shape === 'numberline')) ? 'inline-flex' : 'none';
+      btn.classList.toggle('active', state.alignLine);
+    }
+
+    function toggleMergeWhole() {
+      state.mergeWhole = !state.mergeWhole;
+      const btn = document.getElementById('btnMergeWhole');
+      btn.classList.toggle('active', state.mergeWhole);
+      btn.textContent = state.mergeWhole ? '✂️ 1をくずす' : '🧩 1をまとめる';
+      document.getElementById('mainStage').classList.toggle('merged-whole', state.mergeWhole);
+    }
+
+    function toggleAlignLine() {
+      state.alignLine = !state.alignLine;
+      document.getElementById('btnAlignLine').classList.toggle('active', state.alignLine);
+      renderCompare();
+    }
+
+    function toggleHideStage() {
+      state.hideStage = !state.hideStage;
+      document.getElementById('stageCurtain').classList.toggle('visible', state.hideStage);
+      document.getElementById('btnHideStage').classList.toggle('active', state.hideStage);
+    }
+
+    function toggleMask(key) {
+      state.masks[key] = !state.masks[key];
+      const map = {
+        improper: 'cardImproper',
+        mixed: 'cardMixed',
+        improperName: 'nameImproper',
+        mixedName: 'nameMixed',
+        type: 'cardType',
+        compA: 'compAFracCard',
+        compB: 'compBFracCard'
+      };
+      document.getElementById(map[key]).classList.toggle('is-masked', state.masks[key]);
+    }
+
+    function changeDen(delta) {
+      const next = Math.max(2, Math.min(10, state.den + delta));
+      if (next === state.den) return;
+      state.den = next;
+      if (state.num > state.den * 3) state.num = state.den * 3;
+      renderAll();
+    }
+
+    function changeNum(delta) {
+      const next = Math.max(0, Math.min(state.den * 3, state.num + delta));
+      if (next === state.num) return;
+      state.num = next;
+      renderAll();
+    }
+
+    function setNumDirect(targetNum) {
+      // 既に塗られている一番最後のピースをクリックした場合は1減らす（直感操作）
+      if (targetNum === state.num) {
+        state.num = Math.max(0, targetNum - 1);
+      } else {
+        state.num = Math.max(0, Math.min(state.den * 3, targetNum));
+      }
+      renderAll();
+    }
+
+    function stepCompare(which, prop, delta) {
+      const target = which === 'a' ? state.compA : state.compB;
+      if (prop === 'den') {
+        target.den = Math.max(2, Math.min(10, target.den + delta));
+        if (target.num > target.den * 2) target.num = target.den * 2;
+      } else {
+        target.num = Math.max(0, Math.min(target.den * 2, target.num + delta));
+      }
+      renderCompare();
+    }
+
+    function setCompareNumDirect(which, targetNum) {
+      const target = which === 'a' ? state.compA : state.compB;
+      if (targetNum === target.num) {
+        target.num = Math.max(0, targetNum - 1);
+      } else {
+        target.num = Math.max(0, Math.min(target.den * 2, targetNum));
+      }
+      renderCompare();
+    }
+
+    function resetAll() {
+      state.den = 4;
+      state.num = 5;
+      state.shape = 'circle';
+      state.visualStage = 'concrete';
+      state.viewMode = 'single';
+      state.mergeWhole = false;
+      state.hideStage = false;
+      state.compA = { den: 2, num: 1 };
+      state.compB = { den: 4, num: 2 };
+      Object.keys(state.masks).forEach(k => {
+        state.masks[k] = false;
+      });
+
+      // UI状態同期
+      setShape('circle');
+      setVisualStage('concrete');
+      setViewMode('single');
+      document.getElementById('btnMergeWhole').classList.remove('active');
+      document.getElementById('btnMergeWhole').textContent = '🧩 1をまとめる';
+      document.getElementById('mainStage').classList.remove('merged-whole');
+      document.getElementById('stageCurtain').classList.remove('visible');
+      document.getElementById('btnHideStage').classList.remove('active');
+      ['cardImproper', 'cardMixed', 'nameImproper', 'nameMixed', 'cardType', 'compAFracCard', 'compBFracCard'].forEach(id => {
+        document.getElementById(id).classList.remove('is-masked');
+      });
+      renderAll();
+    }
+
+    /* =========================================================================
+       描画メイン
+       ========================================================================= */
+    function renderAll() {
+      if (state.viewMode === 'single') {
+        renderSingleStage();
+        renderFooterNumbers();
+      } else {
+        renderCompare();
+      }
+    }
+
+    /* =========================================================================
+       1つで見るモードのSVG描画（3単位分：0〜3）
+       ========================================================================= */
+    function renderSingleStage() {
+      const svg = document.getElementById('singleSvg');
+      svg.innerHTML = '';
+
+      // 1より小さい分数（0もふくむ）のときは、1こめだけをまん中に表示する
+      const isLessThanOne = state.num < state.den;
+
+      if (state.shape === 'circle') {
+        svg.setAttribute('viewBox', '0 0 960 330');
+        if (isLessThanOne) {
+          drawCircles(svg, state.den, state.num, 1, 130, [480], 165, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+        } else {
+          drawCircles(svg, state.den, state.num, 3, 130, [175, 480, 785], 165, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+        }
+      } else if (state.shape === 'tape') {
+        svg.setAttribute('viewBox', '0 0 960 280');
+        if (isLessThanOne) {
+          drawTapes(svg, state.den, state.num, 1, 340, 75, 280, 110, 15, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+        } else {
+          drawTapes(svg, state.den, state.num, 3, 45, 75, 280, 110, 15, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+        }
+      } else if (state.shape === 'beaker') {
+        svg.setAttribute('viewBox', '0 0 960 340');
+        if (isLessThanOne) {
+          drawBeakers(svg, state.den, state.num, 1, [415], 45, 130, 230, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+        } else {
+          drawBeakers(svg, state.den, state.num, 3, [120, 415, 710], 45, 130, 230, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+        }
+      } else if (state.shape === 'numberline') {
+        svg.setAttribute('viewBox', '0 0 960 280');
+        const setNum = (i) => { state.num = i; renderAll(); };
+        if (isLessThanOne) {
+          // 0〜1だけを、まん中に大きく表示する
+          drawNumberLine(svg, state.den, state.num, 1, 300, 360, 165, 40, '#2563eb', '#f97316', setNum);
+        } else {
+          drawNumberLine(svg, state.den, state.num, 3, 60, 280, 165, 40, '#2563eb', '#f97316', setNum);
+        }
+      }
+    }
+
+    /* =========================================================================
+       モデル①：円（具体物：ピザ ⇔ 半具体物：単色円）
+       ========================================================================= */
+    function drawCircles(svg, den, num, count, r, cxList, cy, colorWhole, colorRem, onClickPiece) {
+      const wholeCount = Math.floor(num / den);
+
+      for (let u = 0; u < count; u++) {
+        const cx = cxList[u];
+        const isWholeFilled = u < wholeCount;
+        const unitGroup = createEl('g');
+
+        // 背景の薄いガイド円（未塗りつぶし枠）
+        unitGroup.appendChild(createEl('circle', {
+          cx, cy, r,
+          fill: '#f8fafc',
+          stroke: '#cbd5e1',
+          'stroke-width': 3,
+          'stroke-dasharray': '6 4'
+        }));
+
+        // --- 具体物レイヤー（ピザ） ---
+        const concreteLayer = createEl('g', { class: 'layer-concrete' });
+        // --- 半具体物レイヤー（単色円） ---
+        const semiLayer = createEl('g', { class: 'layer-semi' });
+
+        for (let i = 0; i < den; i++) {
+          const globalIdx = u * den + i + 1;
+          const isFilled = globalIdx <= num;
+          const startDeg = (360 / den) * i;
+          const endDeg = (360 / den) * (i + 1);
+          const midRad = ((startDeg + endDeg) / 2 - 90) * Math.PI / 180;
+
+          if (isFilled) {
+            // 1. 具体物：ピザスライス
+            const pizzaSlice = createEl('g');
+            // 耳（クラスト）
+            pizzaSlice.appendChild(createEl('path', {
+              d: describeSector(cx, cy, r, startDeg, endDeg),
+              fill: '#d97706',
+              stroke: '#92400e',
+              'stroke-width': 1.5
+            }));
+            // トマトソース
+            pizzaSlice.appendChild(createEl('path', {
+              d: describeSector(cx, cy, r * 0.87, startDeg, endDeg),
+              fill: '#dc2626'
+            }));
+            // チーズ
+            pizzaSlice.appendChild(createEl('path', {
+              d: describeSector(cx, cy, r * 0.80, startDeg, endDeg),
+              fill: '#fde047'
+            }));
+            // トッピング（サラミ＆バジル）
+            const tx1 = cx + r * 0.50 * Math.cos(midRad);
+            const ty1 = cy + r * 0.50 * Math.sin(midRad);
+            pizzaSlice.appendChild(createEl('circle', {
+              cx: tx1, cy: ty1, r: Math.max(5, r * 0.10 - den * 0.4),
+              fill: '#b91c1c'
+            }));
+            if (den <= 7) {
+              const tx2 = cx + r * 0.28 * Math.cos(midRad + 0.15);
+              const ty2 = cy + r * 0.28 * Math.sin(midRad + 0.15);
+              pizzaSlice.appendChild(createEl('circle', {
+                cx: tx2, cy: ty2, r: Math.max(4, r * 0.06),
+                fill: '#16a34a'
+              }));
+            }
+            concreteLayer.appendChild(pizzaSlice);
+
+            // 2. 半具体物：単色扇形
+            semiLayer.appendChild(createEl('path', {
+              d: describeSector(cx, cy, r, startDeg, endDeg),
+              fill: isWholeFilled ? colorWhole : colorRem
+            }));
+          }
+        }
+
+        unitGroup.appendChild(concreteLayer);
+        unitGroup.appendChild(semiLayer);
+
+        // 分割線（1のまとまりが完全に埋まっている場合は whole-divider クラスを付与してアニメーション可能に）
+        const dividerGroup = createEl('g', {
+          class: isWholeFilled ? 'whole-divider' : ''
+        });
+        // 白いふち取りを先に全部かき、その上に黒い線をかく（線が交わる所もとぎれない）
+        const haloG = createEl('g');
+        const coreG = createEl('g');
+        dividerGroup.appendChild(haloG);
+        dividerGroup.appendChild(coreG);
+        for (let i = 0; i < den; i++) {
+          const rad = ((360 / den) * i - 90) * Math.PI / 180;
+          haloG.appendChild(createEl('line', {
+            x1: cx, y1: cy,
+            x2: cx + r * Math.cos(rad),
+            y2: cy + r * Math.sin(rad),
+            stroke: '#ffffff',
+            'stroke-width': 6
+          }));
+          coreG.appendChild(createEl('line', {
+            x1: cx, y1: cy,
+            x2: cx + r * Math.cos(rad),
+            y2: cy + r * Math.sin(rad),
+            stroke: '#0f172a',
+            'stroke-width': 4
+          }));
+        }
+        unitGroup.appendChild(dividerGroup);
+
+        // 外枠リング
+        unitGroup.appendChild(createEl('circle', {
+          cx, cy, r,
+          fill: 'none',
+          stroke: isWholeFilled ? '#1e3a8a' : '#475569',
+          'stroke-width': isWholeFilled ? 5 : 4
+        }));
+
+        // 1のまとまりラベル（下部）
+        const label = createEl('text', {
+          x: cx, y: cy + r + 28,
+          'text-anchor': 'middle',
+          'font-size': 18,
+          'font-weight': 800,
+          fill: isWholeFilled ? colorWhole : '#64748b'
+        });
+        label.textContent = isWholeFilled ? `1（${u + 1}こめ）` : `${u + 1}こめ`;
+        unitGroup.appendChild(label);
+
+        // 透明クリック判定レイヤー（最前面）
+        for (let i = 0; i < den; i++) {
+          const globalIdx = u * den + i + 1;
+          const startDeg = (360 / den) * i;
+          const endDeg = (360 / den) * (i + 1);
+          const hit = createEl('path', {
+            d: describeSector(cx, cy, r, startDeg, endDeg),
+            fill: 'transparent',
+            class: 'piece-hit'
+          });
+          hit.addEventListener('click', () => onClickPiece(globalIdx));
+          unitGroup.appendChild(hit);
+        }
+
+        svg.appendChild(unitGroup);
+      }
+    }
+
+    /* =========================================================================
+       モデル②：テープ（具体物：1m紙テープ ⇔ 半具体物：長方形テープ）
+       ========================================================================= */
+    function drawTapes(svg, den, num, count, startX, startY, unitW, h, gap, colorWhole, colorRem, onClickPiece) {
+      const wholeCount = Math.floor(num / den);
+
+      for (let u = 0; u < count; u++) {
+        const ux = startX + u * (unitW + gap);
+        const isWholeFilled = u < wholeCount;
+        const pieceW = unitW / den;
+        const unitGroup = createEl('g');
+
+        // 1mの枠ブラケット（上部）
+        const bracketY = startY - 16;
+        unitGroup.appendChild(createEl('path', {
+          d: `M ${ux} ${bracketY + 8} L ${ux} ${bracketY} L ${ux + unitW} ${bracketY} L ${ux + unitW} ${bracketY + 8}`,
+          fill: 'none',
+          stroke: '#64748b',
+          'stroke-width': 2.5
+        }));
+        const lbl = createEl('text', {
+          x: ux + unitW / 2, y: bracketY - 8,
+          'text-anchor': 'middle',
+          'font-size': 18,
+          'font-weight': 800,
+          fill: isWholeFilled ? colorWhole : '#475569'
+        });
+        lbl.textContent = '1 m';
+        unitGroup.appendChild(lbl);
+
+        // 背景枠
+        unitGroup.appendChild(createEl('rect', {
+          x: ux, y: startY, width: unitW, height: h,
+          rx: 4, fill: '#f8fafc', stroke: '#cbd5e1', 'stroke-width': 2.5, 'stroke-dasharray': '6 4'
+        }));
+
+        const concreteLayer = createEl('g', { class: 'layer-concrete' });
+        const semiLayer = createEl('g', { class: 'layer-semi' });
+
+        for (let i = 0; i < den; i++) {
+          const globalIdx = u * den + i + 1;
+          const isFilled = globalIdx <= num;
+          const px = ux + i * pieceW;
+
+          if (isFilled) {
+            // 具体物：クラフト紙テープ風
+            concreteLayer.appendChild(createEl('rect', {
+              x: px, y: startY, width: pieceW, height: h,
+              fill: isWholeFilled ? '#eab308' : '#fde047'
+            }));
+            // 紙テープのステッチ・質感ライン
+            concreteLayer.appendChild(createEl('line', {
+              x1: px, y1: startY + 10, x2: px + pieceW, y2: startY + 10,
+              stroke: 'rgba(146, 64, 14, 0.35)', 'stroke-width': 2, 'stroke-dasharray': '5 4'
+            }));
+            concreteLayer.appendChild(createEl('line', {
+              x1: px, y1: startY + h - 10, x2: px + pieceW, y2: startY + h - 10,
+              stroke: 'rgba(146, 64, 14, 0.35)', 'stroke-width': 2, 'stroke-dasharray': '5 4'
+            }));
+
+            // 半具体物：単色ブロック
+            semiLayer.appendChild(createEl('rect', {
+              x: px, y: startY, width: pieceW, height: h,
+              fill: isWholeFilled ? colorWhole : colorRem
+            }));
+          }
+        }
+
+        unitGroup.appendChild(concreteLayer);
+        unitGroup.appendChild(semiLayer);
+
+        // 分割線
+        const dividerGroup = createEl('g', {
+          class: isWholeFilled ? 'whole-divider' : ''
+        });
+        // 白いふち取りを先に全部かき、その上に黒い線をかく（線が交わる所もとぎれない）
+        const haloG = createEl('g');
+        const coreG = createEl('g');
+        dividerGroup.appendChild(haloG);
+        dividerGroup.appendChild(coreG);
+        for (let i = 1; i < den; i++) {
+          const lx = ux + i * pieceW;
+          haloG.appendChild(createEl('line', {
+            x1: lx, y1: startY, x2: lx, y2: startY + h,
+            stroke: '#ffffff', 'stroke-width': 6
+          }));
+          coreG.appendChild(createEl('line', {
+            x1: lx, y1: startY, x2: lx, y2: startY + h,
+            stroke: '#0f172a', 'stroke-width': 4
+          }));
+        }
+        unitGroup.appendChild(dividerGroup);
+
+        // 外枠
+        unitGroup.appendChild(createEl('rect', {
+          x: ux, y: startY, width: unitW, height: h,
+          rx: 4, fill: 'none',
+          stroke: isWholeFilled ? '#1e3a8a' : '#334155',
+          'stroke-width': isWholeFilled ? 5 : 4
+        }));
+
+        // クリック判定
+        for (let i = 0; i < den; i++) {
+          const globalIdx = u * den + i + 1;
+          const px = ux + i * pieceW;
+          const hit = createEl('rect', {
+            x: px, y: startY, width: pieceW, height: h,
+            fill: 'transparent', class: 'piece-hit'
+          });
+          hit.addEventListener('click', () => onClickPiece(globalIdx));
+          unitGroup.appendChild(hit);
+        }
+
+        svg.appendChild(unitGroup);
+      }
+    }
+
+    /* =========================================================================
+       モデル③：ます（具体物：1Lビーカー色水 ⇔ 半具体物：縦長ます）
+       ========================================================================= */
+    function drawBeakers(svg, den, num, count, xList, yTop, w, h, colorWhole, colorRem, onClickPiece) {
+      const wholeCount = Math.floor(num / den);
+
+      for (let u = 0; u < count; u++) {
+        const bx = xList[u];
+        const isWholeFilled = u < wholeCount;
+        const pieceH = h / den;
+        const unitGroup = createEl('g');
+
+        // ビーカー背景
+        unitGroup.appendChild(createEl('rect', {
+          x: bx, y: yTop, width: w, height: h,
+          rx: 6, fill: '#f8fafc', stroke: '#cbd5e1', 'stroke-width': 2
+        }));
+
+        const concreteLayer = createEl('g', { class: 'layer-concrete' });
+        const semiLayer = createEl('g', { class: 'layer-semi' });
+
+        // 下から上に積み上げる
+        for (let i = 0; i < den; i++) {
+          const globalIdx = u * den + i + 1;
+          const isFilled = globalIdx <= num;
+          const py = yTop + h - (i + 1) * pieceH;
+
+          if (isFilled) {
+            // 具体物：色水
+            concreteLayer.appendChild(createEl('rect', {
+              x: bx + 2, y: py, width: w - 4, height: pieceH,
+              fill: isWholeFilled ? '#0284c7' : '#38bdf8',
+              opacity: 0.85
+            }));
+            // 一番上の水面ハイライト
+            if (globalIdx === num || (isWholeFilled && i === den - 1)) {
+              concreteLayer.appendChild(createEl('ellipse', {
+                cx: bx + w / 2, cy: py, rx: (w - 4) / 2, ry: 5,
+                fill: '#bae6fd', opacity: 0.9
+              }));
+            }
+
+            // 半具体物：単色ます
+            semiLayer.appendChild(createEl('rect', {
+              x: bx, y: py, width: w, height: pieceH,
+              fill: isWholeFilled ? colorWhole : colorRem
+            }));
+          }
+        }
+
+        // 具体物：ビーカーの注ぎ口と光沢
+        concreteLayer.appendChild(createEl('path', {
+          d: `M ${bx - 10} ${yTop - 6} L ${bx} ${yTop} L ${bx} ${yTop + h} L ${bx + w} ${yTop + h} L ${bx + w} ${yTop} L ${bx + w + 6} ${yTop - 6}`,
+          fill: 'none', stroke: '#475569', 'stroke-width': 4, 'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+        }));
+        concreteLayer.appendChild(createEl('rect', {
+          x: bx + 10, y: yTop + 12, width: 8, height: h - 24,
+          rx: 4, fill: 'rgba(255,255,255,0.4)'
+        }));
+
+        unitGroup.appendChild(concreteLayer);
+        unitGroup.appendChild(semiLayer);
+
+        // 分割線
+        const dividerGroup = createEl('g', {
+          class: isWholeFilled ? 'whole-divider' : ''
+        });
+        // 白いふち取りを先に全部かき、その上に黒い線をかく（線が交わる所もとぎれない）
+        const haloG = createEl('g');
+        const coreG = createEl('g');
+        dividerGroup.appendChild(haloG);
+        dividerGroup.appendChild(coreG);
+        for (let i = 1; i < den; i++) {
+          const ly = yTop + i * pieceH;
+          haloG.appendChild(createEl('line', {
+            x1: bx, y1: ly, x2: bx + w, y2: ly,
+            stroke: '#ffffff', 'stroke-width': 6
+          }));
+          coreG.appendChild(createEl('line', {
+            x1: bx, y1: ly, x2: bx + w, y2: ly,
+            stroke: '#0f172a', 'stroke-width': 4
+          }));
+        }
+        unitGroup.appendChild(dividerGroup);
+
+        // 外枠
+        unitGroup.appendChild(createEl('rect', {
+          x: bx, y: yTop, width: w, height: h,
+          rx: 4, fill: 'none',
+          stroke: isWholeFilled ? '#1e3a8a' : '#334155',
+          'stroke-width': isWholeFilled ? 5 : 4
+        }));
+
+        // 1Lラベル
+        const lbl = createEl('text', {
+          x: bx + w / 2, y: yTop + h + 28,
+          'text-anchor': 'middle',
+          'font-size': 18,
+          'font-weight': 800,
+          fill: isWholeFilled ? colorWhole : '#475569'
+        });
+        lbl.textContent = '1 L';
+        unitGroup.appendChild(lbl);
+
+        // クリック判定
+        for (let i = 0; i < den; i++) {
+          const globalIdx = u * den + i + 1;
+          const py = yTop + h - (i + 1) * pieceH;
+          const hit = createEl('rect', {
+            x: bx, y: py, width: w, height: pieceH,
+            fill: 'transparent', class: 'piece-hit'
+          });
+          hit.addEventListener('click', () => onClickPiece(globalIdx));
+          unitGroup.appendChild(hit);
+        }
+
+        svg.appendChild(unitGroup);
+      }
+    }
+
+    /* =========================================================================
+       2だんでくらべるモードの描画
+       ========================================================================= */
+    function renderCompare() {
+      // 数値表示更新
+      document.getElementById('compADen').textContent = state.compA.den;
+      document.getElementById('compANum').textContent = state.compA.num;
+      document.getElementById('compBDen').textContent = state.compB.den;
+      document.getElementById('compBNum').textContent = state.compB.num;
+
+      document.getElementById('compAFracText').innerHTML = buildFracHTML(state.compA.num, state.compA.den);
+      document.getElementById('compBFracText').innerHTML = buildFracHTML(state.compB.num, state.compB.den);
+
+      const svgA = document.getElementById('compareSvgA');
+      const svgB = document.getElementById('compareSvgB');
+      svgA.innerHTML = '';
+      svgB.innerHTML = '';
+
+      // 1より小さい分数の段は、1こめだけを表示する（位置は左にそろえたまま）
+      const countA = state.compA.num < state.compA.den ? 1 : 2;
+      const countB = state.compB.num < state.compB.den ? 1 : 2;
+
+      if (state.shape === 'tape') {
+        svgA.setAttribute('viewBox', '0 0 720 140');
+        svgB.setAttribute('viewBox', '0 0 720 140');
+        drawTapes(svgA, state.compA.den, state.compA.num, countA, 20, 42, 330, 80, 12, '#2563eb', '#f97316', (idx) => setCompareNumDirect('a', idx));
+        drawTapes(svgB, state.compB.den, state.compB.num, countB, 20, 42, 330, 80, 12, '#0d9488', '#14b8a6', (idx) => setCompareNumDirect('b', idx));
+
+        // そろえ線（縦のガイドライン）
+        if (state.alignLine) {
+          drawAlignGuide(svgA, state.compA.den, state.compA.num, 20, 330, 12);
+          drawAlignGuide(svgB, state.compB.den, state.compB.num, 20, 330, 12);
+        }
+      } else if (state.shape === 'circle') {
+        svgA.setAttribute('viewBox', '0 0 720 160');
+        svgB.setAttribute('viewBox', '0 0 720 160');
+        drawCircles(svgA, state.compA.den, state.compA.num, countA, 62, [180, 420], 72, '#2563eb', '#f97316', (idx) => setCompareNumDirect('a', idx));
+        drawCircles(svgB, state.compB.den, state.compB.num, countB, 62, [180, 420], 72, '#0d9488', '#14b8a6', (idx) => setCompareNumDirect('b', idx));
+      } else if (state.shape === 'numberline') {
+        svgA.setAttribute('viewBox', '0 0 720 140');
+        svgB.setAttribute('viewBox', '0 0 720 140');
+        const setA = (i) => { state.compA.num = i; renderCompare(); };
+        const setB = (i) => { state.compB.num = i; renderCompare(); };
+        // 上下で1の長さを同じにして、位置をくらべられるようにする
+        // そろえ線は先にかいて、分数のふきだしの下にする
+        if (state.alignLine) {
+          drawLineGuide(svgA, state.compA.den, state.compA.num, 30, 320);
+          drawLineGuide(svgB, state.compB.den, state.compB.num, 30, 320);
+        }
+        drawNumberLine(svgA, state.compA.den, state.compA.num, countA, 30, 320, 84, 22, '#2563eb', '#f97316', setA);
+        drawNumberLine(svgB, state.compB.den, state.compB.num, countB, 30, 320, 84, 22, '#0d9488', '#14b8a6', setB);
+      } else {
+        svgA.setAttribute('viewBox', '0 0 720 160');
+        svgB.setAttribute('viewBox', '0 0 720 160');
+        drawBeakers(svgA, state.compA.den, state.compA.num, countA, [140, 380], 14, 90, 115, '#2563eb', '#f97316', (idx) => setCompareNumDirect('a', idx));
+        drawBeakers(svgB, state.compB.den, state.compB.num, countB, [140, 380], 14, 90, 115, '#0d9488', '#14b8a6', (idx) => setCompareNumDirect('b', idx));
+      }
+    }
+
+    function drawAlignGuide(svg, den, num, startX, unitW, gap) {
+      if (num === 0) return;
+      const whole = Math.floor(num / den);
+      const rem = num % den;
+      let gx;
+      if (rem === 0) {
+        gx = startX + (whole - 1) * (unitW + gap) + unitW;
+      } else {
+        gx = startX + whole * (unitW + gap) + (rem / den) * unitW;
+      }
+      svg.appendChild(createEl('line', {
+        x1: gx, y1: 0, x2: gx, y2: 140,
+        stroke: '#e11d48', 'stroke-width': 3.5, 'stroke-dasharray': '6 4'
+      }));
+    }
+
+    /* =========================================================================
+       下部数値パネルの更新
+       ========================================================================= */
+    function buildFracHTML(n, d) {
+      return `
+        <span class="math-stack">
+          <span class="math-num">${n}</span>
+          <span class="math-bar"></span>
+          <span class="math-den">${d}</span>
+        </span>
+      `;
+    }
+
+    function renderFooterNumbers() {
+      const { den, num } = state;
+      document.getElementById('valDen').textContent = den;
+      document.getElementById('valNum').textContent = num;
+
+      document.getElementById('btnDenMinus').disabled = den <= 2;
+      document.getElementById('btnDenPlus').disabled = den >= 10;
+      document.getElementById('btnNumMinus').disabled = num <= 0;
+      document.getElementById('btnNumPlus').disabled = num >= den * 3;
+
+      const whole = Math.floor(num / den);
+      const rem = num % den;
+
+      // 仮分数／真分数カードと、その名前ラベル
+      const nameImpBox = document.getElementById('nameImproper');
+      const nameImp = document.getElementById('nameImproperText');
+      const dispImp = document.getElementById('displayImproper');
+      if (num === 0) {
+        nameImp.textContent = '';
+        nameImpBox.classList.add('is-blank');  // 0のときは名前わくを空けておく（位置はそのまま）
+        dispImp.innerHTML = `<span class="math-whole" style="color:#475569;">0</span>`;
+      } else {
+        nameImp.textContent = num < den ? '真分数' : '仮分数';
+        nameImpBox.classList.remove('is-blank');
+        dispImp.innerHTML = buildFracHTML(num, den);
+      }
+
+      // 帯分数／整数カードと、その名前ラベル
+      const colMixed = document.getElementById('colMixed');
+      const eqSign = document.getElementById('eqSign');
+      const nameMixed = document.getElementById('nameMixedText');
+      const dispMixed = document.getElementById('displayMixed');
+
+      if (num < den) {
+        // 1より小さいときは、帯分数の列ごと表示しない
+        colMixed.style.display = 'none';
+        eqSign.style.display = 'none';
+      } else {
+        colMixed.style.display = 'flex';
+        eqSign.style.display = 'inline';
+        if (rem === 0) {
+          nameMixed.textContent = '整数';
+          dispMixed.innerHTML = `<span class="math-whole">${whole}</span>`;
+        } else {
+          nameMixed.textContent = '帯分数';
+          dispMixed.innerHTML = `<span class="math-whole">${whole}</span>` + buildFracHTML(rem, den);
+        }
+      }
+
+      // 子と母のくらべ：大きいほうを最大の○にし、もう一方は数の比で小さくする
+      renderRatioCircles(num, den);
+    }
+
+    function renderRatioCircles(num, den) {
+      const MAX_D = 48;  // いちばん大きい○の直径(px)
+      const MIN_D = 14;  // 小さくなりすぎないための下限(px)
+      const big = Math.max(num, den);
+      const sizeOf = (v) => Math.max(MIN_D, MAX_D * v / big);
+
+      const setCircle = (el, d) => {
+        el.style.width = d + 'px';
+        el.style.height = d + 'px';
+        el.style.fontSize = Math.max(9, Math.round(d * 0.55)) + 'px';
+      };
+
+      const child = document.getElementById('circleChild');
+      const mother = document.getElementById('circleMother');
+
+      // 分子が0のときは、点線の小さい○にする
+      child.classList.toggle('empty', num === 0);
+      setCircle(child, num === 0 ? MIN_D + 6 : sizeOf(num));
+      setCircle(mother, sizeOf(den));
+    }
+
+    /* =========================================================================
+       モデル④：数直線（円・テープ・ますと同じように切りかえて使う）
+       den, num：分母・分子／count：表示する1の数／startX, unitW：0の位置と1の長さ
+       yLine：線の高さ／size：数字の大きさ（ほかの大きさもこれに合わせる）
+       ========================================================================= */
+    function drawNumberLine(svg, den, num, count, startX, unitW, yLine, size, colorWhole, colorRem, onClickTick) {
+      const endX = startX + unitW * count;
+      const stepW = unitW / den;
+      const total = den * count;
+      const whole = Math.floor(num / den);
+      const xOf = (i) => startX + i * stepW;
+
+      // 主線（右はしは少しのばして矢印）
+      svg.appendChild(createEl('line', {
+        x1: startX, y1: yLine, x2: endX + size * 0.5, y2: yLine,
+        stroke: '#334155', 'stroke-width': Math.max(3, size * 0.1), 'stroke-linecap': 'round'
+      }));
+      svg.appendChild(createEl('path', {
+        d: `M ${endX + size * 0.5} ${yLine - size * 0.22} L ${endX + size * 0.85} ${yLine} L ${endX + size * 0.5} ${yLine + size * 0.22} Z`,
+        fill: '#334155'
+      }));
+
+      // 0から今の数までの色帯（1のまとまり＝濃い色、あまり＝明るい色）
+      const barW = size * 0.3;
+      if (whole > 0) {
+        svg.appendChild(createEl('line', {
+          x1: startX, y1: yLine, x2: xOf(whole * den), y2: yLine,
+          stroke: colorWhole, 'stroke-width': barW, 'stroke-linecap': 'butt'
+        }));
+      }
+      if (num > whole * den) {
+        svg.appendChild(createEl('line', {
+          x1: xOf(whole * den), y1: yLine, x2: xOf(num), y2: yLine,
+          stroke: colorRem, 'stroke-width': barW, 'stroke-linecap': 'butt'
+        }));
+      }
+
+      // 目もりと整数の数字
+      for (let i = 0; i <= total; i++) {
+        const x = xOf(i);
+        const isWhole = i % den === 0;
+        const half = isWhole ? size * 0.6 : size * 0.32;
+        svg.appendChild(createEl('line', {
+          x1: x, y1: yLine - half, x2: x, y2: yLine + half,
+          stroke: isWhole ? '#0f172a' : '#64748b',
+          'stroke-width': isWhole ? Math.max(3, size * 0.09) : Math.max(2, size * 0.05)
+        }));
+        if (isWhole) {
+          const t = createEl('text', {
+            x, y: yLine + size * 1.55,
+            'text-anchor': 'middle', 'font-size': size, 'font-weight': 900, fill: '#0f172a'
+          });
+          t.textContent = i / den;
+          svg.appendChild(t);
+        }
+      }
+
+      // 今の数の印と、分数のふきだし
+      const curX = xOf(num);
+      svg.appendChild(createEl('circle', {
+        cx: curX, cy: yLine, r: size * 0.26,
+        fill: '#e11d48', stroke: '#ffffff', 'stroke-width': Math.max(2, size * 0.07)
+      }));
+      if (num > 0) {
+        const fs = size * 0.72;
+        const boxW = Math.max(size * 1.3, String(Math.max(num, den)).length * fs * 0.62 + size * 0.6);
+        const boxH = fs * 2 + size * 0.5;
+        const boxY = yLine - size * 0.55 - boxH;
+        svg.appendChild(createEl('rect', {
+          x: curX - boxW / 2, y: boxY, width: boxW, height: boxH, rx: size * 0.25, fill: '#e11d48'
+        }));
+        svg.appendChild(createEl('path', {
+          d: `M ${curX - size * 0.18} ${boxY + boxH} L ${curX} ${boxY + boxH + size * 0.25} L ${curX + size * 0.18} ${boxY + boxH} Z`,
+          fill: '#e11d48'
+        }));
+        const tNum = createEl('text', {
+          x: curX, y: boxY + size * 0.2 + fs * 0.85,
+          'text-anchor': 'middle', 'font-size': fs, 'font-weight': 900, fill: '#ffffff'
+        });
+        tNum.textContent = num;
+        svg.appendChild(tNum);
+        svg.appendChild(createEl('line', {
+          x1: curX - boxW * 0.3, y1: boxY + boxH / 2, x2: curX + boxW * 0.3, y2: boxY + boxH / 2,
+          stroke: '#ffffff', 'stroke-width': Math.max(2, size * 0.07), 'stroke-linecap': 'round'
+        }));
+        const tDen = createEl('text', {
+          x: curX, y: boxY + boxH - size * 0.2 - fs * 0.1,
+          'text-anchor': 'middle', 'font-size': fs, 'font-weight': 900, fill: '#ffffff'
+        });
+        tDen.textContent = den;
+        svg.appendChild(tDen);
+      }
+
+      // 目もりのタップ判定（最前面）
+      for (let i = 0; i <= total; i++) {
+        const hit = createEl('rect', {
+          x: xOf(i) - stepW / 2, y: yLine - size * 1.1, width: stepW, height: size * 2.2,
+          fill: 'transparent', class: 'piece-hit'
+        });
+        hit.addEventListener('click', () => onClickTick(i));
+        svg.appendChild(hit);
+      }
+    }
+
+    // 2だん比較：数直線用のそろえ線
+    function drawLineGuide(svg, den, num, startX, unitW) {
+      if (num === 0) return;
+      const gx = startX + (num / den) * unitW;
+      svg.appendChild(createEl('line', {
+        x1: gx, y1: 0, x2: gx, y2: 140,
+        stroke: '#e11d48', 'stroke-width': 3, 'stroke-dasharray': '6 4', 'pointer-events': 'none'
+      }));
+    }
+
+    // 初期描画
+    window.addEventListener('DOMContentLoaded', () => {
+      renderAll();
+    });
+  </script>
+</body>
+</html>
