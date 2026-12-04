@@ -704,6 +704,22 @@
       pointer-events: none;
     }
 
+    /* 上段：図の下に分数・子と母を表示。下段は入力欄だけ */
+    .single-view {
+      flex: 1;
+      min-height: 0;
+      height: auto;
+    }
+    .main-stage > .fraction-display-area {
+      flex: 0 0 auto;
+      width: 100%;
+      padding: 6px 16px 14px;
+      background: #ffffff;
+      position: relative;
+      z-index: 16; /* 図をかくすカーテンより前に出す */
+    }
+    body.mode-compare .main-stage > .fraction-display-area { display: none; }
+
     /* 入力欄の引き出し（ふだんはしまっておき、答えが見えないようにする） */
     .input-toggle {
       flex-shrink: 0;
@@ -810,6 +826,49 @@
       <svg id="singleSvg" viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet"></svg>
     </div>
 
+    <!-- 分数・子と母（上段に図といっしょに表示。図をかくしても見える） -->
+      <div class="fraction-display-area">
+        <!-- 仮分数（または真分数） -->
+        <div class="frac-col">
+          <div class="frac-card" id="cardImproper" onclick="toggleMask('improper')" title="タップでかくす／見せる">
+            <div class="math-frac" id="displayImproper"></div>
+            <div class="mask-cover">？</div>
+          </div>
+          <div class="name-box" id="nameImproper" onclick="toggleMask('improperName')" title="タップでかくす／見せる">
+            <span id="nameImproperText">仮分数</span>
+            <div class="mask-cover">？</div>
+          </div>
+        </div>
+
+        <!-- 子と母のくらべ（○の大きさが分子・分母の数と連動） -->
+        <div class="frac-col">
+          <div class="frac-card ratio-card" id="cardType" onclick="toggleMask('type')" title="タップでかくす／見せる">
+            <div class="ratio-stack">
+              <div class="ratio-slot top"><div class="ratio-circle child" id="circleChild">子</div></div>
+              <div class="ratio-bar"></div>
+              <div class="ratio-slot bottom"><div class="ratio-circle mother" id="circleMother">母</div></div>
+            </div>
+            <div class="mask-cover">？</div>
+          </div>
+          <div class="name-box name-plain">子と母</div>
+        </div>
+
+        <span class="eq-sign" id="eqSign">＝</span>
+
+        <!-- 帯分数（または整数） -->
+        <div class="frac-col" id="colMixed">
+          <div class="frac-card" id="cardMixed" onclick="toggleMask('mixed')" title="タップでかくす／見せる">
+            <div class="math-frac" id="displayMixed"></div>
+            <div class="mask-cover">？</div>
+          </div>
+          <div class="name-box" id="nameMixed" onclick="toggleMask('mixedName')" title="タップでかくす／見せる">
+            <span id="nameMixedText">帯分数</span>
+            <div class="mask-cover">？</div>
+          </div>
+        </div>
+
+      </div>
+
     <!-- 2だんでくらべるモード -->
     <div class="compare-view" id="compareView">
       <!-- 上段 A -->
@@ -907,52 +966,7 @@
       </div>
       </div>
 
-      <!-- 数値表示（タップで個別目隠し） -->
-      <div class="fraction-display-area">
-        <!-- 仮分数（または真分数） -->
-        <div class="frac-col">
-          <div class="frac-card" id="cardImproper" onclick="toggleMask('improper')" title="タップでかくす／見せる">
-            <div class="math-frac" id="displayImproper"></div>
-            <div class="mask-cover">？</div>
-          </div>
-          <div class="name-box" id="nameImproper" onclick="toggleMask('improperName')" title="タップでかくす／見せる">
-            <span id="nameImproperText">仮分数</span>
-            <div class="mask-cover">？</div>
-          </div>
-        </div>
-
-        <!-- 子と母のくらべ（○の大きさが分子・分母の数と連動） -->
-        <div class="frac-col">
-          <div class="frac-card ratio-card" id="cardType" onclick="toggleMask('type')" title="タップでかくす／見せる">
-            <div class="ratio-stack">
-              <div class="ratio-slot top"><div class="ratio-circle child" id="circleChild">子</div></div>
-              <div class="ratio-bar"></div>
-              <div class="ratio-slot bottom"><div class="ratio-circle mother" id="circleMother">母</div></div>
-            </div>
-            <div class="mask-cover">？</div>
-          </div>
-          <div class="name-box name-plain">子と母</div>
-        </div>
-
-        <span class="eq-sign" id="eqSign">＝</span>
-
-        <!-- 帯分数（または整数） -->
-        <div class="frac-col" id="colMixed">
-          <div class="frac-card" id="cardMixed" onclick="toggleMask('mixed')" title="タップでかくす／見せる">
-            <div class="math-frac" id="displayMixed"></div>
-            <div class="mask-cover">？</div>
-          </div>
-          <div class="name-box" id="nameMixed" onclick="toggleMask('mixedName')" title="タップでかくす／見せる">
-            <span id="nameMixedText">帯分数</span>
-            <div class="mask-cover">？</div>
-          </div>
-        </div>
-
-      </div>
-      </div>
-
     </div>
-
   </footer>
 
   <!-- =====================================================================
