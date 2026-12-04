@@ -1850,41 +1850,12 @@
         }
       }
 
-      // 今の数の印と、分数のふきだし
+      // 今の数の印（数直線の上には分数を書かない：答えが見えないようにするため）
       const curX = xOf(num);
       svg.appendChild(createEl('circle', {
         cx: curX, cy: yLine, r: size * 0.26,
         fill: '#e11d48', stroke: '#ffffff', 'stroke-width': Math.max(2, size * 0.07)
       }));
-      if (num > 0) {
-        const fs = size * 0.72;
-        const boxW = Math.max(size * 1.3, String(Math.max(num, den)).length * fs * 0.62 + size * 0.6);
-        const boxH = fs * 2 + size * 0.5;
-        const boxY = yLine - size * 0.55 - boxH;
-        svg.appendChild(createEl('rect', {
-          x: curX - boxW / 2, y: boxY, width: boxW, height: boxH, rx: size * 0.25, fill: '#e11d48'
-        }));
-        svg.appendChild(createEl('path', {
-          d: `M ${curX - size * 0.18} ${boxY + boxH} L ${curX} ${boxY + boxH + size * 0.25} L ${curX + size * 0.18} ${boxY + boxH} Z`,
-          fill: '#e11d48'
-        }));
-        const tNum = createEl('text', {
-          x: curX, y: boxY + size * 0.2 + fs * 0.85,
-          'text-anchor': 'middle', 'font-size': fs, 'font-weight': 900, fill: '#ffffff'
-        });
-        tNum.textContent = num;
-        svg.appendChild(tNum);
-        svg.appendChild(createEl('line', {
-          x1: curX - boxW * 0.3, y1: boxY + boxH / 2, x2: curX + boxW * 0.3, y2: boxY + boxH / 2,
-          stroke: '#ffffff', 'stroke-width': Math.max(2, size * 0.07), 'stroke-linecap': 'round'
-        }));
-        const tDen = createEl('text', {
-          x: curX, y: boxY + boxH - size * 0.2 - fs * 0.1,
-          'text-anchor': 'middle', 'font-size': fs, 'font-weight': 900, fill: '#ffffff'
-        });
-        tDen.textContent = den;
-        svg.appendChild(tDen);
-      }
 
       // 目もりのタップ判定（最前面）
       for (let i = 0; i <= total; i++) {
