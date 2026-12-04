@@ -704,6 +704,45 @@
       pointer-events: none;
     }
 
+    /* 入力欄の引き出し（ふだんはしまっておき、答えが見えないようにする） */
+    .input-toggle {
+      flex-shrink: 0;
+      border: 2px solid #cbd5e1;
+      background: #f8fafc;
+      color: var(--text-sub);
+      border-radius: var(--radius-md);
+      font-size: 15px;
+      font-weight: 800;
+      padding: 8px 12px;
+      cursor: pointer;
+      line-height: 1.2;
+      touch-action: manipulation;
+    }
+    .input-toggle .ico { font-size: 22px; display: block; }
+    .input-toggle:active { transform: translateY(2px); }
+    body.inputs-open .input-toggle {
+      background: #e2e8f0;
+      color: var(--text-main);
+    }
+    .input-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    body:not(.inputs-open) .stepper-group.frac-form,
+    body:not(.inputs-open) .mini-stepper {
+      display: none;
+    }
+    /* 2だんでくらべるときの ✏️ ボタン（図の左下） */
+    .input-toggle.compare-toggle {
+      position: absolute;
+      left: 12px;
+      bottom: 12px;
+      z-index: 30;
+      display: none;
+    }
+    body.mode-compare .input-toggle.compare-toggle { display: block; }
+
     /* 比較モード時は下部パネルをシンプルに */
     body.mode-compare .bottom-panel {
       display: none;
@@ -830,6 +869,9 @@
       </div>
     </div>
 
+    <!-- 2だんでくらべるときの入力欄の出し入れ -->
+    <button class="input-toggle compare-toggle" type="button" onclick="toggleInputs()" aria-expanded="false"><span class="ico">✏️</span>数を変える</button>
+
     <!-- 図かくしカーテン -->
     <div class="stage-curtain" id="stageCurtain" onclick="toggleHideStage()">
       <div class="curtain-badge">
@@ -846,6 +888,8 @@
     <div class="controls-row">
       <!-- 分母・分子操作 -->
       <!-- 分数の形：上が分子、横線、下が分母 -->
+      <div class="input-left">
+      <button class="input-toggle" type="button" onclick="toggleInputs()" aria-expanded="false"><span class="ico">✏️</span>数を変える</button>
       <div class="stepper-group frac-form">
         <div class="stepper-box">
           <span class="stepper-label">分子</span>
@@ -860,6 +904,7 @@
           <span class="stepper-val" id="valDen">4</span>
           <button class="btn-step" id="btnDenPlus" onclick="changeDen(1)">＋</button>
         </div>
+      </div>
       </div>
 
       <!-- 数値表示（タップで個別目隠し） -->
@@ -994,6 +1039,7 @@
 
     function setViewMode(mode) {
       state.viewMode = mode;
+      setInputsOpen(false);
       document.body.classList.toggle('mode-compare', mode === 'compare');
       document.getElementById('btnModeSingle').classList.toggle('active', mode === 'single');
       document.getElementById('btnModeCompare').classList.toggle('active', mode === 'compare');
@@ -1092,7 +1138,20 @@
       renderCompare();
     }
 
+    /* 入力欄の出し入れ（ふだんはしまう：答えが見えないように） */
+    function setInputsOpen(open) {
+      document.body.classList.toggle('inputs-open', open);
+      document.querySelectorAll('.input-toggle').forEach(b => {
+        b.innerHTML = open ? '<span class="ico">✕</span>とじる' : '<span class="ico">✏️</span>数を変える';
+        b.setAttribute('aria-expanded', open ? 'true' : 'false');
+      });
+    }
+    function toggleInputs() {
+      setInputsOpen(!document.body.classList.contains('inputs-open'));
+    }
+
     function resetAll() {
+      setInputsOpen(false);
       state.den = 4;
       state.num = 5;
       state.shape = 'circle';
