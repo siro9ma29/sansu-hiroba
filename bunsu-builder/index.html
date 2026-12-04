@@ -985,14 +985,15 @@
       mergeWhole: false,   // true: 1のまとまりの分割線を隠す
       alignLine: true,     // 2だん比較時の縦ガイド線
       hideStage: false,    // 図かくしカーテン
+      // 「？」でかくせるもの。はじめは全部かくしておく（答えが見えないようにするため）
       masks: {
-        improper: false,
-        mixed: false,
-        improperName: false,
-        mixedName: false,
-        type: false,
-        compA: false,
-        compB: false
+        improper: true,
+        mixed: true,
+        improperName: true,
+        mixedName: true,
+        type: true,
+        compA: true,
+        compB: true
       },
       // 2だん比較モード用データ
       compA: { den: 2, num: 1 },
@@ -1092,6 +1093,22 @@
       document.getElementById('btnHideStage').classList.toggle('active', state.hideStage);
     }
 
+    const MASK_IDS = {
+      improper: 'cardImproper',
+      mixed: 'cardMixed',
+      improperName: 'nameImproper',
+      mixedName: 'nameMixed',
+      type: 'cardType',
+      compA: 'compAFracCard',
+      compB: 'compBFracCard'
+    };
+    // state.masks のとおりに「？」をかける
+    function applyMasks() {
+      Object.keys(MASK_IDS).forEach(k => {
+        document.getElementById(MASK_IDS[k]).classList.toggle('is-masked', !!state.masks[k]);
+      });
+    }
+
     function toggleMask(key) {
       state.masks[key] = !state.masks[key];
       const map = {
@@ -1176,7 +1193,7 @@
       state.compA = { den: 2, num: 1 };
       state.compB = { den: 4, num: 2 };
       Object.keys(state.masks).forEach(k => {
-        state.masks[k] = false;
+        state.masks[k] = true;   // リセットしたら、はじめと同じく全部かくす
       });
 
       // UI状態同期
@@ -1188,9 +1205,7 @@
       document.getElementById('mainStage').classList.remove('merged-whole');
       document.getElementById('stageCurtain').classList.remove('visible');
       document.getElementById('btnHideStage').classList.remove('active');
-      ['cardImproper', 'cardMixed', 'nameImproper', 'nameMixed', 'cardType', 'compAFracCard', 'compBFracCard'].forEach(id => {
-        document.getElementById(id).classList.remove('is-masked');
-      });
+      applyMasks();
       renderAll();
     }
 
@@ -1880,6 +1895,7 @@
 
     // 初期描画
     window.addEventListener('DOMContentLoaded', () => {
+      applyMasks();
       renderAll();
     });
   </script>
