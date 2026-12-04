@@ -582,6 +582,49 @@
       color: var(--text-sub);
     }
 
+    /* 下段の3つのカードは同じ高さにし、分数の横線をカードのまん中（同じ高さ）にそろえる */
+    .fraction-display-area .frac-card {
+      height: 116px;
+      justify-content: center;
+    }
+    .fraction-display-area .eq-sign {
+      height: 116px;
+      display: flex;
+      align-items: center;
+    }
+    .name-box.name-plain {
+      cursor: default;
+      border-style: dashed;
+      color: var(--text-sub);
+      font-size: 17px;
+    }
+
+    /* 分子・分母の入力を分数の形に（上が分子、下が分母） */
+    .stepper-group.frac-form {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 5px;
+    }
+    .stepper-group.frac-form .stepper-box {
+      padding: 4px 10px;
+    }
+    .stepper-group.frac-form .btn-step {
+      width: 42px;
+      height: 42px;
+    }
+    .stepper-bar {
+      height: 6px;
+      margin: 0 8px;
+      border-radius: 3px;
+      background: var(--text-main);
+    }
+    .mini-step-bar {
+      height: 4px;
+      margin: 0 4px;
+      border-radius: 2px;
+      background: var(--text-main);
+    }
+
     /* 子と母のくらべ（○の大きさ＝分子・分母の数の大きさ） */
     .ratio-card {
       min-width: 96px;
@@ -593,8 +636,7 @@
       align-items: center;
       justify-content: center;
       gap: 3px;
-      margin-top: 12px;
-      height: 104px;
+      height: 106px;
     }
 
     .ratio-slot {
@@ -736,16 +778,17 @@
         <div class="compare-controls">
           <div class="mini-stepper">
             <div class="mini-step-row">
-              <span class="lbl">分母</span>
-              <button class="btn-mini" onclick="stepCompare('a', 'den', -1)">－</button>
-              <span class="mini-val" id="compADen">2</span>
-              <button class="btn-mini" onclick="stepCompare('a', 'den', 1)">＋</button>
-            </div>
-            <div class="mini-step-row">
               <span class="lbl">分子</span>
               <button class="btn-mini" onclick="stepCompare('a', 'num', -1)">－</button>
               <span class="mini-val" id="compANum">1</span>
               <button class="btn-mini" onclick="stepCompare('a', 'num', 1)">＋</button>
+            </div>
+            <div class="mini-step-bar"></div>
+            <div class="mini-step-row">
+              <span class="lbl">分母</span>
+              <button class="btn-mini" onclick="stepCompare('a', 'den', -1)">－</button>
+              <span class="mini-val" id="compADen">2</span>
+              <button class="btn-mini" onclick="stepCompare('a', 'den', 1)">＋</button>
             </div>
           </div>
           <div class="frac-card" id="compAFracCard" onclick="toggleMask('compA')" style="min-width:90px; min-height:74px; padding:4px 12px;">
@@ -763,16 +806,17 @@
         <div class="compare-controls">
           <div class="mini-stepper">
             <div class="mini-step-row">
-              <span class="lbl">分母</span>
-              <button class="btn-mini" onclick="stepCompare('b', 'den', -1)">－</button>
-              <span class="mini-val" id="compBDen">4</span>
-              <button class="btn-mini" onclick="stepCompare('b', 'den', 1)">＋</button>
-            </div>
-            <div class="mini-step-row">
               <span class="lbl">分子</span>
               <button class="btn-mini" onclick="stepCompare('b', 'num', -1)">－</button>
               <span class="mini-val" id="compBNum">2</span>
               <button class="btn-mini" onclick="stepCompare('b', 'num', 1)">＋</button>
+            </div>
+            <div class="mini-step-bar"></div>
+            <div class="mini-step-row">
+              <span class="lbl">分母</span>
+              <button class="btn-mini" onclick="stepCompare('b', 'den', -1)">－</button>
+              <span class="mini-val" id="compBDen">4</span>
+              <button class="btn-mini" onclick="stepCompare('b', 'den', 1)">＋</button>
             </div>
           </div>
           <div class="frac-card" id="compBFracCard" onclick="toggleMask('compB')" style="min-width:90px; min-height:74px; padding:4px 12px;">
@@ -801,18 +845,20 @@
   <footer class="bottom-panel" id="bottomPanel">
     <div class="controls-row">
       <!-- 分母・分子操作 -->
-      <div class="stepper-group">
-        <div class="stepper-box">
-          <span class="stepper-label">分母</span>
-          <button class="btn-step" id="btnDenMinus" onclick="changeDen(-1)">－</button>
-          <span class="stepper-val" id="valDen">4</span>
-          <button class="btn-step" id="btnDenPlus" onclick="changeDen(1)">＋</button>
-        </div>
+      <!-- 分数の形：上が分子、横線、下が分母 -->
+      <div class="stepper-group frac-form">
         <div class="stepper-box">
           <span class="stepper-label">分子</span>
           <button class="btn-step num-btn" id="btnNumMinus" onclick="changeNum(-1)">－</button>
           <span class="stepper-val" id="valNum">5</span>
           <button class="btn-step num-btn" id="btnNumPlus" onclick="changeNum(1)">＋</button>
+        </div>
+        <div class="stepper-bar"></div>
+        <div class="stepper-box">
+          <span class="stepper-label">分母</span>
+          <button class="btn-step" id="btnDenMinus" onclick="changeDen(-1)">－</button>
+          <span class="stepper-val" id="valDen">4</span>
+          <button class="btn-step" id="btnDenPlus" onclick="changeDen(1)">＋</button>
         </div>
       </div>
 
@@ -830,7 +876,20 @@
           </div>
         </div>
 
-        <span class="eq-sign" id="eqSign" style="margin-top:20px;">＝</span>
+        <!-- 子と母のくらべ（○の大きさが分子・分母の数と連動） -->
+        <div class="frac-col">
+          <div class="frac-card ratio-card" id="cardType" onclick="toggleMask('type')" title="タップでかくす／見せる">
+            <div class="ratio-stack">
+              <div class="ratio-slot top"><div class="ratio-circle child" id="circleChild">子</div></div>
+              <div class="ratio-bar"></div>
+              <div class="ratio-slot bottom"><div class="ratio-circle mother" id="circleMother">母</div></div>
+            </div>
+            <div class="mask-cover">？</div>
+          </div>
+          <div class="name-box name-plain">子と母</div>
+        </div>
+
+        <span class="eq-sign" id="eqSign">＝</span>
 
         <!-- 帯分数（または整数） -->
         <div class="frac-col" id="colMixed">
@@ -844,16 +903,7 @@
           </div>
         </div>
 
-        <!-- 子と母のくらべ（○の大きさが分子・分母の数と連動） -->
-        <div class="frac-card ratio-card" id="cardType" onclick="toggleMask('type')" title="タップでかくす／見せる">
-          <span class="frac-card-title">子と母</span>
-          <div class="ratio-stack">
-            <div class="ratio-slot top"><div class="ratio-circle child" id="circleChild">子</div></div>
-            <div class="ratio-bar"></div>
-            <div class="ratio-slot bottom"><div class="ratio-circle mother" id="circleMother">母</div></div>
-          </div>
-          <div class="mask-cover">？</div>
-        </div>
+      </div>
       </div>
 
     </div>
@@ -1635,7 +1685,7 @@
         eqSign.style.display = 'none';
       } else {
         colMixed.style.display = 'flex';
-        eqSign.style.display = 'inline';
+        eqSign.style.display = 'flex';
         if (rem === 0) {
           nameMixed.textContent = '整数';
           dispMixed.innerHTML = `<span class="math-whole">${whole}</span>`;
