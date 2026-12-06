@@ -187,6 +187,23 @@
       align-items: center;
       justify-content: center;
       padding: 12px 24px;
+      position: relative;
+    }
+    /* 先生モード：紙で かくしたあとに 数える（図の下に「○こに 分けた　○こぶん」） */
+    .t-zcount {
+      display: none;
+      flex: 0 0 auto; margin-top: 6px;
+      align-items: center; justify-content: center; gap: 6px; white-space: nowrap;
+      font-size: 30px; font-weight: 900; color: #334155;
+      background: rgba(255, 255, 255, 0.92); border: 2px solid #e2e8f0; border-radius: 14px; padding: 4px 10px 4px 14px;
+    }
+    .t-zcount.show { display: flex; }
+    .single-view.counting { flex-direction: column; }
+    .single-view.counting svg { flex: 1 1 0; min-height: 0; height: auto; }
+    .t-zcount .zc-stop {
+      appearance: none; font-family: inherit; margin-left: 10px; cursor: pointer;
+      font-size: 16px; font-weight: 900; color: #64748b; background: #f1f5f9;
+      border: 2px solid #cbd5e1; border-radius: 10px; padding: 6px 10px; touch-action: manipulation;
     }
 
     .single-view svg {
@@ -1461,6 +1478,8 @@
     <!-- 1つで見るモード -->
     <div class="single-view" id="singleView">
       <svg id="singleSvg" viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet"></svg>
+      <!-- 紙で かくしたあと：「○こに 分けた　○こぶん」（練習モード①と同じ。タップするごとに数がふえる） -->
+      <div class="t-zcount" id="tZCount"></div>
     </div>
 
     <!-- 分数・子と母（上段に図といっしょに表示。図をかくしても見える） -->
@@ -1700,6 +1719,7 @@
       hideStage: false,    // 図かくしカーテン
       coverOver1: false,   // 1を こえる分を 紙で かくす（1つで見る・1より大きいときだけ）
       coverMove: '',       // 紙の うごき（'in' | 'out' | ''）
+      count: null,         // 紙で かくしたあとに 数える（{ step: 1|2, taps, denN, key }）。数えている間は、タップしても分数は変わらない
       // 「？」でかくせるもの。はじめは全部かくしておく（答えが見えないようにするため）
       masks: {
         improper: true,
@@ -1750,9 +1770,6 @@
       const isLine = shape === 'numberline';
       document.getElementById('groupVisual').classList.toggle('is-off', isLine);
       document.getElementById('btnMergeWhole').disabled = isLine;
-      document.getElementById('stageHint').textContent = isLine
-        ? '目もりをタップして分子を変えられます'
-        : '図をタップしてぬりつぶしを変えられます';
       updateAlignBtnVisibility();
       renderAll();
     }
@@ -1807,7 +1824,66 @@
       if (!state.coverOver1 && !coverOver1Usable()) return;
       state.coverOver1 = !state.coverOver1;
       state.coverMove = state.coverOver1 ? 'in' : 'out';
+      if (state.coverOver1) {
+        // 紙で かくしたら：1のまとまりを いくつに 分けているかを数える（練習モード①の ステップ1）
+        state.count = { step: 1, taps: [], denN: 0, key: countKey() };
+      } else if (state.count) {
+        // 紙を とったら：数えた数は のこしたまま、色の ついた ところを 数える（ステップ2）
+        state.count.step = 2;
+        state.count.denN = state.count.taps.length;
+        state.count.taps = [];
+      }
       renderAll();
+    }
+
+    // 数えている とちゅうで 分数・図・見方が かわったら、数えるのを やめる
+    function countKey() {
+      return [state.viewMode, state.shape, state.den, state.num].join('|');
+    }
+    function stopCount() {
+      state.count = null;
+      if (state.coverOver1) { state.coverOver1 = false; state.coverMove = 'out'; }
+      renderAll();
+    }
+
+    // 紙で かくしたあとの タップ：分数は かえずに 数える（さいごに数えた所を もう一度 おすと とりけし）
+    function countTap(g) {
+      const c = state.count;
+      if (!c) return;
+      const max = c.step === 1 ? state.den : state.num;
+      if (g > max) return;  // ステップ1は 1のまとまりだけ／ステップ2は 色の ついた ところ（数直線は ●まで）だけ
+      const at = c.taps.indexOf(g);
+      if (at >= 0) {
+        if (at === c.taps.length - 1) c.taps.pop();
+      } else {
+        c.taps.push(g);
+      }
+      renderAll();
+    }
+
+    function renderCountBar() {
+      const el = document.getElementById('tZCount');
+      const c = state.count;
+      el.classList.toggle('show', !!c);
+      document.getElementById('singleView').classList.toggle('counting', !!c);
+      const isLine = state.shape === 'numberline';
+      document.getElementById('stageHint').textContent = c
+        ? (c.step === 1 ? '1のまとまりを タップして 数えよう' : (isLine ? '0から ●までを' : '色の ついた ところを') + ' タップして 数えよう')
+        : (isLine ? '目もりをタップして分子を変えられます' : '図をタップしてぬりつぶしを変えられます');
+      if (!c) { el.innerHTML = ''; el.dataset.n = ''; return; }
+      const box = (n, cls) => `<span class="zc-n ${cls}${n ? '' : ' empty'}">${n || ''}</span>`;
+      const denN = c.step === 1 ? c.taps.length : c.denN;
+      let html = box(denN, 'den') + 'こに 分けた';
+      if (c.step === 2) html += '<span class="zc-gap"></span>' + box(c.taps.length, 'num') + 'こぶん';
+      html += '<button class="zc-stop" onclick="stopCount()">✕ やめる</button>';
+      const prev = el.dataset.n || '';
+      el.innerHTML = html;
+      const now = c.step + ':' + c.taps.length;
+      if (prev && prev !== now && c.taps.length) {
+        const b = el.querySelectorAll('.zc-n')[c.step - 1];
+        if (b) b.classList.add('zc-bump');
+      }
+      el.dataset.n = now;
     }
     function coverOver1Usable() {
       return state.viewMode === 'single' && state.num > state.den;
@@ -1925,6 +2001,7 @@
       state.hideStage = false;
       state.coverOver1 = false;
       state.coverMove = '';
+      state.count = null;
       state.compA = { den: 2, num: 1 };
       state.compB = { den: 4, num: 2 };
       Object.keys(state.masks).forEach(k => {
@@ -1950,7 +2027,12 @@
     function renderAll() {
       // 1より大きくなくなったら（2だんにしたときも）、紙は とる
       if (state.coverOver1 && !coverOver1Usable()) { state.coverOver1 = false; state.coverMove = ''; }
+      if (state.count && state.count.key !== countKey()) {
+        // 紙を かぶせたまま 分数を かえたら、はじめから 数えなおす
+        state.count = state.coverOver1 ? { step: 1, taps: [], denN: 0, key: countKey() } : null;
+      }
       updateCoverBtn();
+      renderCountBar();
       if (state.viewMode === 'single') {
         renderSingleStage();
         renderFooterNumbers();
@@ -2029,31 +2111,34 @@
 
       // 1より小さい分数（0もふくむ）のときは、1こめだけをまん中に表示する
       const isLessThanOne = state.num < state.den;
+      // 紙で かくしたあとは、タップしても 分数を かえずに 数える
+      const counting = !!state.count;
+      const onPiece = counting ? (g) => countTap(g) : (idx) => setNumDirect(idx);
 
       if (state.shape === 'circle') {
         svg.setAttribute('viewBox', '0 0 960 330');
         if (isLessThanOne) {
-          drawCircles(svg, state.den, state.num, 1, 130, [480], 165, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+          drawCircles(svg, state.den, state.num, 1, 130, [480], 165, '#2563eb', '#f97316', onPiece);
         } else {
-          drawCircles(svg, state.den, state.num, 3, 130, [175, 480, 785], 165, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+          drawCircles(svg, state.den, state.num, 3, 130, [175, 480, 785], 165, '#2563eb', '#f97316', onPiece);
         }
       } else if (state.shape === 'tape') {
         svg.setAttribute('viewBox', '0 0 960 280');
         if (isLessThanOne) {
-          drawTapes(svg, state.den, state.num, 1, 340, 75, 280, 110, 15, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+          drawTapes(svg, state.den, state.num, 1, 340, 75, 280, 110, 15, '#2563eb', '#f97316', onPiece);
         } else {
-          drawTapes(svg, state.den, state.num, 3, 45, 75, 280, 110, 15, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+          drawTapes(svg, state.den, state.num, 3, 45, 75, 280, 110, 15, '#2563eb', '#f97316', onPiece);
         }
       } else if (state.shape === 'beaker') {
         svg.setAttribute('viewBox', '0 0 960 340');
         if (isLessThanOne) {
-          drawBeakers(svg, state.den, state.num, 1, [415], 45, 130, 230, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+          drawBeakers(svg, state.den, state.num, 1, [415], 45, 130, 230, '#2563eb', '#f97316', onPiece);
         } else {
-          drawBeakers(svg, state.den, state.num, 3, [120, 415, 710], 45, 130, 230, '#2563eb', '#f97316', (idx) => setNumDirect(idx));
+          drawBeakers(svg, state.den, state.num, 3, [120, 415, 710], 45, 130, 230, '#2563eb', '#f97316', onPiece);
         }
       } else if (state.shape === 'numberline') {
         svg.setAttribute('viewBox', '0 0 960 280');
-        const setNum = (i) => { state.num = i; renderAll(); };
+        const setNum = counting ? () => {} : (i) => { state.num = i; renderAll(); };
         if (isLessThanOne) {
           // 0〜1だけを、まん中に大きく表示する
           drawNumberLine(svg, state.den, state.num, 1, 300, 360, 165, 40, '#2563eb', '#f97316', setNum);
@@ -2062,6 +2147,9 @@
         }
       }
 
+      // 数えている ときは、数えた ところに 1, 2, 3 … と番号をつける（練習モード①と同じ）
+      if (counting) drawCountMarks(svg);
+
       // 1を こえる分を 紙で かくす（練習モード①と 同じ 紙・同じ 位置）
       if (state.coverOver1 || state.coverMove === 'out') {
         const L = prLayout({ shape: state.shape, den: state.den, num: state.num });
@@ -2069,6 +2157,35 @@
         drawPaperCover(svg, prZCoverX({ shape: state.shape }, L), vb[2], vb[3], state.coverMove, 'teacherPaperClip', toggleCoverOver1);
       }
       state.coverMove = '';
+    }
+
+    function drawCountMarks(svg) {
+      const q = { shape: state.shape, den: state.den, num: state.num };
+      const L = prLayout(q);
+      const isLine = q.shape === 'numberline';
+      if (isLine) {
+        // 目もりと目もりの間を1つずつタップできるようにする
+        const sw = L.unitW / q.den;
+        for (let g = 1; g <= q.den * L.count; g++) {
+          const r = createEl('rect', {
+            x: L.startX + (g - 1) * sw, y: L.yLine - L.size * 1.4, width: sw, height: L.size * 2.4,
+            fill: 'transparent', class: 'zu-hit', style: 'cursor:pointer'
+          });
+          r.addEventListener('click', () => countTap(g));
+          svg.appendChild(r);
+        }
+      }
+      state.count.taps.forEach((g, i) => {
+        const p = prPiecePos(q, L, g);
+        const onColor = !isLine && g <= q.num;
+        const t = createEl('text', {
+          x: p.x, y: p.y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': p.fs, 'font-weight': 900, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'pointer-events': 'none',
+          fill: onColor ? '#ffffff' : '#c2410c', stroke: onColor ? '#0f172a' : '#ffffff', 'stroke-width': onColor ? 6 : 5
+        });
+        t.textContent = i + 1;
+        svg.appendChild(t);
+      });
     }
 
     /* =========================================================================
