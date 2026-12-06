@@ -1078,6 +1078,23 @@
     .zu-left { animation: zuBlink 1s ease-in-out infinite; }
     @keyframes zuBlink { 50% { opacity: 0.35; } }
     .zu-dot { color: #eab308; }
+    /* 図の下：「○こに 分けた　○こぶん」（タップするごとに数がふえる） */
+    .pr-zcount { display: none; }
+    .pr-quiz.zu-step .pr-zcount {
+      display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
+      font-size: 30px; font-weight: 900; color: #334155; padding: 2px 0 4px;
+    }
+    .zc-n {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-width: 58px; height: 52px; padding: 0 8px; border-radius: 10px;
+      font-size: 40px; background: #fff; border: 3px solid #94a3b8; color: #1e293b;
+    }
+    .zc-n.den { border-color: #2563eb; color: #1d4ed8; }
+    .zc-n.num { border-color: #f97316; color: #c2410c; }
+    .zc-n.empty { border-style: dashed; }
+    .zc-gap { width: 18px; }
+    .zc-bump { animation: zcBump 0.25s ease-out; }
+    @keyframes zcBump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
     /* ② 分数の名前をえらぶ：大きな分数と、3つの名前ボタン */
     .pr-bigfrac { display: none; align-items: center; justify-content: center; padding: 4px 0; }
@@ -1557,6 +1574,7 @@
         <div class="pr-svgwrap stage-semi">
           <svg id="prSvg" viewBox="0 0 960 330" preserveAspectRatio="xMidYMid meet"></svg>
         </div>
+        <div class="pr-zcount" id="prZCount"></div>
         <div class="pr-hissan" id="prHissan"></div>
         <div class="pw-wrap" id="prWork"></div>
         <div class="pr-msg">
@@ -2966,7 +2984,8 @@
       svg.innerHTML = '';
       svg.setAttribute('viewBox', L.vb);
       const tap = (g) => prZTap(g);
-      const C1 = '#2563eb', C2 = '#f97316';
+      // ステップ1（分母を数える）は、色を うすくして「いくつに 分けて いるか」だけに 目が向くようにする
+      const C1 = z.step === 1 ? '#c7dcfb' : '#2563eb', C2 = z.step === 1 ? '#fddcbf' : '#f97316';
       if (qq.shape === 'circle') drawCircles(svg, qq.den, qq.num, L.count, L.r, L.cx, L.cy, C1, C2, tap);
       else if (qq.shape === 'tape') drawTapes(svg, qq.den, qq.num, L.count, L.startX, L.startY, L.unitW, L.h, L.gap, C1, C2, tap);
       else if (qq.shape === 'beaker') drawBeakers(svg, qq.den, qq.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, tap);
@@ -2989,7 +3008,7 @@
       const isLine = qq.shape === 'numberline';
       z.taps.forEach((g, i) => {
         const p = prPiecePos(qq, L, g);
-        const onColor = !isLine && g <= qq.num;
+        const onColor = !isLine && z.step === 2 && g <= qq.num;
         const t = createEl('text', {
           x: p.x, y: p.y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
           'font-size': p.fs, 'font-weight': 900, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'pointer-events': 'none',
@@ -3026,9 +3045,27 @@
         if (z.step === 1) { pr.input.den = cnt; pr.input.num = ''; pr.slot = 'den'; }
         else { pr.input.num = cnt; pr.slot = 'num'; }
       }
+      prZCount();
       const quiz = document.getElementById('prQuiz');
       quiz.classList.toggle('zs1', z.step === 1 && !pr.locked);
       prRenderSlots();
+    }
+
+    // 図の下に「○こに 分けた」、ステップ2では つづけて「○こぶん」を出す（タップするごとに数がふえる）
+    function prZCount() {
+      const q = pr.qs[pr.idx], z = pr.z, el = document.getElementById('prZCount');
+      const box = (n, cls) => `<span class="zc-n ${cls}${n ? '' : ' empty'}">${n || ''}</span>`;
+      const prev = el.dataset.n || '';
+      const denN = z.step === 1 ? z.taps.length : q.den;
+      let html = box(denN, 'den') + 'こに 分けた';
+      if (z.step === 2) html += '<span class="zc-gap"></span>' + box(z.taps.length, 'num') + 'こぶん';
+      el.innerHTML = html;
+      const now = z.step + ':' + z.taps.length;
+      if (prev && prev !== now && z.taps.length) {
+        const b = el.querySelectorAll('.zc-n')[z.step - 1];
+        if (b) b.classList.add('zc-bump');
+      }
+      el.dataset.n = now;
     }
 
     function prZTap(g) {
