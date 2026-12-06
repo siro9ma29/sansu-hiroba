@@ -1078,6 +1078,7 @@
     .zu-left { animation: zuBlink 1s ease-in-out infinite; }
     @keyframes zuBlink { 50% { opacity: 0.35; } }
     .zu-dot { color: #eab308; }
+    .zu-hand { transition: transform 0.6s ease-out, opacity 0.6s ease-in; }
     /* 図の下：「○こに 分けた　○こぶん」（タップするごとに数がふえる） */
     .pr-zcount { display: none; }
     .pr-quiz.zu-step .pr-zcount {
@@ -2958,22 +2959,103 @@
 
     /* =========================================================================
        ① ★1〜★3：スモールステップ（タップして数える）
-       ステップ1：「1」を いくつに 分けて いるか（分母）。仮分数のときも 1こめだけを見せる
+       ステップ1：「1」を いくつに 分けて いるか（分母）。
+                  1を こえる問題（★2・★3）は、はじめに 図の ぜんたいを見せてから、
+                  紙が すべりこんで 1を こえる分を かくす。分母が きまったら 紙が ぬけて、ぜんたいが また見える
        ステップ2：1/□ が いくつ分か（分子）。色の ついた ところ（数直線は ●まで）を数える
        ・タップした ところに 1, 2, 3 … と番号がつき、数えた数がそのまま わくに入る
        ・1画面でやることは1つ。キーボード・ヒントボタンは出さない（★4は これまでの形）
        ========================================================================= */
     function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level <= 3; }
 
+    function prZMulti(q) { return q.num > q.den; }
+
     function prZInit() {
-      pr.z = { step: 1, taps: [], miss: 0, busy: false, left: false, revealed: false };
+      const q = pr.qs[pr.idx];
+      const z = pr.z = { step: 1, taps: [], miss: 0, busy: false, left: false, revealed: false, hand: 'none', handMove: '' };
       pr.slot = 'den';
+      if (prZMulti(q)) {
+        // はじめは ぜんたいを見せる → 紙が すべりこんで、1を こえる分を かくす
+        z.hand = 'wait';
+        z.busy = true;
+        setTimeout(() => {
+          if (pr.z !== z) return;
+          z.hand = 'on';
+          z.handMove = 'in';
+          prZDraw();
+          setTimeout(() => { if (pr.z === z) z.busy = false; }, 650);
+        }, 1400);
+      }
     }
 
-    // いまのステップで見せる図（ステップ1は1こめだけ。数直線は0〜1で、●は出さない）
+    // 紙で かくす ところの 左はし（1のまとまりの すぐ右）
+    function prZCoverX(q, L) {
+      if (q.shape === 'circle') return (L.cx[0] + L.r + L.cx[1] - L.r) / 2;
+      if (q.shape === 'tape') return L.startX + L.unitW + L.gap / 2;
+      if (q.shape === 'beaker') return (L.xList[0] + L.w + L.xList[1]) / 2;
+      return L.startX + L.unitW + 30;  // 数直線：「1」の目もりと 数字は 見えるように
+    }
+
+    // 1を こえる分を かくす 紙（上から 紙を かぶせて、テープで とめたように 見せる）
+    function prZDrawHand(svg, q, L) {
+      const z = pr.z;
+      const x1 = prZCoverX(q, L);
+      const vb = L.vb.split(' ').map(Number), H = vb[3], W = vb[2];
+      const g = createEl('g', { class: 'zu-hand', 'pointer-events': 'none' });
+      // 下の図が すけないように 白で おおう
+      g.appendChild(createEl('rect', { x: x1, y: 0, width: W - x1 + 400, height: H, fill: '#ffffff' }));
+      // 紙の かげ
+      g.appendChild(createEl('rect', { x: x1 + 6, y: 17, width: W - x1 + 400, height: H - 24, rx: 10, fill: 'rgba(15,23,42,0.16)' }));
+      // 紙
+      g.appendChild(createEl('rect', { x: x1, y: 10, width: W - x1 + 400, height: H - 24, rx: 10, fill: '#fdf3d7', stroke: '#d6b56b', 'stroke-width': 3 }));
+      // 紙の すじ（ノートのような 線）
+      for (let y = 46; y < H - 24; y += 36) {
+        g.appendChild(createEl('line', { x1: x1 + 14, y1: y, x2: W + 400, y2: y, stroke: '#ecd9a6', 'stroke-width': 2 }));
+      }
+      // テープ（上と下の 左はし）
+      const tape = (cx, cy, rot) => g.appendChild(createEl('rect', {
+        x: cx - 40, y: cy - 14, width: 80, height: 28, rx: 3,
+        fill: 'rgba(147,197,253,0.75)', stroke: 'rgba(59,130,246,0.5)', 'stroke-width': 1.5,
+        transform: `rotate(${rot} ${cx} ${cy})`
+      }));
+      tape(x1 + 26, 16, -28);
+      tape(x1 + 26, H - 20, 28);
+      // 字
+      const t = createEl('text', {
+        x: (x1 + W) / 2 + 10, y: H / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-size': 30, 'font-weight': 900, fill: '#a16207'
+      });
+      t.textContent = 'かくして いるよ';
+      g.appendChild(t);
+      // 図の わくの外に はみ出さないように、viewBox の中だけを見せる
+      const defs = createEl('defs');
+      const cp = createEl('clipPath', { id: 'zuHandClip' });
+      cp.appendChild(createEl('rect', { x: 0, y: 0, width: W, height: H }));
+      defs.appendChild(cp);
+      svg.appendChild(defs);
+      const outer = createEl('g', { 'clip-path': 'url(#zuHandClip)', 'pointer-events': 'none' });
+      outer.appendChild(g);
+      svg.appendChild(outer);
+      // うごき：in＝右から すべりこむ／out＝右へ ぬけて 消える
+      const offX = (W - x1) + 60;
+      if (z.handMove === 'in') {
+        g.style.transform = `translateX(${offX}px)`;
+        g.getBoundingClientRect();
+        requestAnimationFrame(() => { g.style.transform = 'translateX(0px)'; });
+      } else if (z.handMove === 'out') {
+        g.getBoundingClientRect();
+        requestAnimationFrame(() => { g.style.transform = `translateX(${offX}px)`; g.style.opacity = '0'; });
+      }
+      z.handMove = '';
+    }
+
+    // いまのステップで見せる図
+    //   ステップ2と、1を こえる問題の ステップ1：ぜんたい（ステップ1で 数えるのは 1こめだけ）
+    //   1より小さい問題の ステップ1：1こめだけ（数直線は0〜1で、●は出さない）
     function prZView() {
       const q = pr.qs[pr.idx];
       if (pr.z.step === 2) return { q, L: prLayout(q), max: q.num };
+      if (prZMulti(q)) return { q, L: prLayout(q), max: q.den, full: true };
       const qq = { shape: q.shape, den: q.den, num: q.shape === 'numberline' ? 0 : Math.min(q.num, q.den) };
       return { q: qq, L: prLayout({ shape: q.shape, den: q.den, num: 0 }), max: q.den };
     }
@@ -2991,7 +3073,7 @@
       else if (qq.shape === 'beaker') drawBeakers(svg, qq.den, qq.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, tap);
       else {
         drawNumberLine(svg, qq.den, qq.num, L.count, L.startX, L.unitW, L.yLine, L.size, C1, C2, () => {});
-        if (z.step === 1) svg.querySelectorAll('circle[fill="#e11d48"]').forEach(c => c.remove());
+        if (z.step === 1 && !v.full) svg.querySelectorAll('circle[fill="#e11d48"]').forEach(c => c.remove());
         // 目もりと目もりの間を1つずつタップできるようにする
         const sw = L.unitW / qq.den;
         for (let g = 1; g <= qq.den * L.count; g++) {
@@ -3003,6 +3085,11 @@
           svg.appendChild(r);
         }
       }
+
+      // うすい色にしたとき、「1 m」「1（1こめ）」などの 字は 読めるように こい色にもどす
+      if (z.step === 1) svg.querySelectorAll('text').forEach(t => {
+        if (t.getAttribute('fill') === C1) t.setAttribute('fill', '#475569');
+      });
 
       // 数えた ところに 番号をつける
       const isLine = qq.shape === 'numberline';
@@ -3028,6 +3115,8 @@
           }));
         }
       }
+
+      if (z.hand === 'on') prZDrawHand(svg, qq, L);
 
       // 問いの文（1つだけ）
       let qt;
@@ -3105,17 +3194,26 @@
       if (z.taps.length === want) {
         if (z.step === 1) {
           prMarks('', 'ok');
-          prSetFb(`○ ${q.den}つに 分けて いるね。分母は ${q.den}`, 'ok');
+          prSetFb(`○ ${q.den}こに 分けて いるね。分母は ${q.den}`, 'ok');
           z.busy = true;
-          setTimeout(() => {
+          const toStep2 = () => {
             if (pr.z !== z) return;
             z.busy = false;
+            z.hand = 'none';
             z.step = 2;
             z.taps = [];
             z.left = false;
             prMarks('', '');
             prSetFb('', '');
             prZDraw();
+          };
+          setTimeout(() => {
+            if (pr.z !== z) return;
+            if (z.hand !== 'on') { toStep2(); return; }
+            // 紙が ぬけて、ぜんたいが 見えてから 分子へ
+            z.handMove = 'out';
+            prZDraw();
+            setTimeout(toStep2, 900);
           }, 1100);
           prZDraw();
           return;
