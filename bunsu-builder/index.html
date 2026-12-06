@@ -1064,6 +1064,21 @@
     .pr-stamp { font-size: 26px; font-weight: 900; color: #be185d; }
     .pr-result-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
 
+    /* ① ★1〜★3：タップして数える（キーボード・ヒントは出さない） */
+    .pr-redo { display: none; }
+    .pr-quiz.zu-step .pr-redo { display: block; }
+    .pr-quiz.zu-step .pr-keypad,
+    .pr-quiz.zu-step .pr-actions .hint { display: none; }
+    .pr-quiz.zu-step .pr-svgwrap .piece-hit,
+    .pr-quiz.zu-step .pr-svgwrap .zu-hit { pointer-events: auto; cursor: pointer; }
+    .pr-quiz.zu-step .pr-slot { width: 130px; height: 84px; font-size: 56px; cursor: default; }
+    .pr-quiz.zu-step .pr-ansbar { width: 130px; }
+    .pr-quiz.zs1 #prSlotNum, .pr-quiz.zs1 .pr-tag.child { opacity: 0.25; }
+    .pr-quiz.zu-step .pr-actions .pr-btn { padding: 16px 8px; font-size: 20px; }
+    .zu-left { animation: zuBlink 1s ease-in-out infinite; }
+    @keyframes zuBlink { 50% { opacity: 0.35; } }
+    .zu-dot { color: #eab308; }
+
     /* ② 分数の名前をえらぶ：大きな分数と、3つの名前ボタン */
     .pr-bigfrac { display: none; align-items: center; justify-content: center; padding: 4px 0; }
     .pr-quiz.mode-name .pr-bigfrac { display: flex; }
@@ -1574,6 +1589,7 @@
         <button class="pr-btn pr-hsbtn" id="prHsBtn" onclick="prHsToggle()">✏️ 筆算で <ruby>解<rt>と</rt></ruby>く</button>
         <div class="pr-actions" id="prActions">
           <button class="pr-btn hint" onclick="prHint()">💡 ヒント</button>
+          <button class="pr-btn pr-redo" onclick="prZRedo()">↺ やりなおし</button>
           <button class="pr-btn primary" id="prCheckBtn" onclick="prCheck()">こたえ あわせ</button>
         </div>
         <button class="pr-btn primary pr-next" id="prNextBtn" style="display:none" onclick="prNext()">次の 問題 ▶</button>
@@ -2511,7 +2527,8 @@
     /* =========================================================================
        練習モード（子どもが自分で練習する）
        ・図は先生モードと同じ描画関数を使う（半具体物の色：1のまとまり＝青、あまり＝オレンジ）
-       ・①：まちがえるたびにヒントが1だん進む。3回まちがえたら答えと考え方を見せて次へ
+       ・①★1〜★3：分母（1を いくつに 分けたか）→ 分子（いくつ分か）を、タップして数える スモールステップ
+       ・①★4：ステップなし。まちがえるたびにヒントが1だん進む。3回まちがえたら答えと考え方を見せて次へ
        ・②：3つからえらぶので、1回まちがえたら数直線のヒント、2回まちがえたら答えと考え方を見せて次へ
        ・③：分子÷分母の式をつくる → 商とあまり（筆算でもとける）→ 商を整数、あまりを分子へうごかす の3ステップ（図は使わない）
        ・④：帯分数に ×・＋ の矢じるしをつけて見せ、仮分数の分子だけを入れる（図は使わない）
@@ -2523,8 +2540,8 @@
     const KARI = '<ruby>仮<rt>か</rt></ruby>';  // 「仮」は5年の漢字なのでルビをつける
     const PR_MODES = [
       { id: 'zu', no: '①', title: '図を見て 分数を 答えよう', ready: true,
-        levels: ['1より 小さい 分数', '1より 大きい 分数', '数直線の 目もり'],
-        levelSub: ['円・テープ・ます', '円・テープ・ます<br>（' + KARI + '分数で 答える）', '目もりを 読もう'] },
+        levels: ['1より 小さい 分数', '1より 大きい 分数', '数直線の 目もり', 'まぜて ちょうせん'],
+        levelSub: ['円・テープ・ます', '円・テープ・ます', '0から 3まで', 'ステップ なしで 答えよう'] },
       { id: 'name', no: '②', title: '分数の 名前を えらぼう', ready: true,
         levels: ['分数を 見て えらぼう', 'まちがえやすい 問題'],
         levelSub: ['真分数・' + KARI + '分数・帯分数', '分子と 分母が 同じ など'] },
@@ -2664,10 +2681,16 @@
         shape = prPick(['circle', 'tape', 'beaker']);
         den = prRand(2, 8);
         do { num = prRand(den + 1, den * 3 - 1); } while (num % den === 0);
-      } else {
+      } else if (level === 3) {
         shape = 'numberline';
         den = prRand(2, 10);
         do { num = prRand(1, den * 3 - 1); } while (num % den === 0);
+      } else {
+        // ★4：図も 大きさも まぜる（ステップなし）
+        shape = prPick(['circle', 'tape', 'beaker', 'numberline']);
+        den = shape === 'numberline' ? prRand(2, 10) : prRand(2, 8);
+        if (Math.random() < 0.4) num = prRand(1, den - 1);
+        else do { num = prRand(den + 1, den * 3 - 1); } while (num % den === 0);
       }
       return { shape, den, num };
     }
@@ -2723,7 +2746,7 @@
         // 同じ分数は1回に1度だけ。同じ図が続きすぎないようにする
         if (guard < 300 && list.some(p => p.den === q.den && p.num === q.num)) continue;
         const prev = list[list.length - 1];
-        if (guard < 300 && level < 3 && prev && prev.shape === q.shape && Math.random() < 0.6) continue;
+        if (guard < 300 && level !== 3 && prev && prev.shape === q.shape && Math.random() < 0.6) continue;
         list.push(q);
       }
       return list;
@@ -2788,6 +2811,21 @@
         return;
       }
 
+      const isStep = prZIsStep();
+      document.getElementById('prQuiz').classList.toggle('zu-step', isStep);
+      document.getElementById('prQuiz').classList.remove('zs1');
+      if (isStep) {
+        prZInit();
+        prMarks('', '');
+        prSetFb('', '');
+        document.getElementById('prActions').style.display = 'flex';
+        document.getElementById('prNextBtn').style.display = 'none';
+        prZDraw();
+        prRenderProgress();
+        return;
+      }
+      pr.z = null;
+
       let text = q.shape === 'numberline'
         ? '<span class="pr-red">●</span>の 目もりが 表す 分数は？'
         : '色の ついた ところは、何分の いくつ？';
@@ -2823,6 +2861,7 @@
       if (pr.mode.id === 'name') { prDrawName(); return; }
       if (pr.mode.id === 'toMixed') { prMDraw(); return; }
       if (pr.mode.id === 'toImproper') { prIDraw(); return; }
+      if (prZIsStep()) { prZDraw(); return; }
       const q = pr.qs[pr.idx];
       const L = prLayout(q);
       const svg = document.getElementById('prSvg');
@@ -2897,6 +2936,179 @@
         t.textContent = g;
         svg.appendChild(t);
       }
+    }
+
+    /* =========================================================================
+       ① ★1〜★3：スモールステップ（タップして数える）
+       ステップ1：「1」を いくつに 分けて いるか（分母）。仮分数のときも 1こめだけを見せる
+       ステップ2：1/□ が いくつ分か（分子）。色の ついた ところ（数直線は ●まで）を数える
+       ・タップした ところに 1, 2, 3 … と番号がつき、数えた数がそのまま わくに入る
+       ・1画面でやることは1つ。キーボード・ヒントボタンは出さない（★4は これまでの形）
+       ========================================================================= */
+    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level <= 3; }
+
+    function prZInit() {
+      pr.z = { step: 1, taps: [], miss: 0, busy: false, left: false, revealed: false };
+      pr.slot = 'den';
+    }
+
+    // いまのステップで見せる図（ステップ1は1こめだけ。数直線は0〜1で、●は出さない）
+    function prZView() {
+      const q = pr.qs[pr.idx];
+      if (pr.z.step === 2) return { q, L: prLayout(q), max: q.num };
+      const qq = { shape: q.shape, den: q.den, num: q.shape === 'numberline' ? 0 : Math.min(q.num, q.den) };
+      return { q: qq, L: prLayout({ shape: q.shape, den: q.den, num: 0 }), max: q.den };
+    }
+
+    function prZDraw() {
+      const q = pr.qs[pr.idx], z = pr.z, v = prZView(), qq = v.q, L = v.L;
+      const svg = document.getElementById('prSvg');
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', L.vb);
+      const tap = (g) => prZTap(g);
+      const C1 = '#2563eb', C2 = '#f97316';
+      if (qq.shape === 'circle') drawCircles(svg, qq.den, qq.num, L.count, L.r, L.cx, L.cy, C1, C2, tap);
+      else if (qq.shape === 'tape') drawTapes(svg, qq.den, qq.num, L.count, L.startX, L.startY, L.unitW, L.h, L.gap, C1, C2, tap);
+      else if (qq.shape === 'beaker') drawBeakers(svg, qq.den, qq.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, tap);
+      else {
+        drawNumberLine(svg, qq.den, qq.num, L.count, L.startX, L.unitW, L.yLine, L.size, C1, C2, () => {});
+        if (z.step === 1) svg.querySelectorAll('circle[fill="#e11d48"]').forEach(c => c.remove());
+        // 目もりと目もりの間を1つずつタップできるようにする
+        const sw = L.unitW / qq.den;
+        for (let g = 1; g <= qq.den * L.count; g++) {
+          const r = createEl('rect', {
+            x: L.startX + (g - 1) * sw, y: L.yLine - L.size * 1.4, width: sw, height: L.size * 2.4,
+            fill: 'transparent', class: 'zu-hit'
+          });
+          r.addEventListener('click', () => prZTap(g));
+          svg.appendChild(r);
+        }
+      }
+
+      // 数えた ところに 番号をつける
+      const isLine = qq.shape === 'numberline';
+      z.taps.forEach((g, i) => {
+        const p = prPiecePos(qq, L, g);
+        const onColor = !isLine && g <= qq.num;
+        const t = createEl('text', {
+          x: p.x, y: p.y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': p.fs, 'font-weight': 900, 'paint-order': 'stroke', 'stroke-linejoin': 'round', 'pointer-events': 'none',
+          fill: onColor ? '#ffffff' : '#c2410c', stroke: onColor ? '#0f172a' : '#ffffff', 'stroke-width': onColor ? 6 : 5
+        });
+        t.textContent = i + 1;
+        svg.appendChild(t);
+      });
+      // 数えのこしを知らせる（まちがえたあと）
+      if (z.left && !pr.locked) {
+        for (let g = 1; g <= v.max; g++) {
+          if (z.taps.includes(g)) continue;
+          const p = prPiecePos(qq, L, g);
+          svg.appendChild(createEl('circle', {
+            cx: p.x, cy: p.y, r: Math.max(9, p.fs * 0.45), class: 'zu-left',
+            fill: '#fde047', stroke: '#ca8a04', 'stroke-width': 3, 'pointer-events': 'none'
+          }));
+        }
+      }
+
+      // 問いの文（1つだけ）
+      let qt;
+      if (pr.locked) qt = 'できた！';
+      else if (z.step === 1) qt = (isLine ? '0から 1までを、いくつに 分けて いるかな？' : '「1」を、いくつに 分けて いるかな？')
+        + '<span class="pr-qsub">（1つずつ タップして 数えよう）</span>';
+      else qt = `${prMf(1, q.den)} が いくつ分 あるかな？`
+        + `<span class="pr-qsub">（${isLine ? '0から <span class="pr-red">●</span>まで' : '色の ついた ところ'}を タップして 数えよう）</span>`;
+      document.getElementById('prQText').innerHTML = qt;
+      document.getElementById('prHintMsg').innerHTML = '';
+
+      // わく：数えた数が そのまま入る
+      if (!pr.locked) {
+        const cnt = z.taps.length ? String(z.taps.length) : '';
+        if (z.step === 1) { pr.input.den = cnt; pr.input.num = ''; pr.slot = 'den'; }
+        else { pr.input.num = cnt; pr.slot = 'num'; }
+      }
+      const quiz = document.getElementById('prQuiz');
+      quiz.classList.toggle('zs1', z.step === 1 && !pr.locked);
+      prRenderSlots();
+    }
+
+    function prZTap(g) {
+      const q = pr.qs[pr.idx], z = pr.z;
+      if (!z || pr.locked || z.busy) return;
+      const max = prZView().max;
+      if (g > max) {
+        if (z.step === 1) return;  // ステップ1では 1こめしか出ていない
+        prSetFb(q.shape === 'numberline' ? '0から ●までを 数えよう' : '色の ついた ところを 数えよう', 'info');
+        return;
+      }
+      const at = z.taps.indexOf(g);
+      if (at >= 0) {
+        if (at === z.taps.length - 1) z.taps.pop();  // さいごに数えた ところを もう一度 おすと とりけし
+      } else {
+        z.taps.push(g);
+      }
+      prSetFb('', '');
+      prMarks('', '');
+      prZDraw();
+    }
+
+    function prZRedo() {
+      const z = pr.z;
+      if (!z || pr.locked || z.busy) return;
+      z.taps = [];
+      prSetFb('', '');
+      prMarks('', '');
+      prZDraw();
+    }
+
+    function prZCheck() {
+      const q = pr.qs[pr.idx], z = pr.z;
+      if (pr.locked || z.busy) return;
+      if (!z.taps.length) { prSetFb('タップして 数えてね', 'info'); return; }
+      const want = prZView().max;
+      if (z.taps.length === want) {
+        if (z.step === 1) {
+          prMarks('', 'ok');
+          prSetFb(`○ ${q.den}つに 分けて いるね。分母は ${q.den}`, 'ok');
+          z.busy = true;
+          setTimeout(() => {
+            if (pr.z !== z) return;
+            z.busy = false;
+            z.step = 2;
+            z.taps = [];
+            z.left = false;
+            prMarks('', '');
+            prSetFb('', '');
+            prZDraw();
+          }, 1100);
+          prZDraw();
+          return;
+        }
+        const r = z.revealed ? 'ng' : pr.tries === 0 ? 'great' : 'ok';
+        pr.results[pr.idx] = r;
+        prMarks(r === 'ng' ? '' : 'ok', '');
+        const msg = `${prMf(1, q.den)} が ${q.num}こ分で ${prMf(q.num, q.den)}`;
+        prSetFb(r === 'great' ? '○ せいかい！ ' + msg : r === 'ok' ? '○ できた！ ' + msg : 'こたえは ' + msg, r === 'ng' ? 'show' : 'ok');
+        prFinishQuestion();
+        prZDraw();
+        return;
+      }
+      // 数えのこしが ある
+      pr.tries++;
+      z.miss++;
+      z.left = true;
+      prMarks(z.step === 2 ? 'ng' : '', z.step === 1 ? 'ng' : '');
+      if (z.miss >= 3) {
+        // 3回まちがえたら、数えた ところを見せて 先へ進む
+        z.revealed = true;
+        z.taps = [];
+        for (let g = 1; g <= want; g++) z.taps.push(g);
+        z.left = false;
+        prZDraw();
+        prZCheck();
+        return;
+      }
+      prSetFb('× まだ 数えて いない ところが あるよ。<span class="zu-dot">●</span>も 数えよう', 'ng');
+      prZDraw();
     }
 
     /* ---- ② 分数の名前をえらぶ ---- */
@@ -3025,6 +3237,7 @@
       if (pr.locked) return;
       if (pr.mode.id === 'toMixed') { prMKey(k); return; }
       if (pr.mode.id === 'toImproper') { prIKey(k); return; }
+      if (prZIsStep()) { if (k === 'del') prZRedo(); return; }  // ★1〜★3はタップして数える
       if (k === 'swap') {
         pr.slot = pr.slot === 'den' ? 'num' : 'den';
       } else if (k === 'del') {
@@ -3043,7 +3256,7 @@
     }
 
     function prSelectSlot(s) {
-      if (pr.locked) return;
+      if (pr.locked || prZIsStep()) return;
       pr.slot = s;
       prRenderSlots();
     }
@@ -3105,6 +3318,7 @@
     function prCheck() {
       if (pr.mode.id === 'toMixed') { prMCheck(); return; }
       if (pr.mode.id === 'toImproper') { prICheck(); return; }
+      if (prZIsStep()) { prZCheck(); return; }
       if (pr.locked) return;
       const q = pr.qs[pr.idx];
       if (pr.input.num === '' || pr.input.den === '') {
