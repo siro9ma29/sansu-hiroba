@@ -1236,6 +1236,32 @@
     .pw-ghost.k-q { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
     .pw-ghost.k-r { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
 
+    /* ④ 帯分数を仮分数に：式をつくる → 計算（×してから＋）→ 仮分数（図は使わない） */
+    .pr-quiz.mode-imp .pr-hsbtn { display: none !important; }
+    .pr-quiz.mode-imp .pr-key.swap { visibility: hidden; }  /* ④は ×の答え → ＋の答え の じゅんなので切りかえはいらない */
+    .pw-mx { display: flex; align-items: center; gap: 4px; font-weight: 900; }
+    .pw-mw {
+      font-size: 64px; line-height: 1; padding: 4px 10px;
+      border: 3px solid transparent; border-radius: 12px;
+    }
+    .pw-mw.tap {
+      cursor: pointer; border-color: #f59e0b; background: #fffbeb;
+      animation: prPulse 1.2s ease-in-out infinite; touch-action: manipulation;
+    }
+    .pw-grp { display: flex; flex-direction: column; align-items: center; }
+    .pw-brace {
+      align-self: stretch; height: 16px; margin: 0 30px 4px;
+      border: 4px solid #1d4ed8; border-top: none; border-radius: 0 0 14px 14px;
+    }
+    .pw-grp.off .pw-brace, .pw-grp.off .pw-under { visibility: hidden; }
+    .pw-box.k-w.fill, .pw-box.k-p.fill { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
+    .pw-box.k-n.fill { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+    .pw-box.k-t.fill, .pw-slot.k-t.fill { border-color: #7c3aed; background: #ede9fe; color: #4c1d95; }
+    .pw-box.act.k-p, .pw-box.act.k-t { border-style: solid; border-color: #f59e0b; background: #fffbeb; color: var(--text-main); }
+    .pw-ghost.k-w, .pw-ghost.k-p { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
+    .pw-ghost.k-n { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+    .pw-ghost.k-t { border-color: #7c3aed; background: #ede9fe; color: #4c1d95; }
+
     /* ③の手順（右がわ） */
     .pr-steps { display: none; flex-direction: column; gap: 8px; }
     .pr-quiz.mode-mixed .pr-steps { display: flex; }
@@ -1273,6 +1299,8 @@
       .pr-quiz.mode-mixed:not(.hs-open) .pw-cap,
       .pr-quiz.mode-mixed:not(.hs-open) .pw-lbl { font-size: 15px; }
       .hs-step { font-size: 16px; white-space: nowrap; }
+      .pw-mw { font-size: 46px; }
+      .pw-brace { margin: 0 22px 4px; }
       .pr-quiz.mode-mixed.hs-open .pr-hissan { gap: 14px; }
       .hs-side { min-width: 0; }
       .hs-ask { font-size: 22px; }
@@ -2491,6 +2519,7 @@
        ・①：まちがえるたびにヒントが1だん進む。3回まちがえたら答えと考え方を見せて次へ
        ・②：3つからえらぶので、1回まちがえたら数直線のヒント、2回まちがえたら答えと考え方を見せて次へ
        ・③：分子÷分母の式をつくる → 商とあまり（筆算でもとける）→ 商を整数、あまりを分子へうごかす の3ステップ（図は使わない）
+       ・④：分母×整数＋分子の式をつくる → ×してから＋で計算 → 答えを仮分数の分子へうごかす の3ステップ（図は使わない）
        ・記録は localStorage「bunsu-builder_practice」に、練習×★ごとに保存
        ========================================================================= */
     const PR_KEY = 'bunsu-builder_practice';
@@ -2507,7 +2536,9 @@
       { id: 'toMixed', no: '③', title: KARI + '分数を 帯分数に しよう', ready: true,
         levels: ['商が 1の 問題', '商が 2・3の 問題', 'まぜて ちょうせん'],
         levelSub: ['分母 2〜5', '分母 2〜8', '整数に なる 問題も'] },
-      { id: 'toImproper', no: '④', title: '帯分数を ' + KARI + '分数に しよう', ready: false }
+      { id: 'toImproper', no: '④', title: '帯分数を ' + KARI + '分数に しよう', ready: true,
+        levels: ['整数が 1の 帯分数', '整数が 2・3の 帯分数', 'まぜて ちょうせん'],
+        levelSub: ['分母 2〜5', '分母 2〜8', '分母 2〜8・整数 1〜3'] }
     ];
 
     const pr = {
@@ -2688,6 +2719,7 @@
     function prMakeSet(level) {
       if (pr.mode.id === 'name') return prMakeNameSet(level);
       if (pr.mode.id === 'toMixed') return prMakeMixedSet(level);
+      if (pr.mode.id === 'toImproper') return prMakeImpSet(level);
       const list = [];
       let guard = 0;
       while (list.length < PR_TOTAL && guard < 500) {
@@ -2722,13 +2754,15 @@
       pr.picked = {};
 
       const isName = pr.mode.id === 'name';
-      const isMixed = pr.mode.id === 'toMixed';
+      const isImp = pr.mode.id === 'toImproper';
+      const isMixed = pr.mode.id === 'toMixed' || isImp;  // ④も③と同じ画面のつくりを使う
       const quiz = document.getElementById('prQuiz');
       quiz.classList.toggle('mode-name', isName);
       quiz.classList.toggle('mode-mixed', isMixed);
+      quiz.classList.toggle('mode-imp', isImp);
       quiz.classList.remove('nofig', 'step2', 'step3', 'hs-open');
       if (isMixed) {
-        prMInit(q);
+        if (isImp) prIInit(q); else prMInit(q);
         prSetFb('', '');
         document.getElementById('prActions').style.display = 'flex';
         document.getElementById('prNextBtn').style.display = 'none';
@@ -2783,7 +2817,7 @@
 
     function prDraw() {
       if (pr.mode.id === 'name') { prDrawName(); return; }
-      if (pr.mode.id === 'toMixed') { prMDraw(); return; }
+      if (pr.mode.id === 'toMixed' || pr.mode.id === 'toImproper') { prMDraw(); return; }
       const q = pr.qs[pr.idx];
       const L = prLayout(q);
       const svg = document.getElementById('prSvg');
@@ -2974,7 +3008,7 @@
       const label = { del: 'けす', swap: '⇅' };
       keys.forEach(k => {
         const b = document.createElement('button');
-        b.className = 'pr-key' + (k === 'del' ? ' small' : '');
+        b.className = 'pr-key' + (k === 'del' ? ' small' : '') + (k === 'swap' ? ' swap' : '');
         b.textContent = label[k] || k;
         if (k === 'swap') b.title = '分子と 分母を 切りかえる';
         b.onclick = () => prKey(k);
@@ -2985,6 +3019,7 @@
     function prKey(k) {
       if (pr.locked) return;
       if (pr.mode.id === 'toMixed') { prMKey(k); return; }
+      if (pr.mode.id === 'toImproper') { prIKey(k); return; }
       if (k === 'swap') {
         pr.slot = pr.slot === 'den' ? 'num' : 'den';
       } else if (k === 'del') {
@@ -3054,6 +3089,7 @@
     /* ---- ヒント・こたえあわせ ---- */
     function prHint() {
       if (pr.mode.id === 'toMixed') { prMHint(); return; }
+      if (pr.mode.id === 'toImproper') { prIHint(); return; }
       const maxHint = pr.mode.id === 'name' ? 1 : 3;  // ②のヒントは数直線の1だんだけ
       if (pr.locked || pr.hint >= maxHint) return;
       pr.hint++;
@@ -3063,6 +3099,7 @@
 
     function prCheck() {
       if (pr.mode.id === 'toMixed') { prMCheck(); return; }
+      if (pr.mode.id === 'toImproper') { prICheck(); return; }
       if (pr.locked) return;
       const q = pr.qs[pr.idx];
       if (pr.input.num === '' || pr.input.den === '') {
@@ -3214,6 +3251,7 @@
 
     /* ---- 画面をかく ---- */
     function prMDraw() {
+      if (pr.mode.id === 'toImproper') { prIDraw(); return; }
       const q = pr.qs[pr.idx], m = pr.m;
       const quiz = document.getElementById('prQuiz');
       quiz.classList.toggle('step2', m.step === 2 && !pr.locked);
@@ -3242,7 +3280,9 @@
 
     function prMSteps() {
       const m = pr.m;
-      const names = ['式を つくる', 'わり算', '帯分数に'];
+      const names = pr.mode.id === 'toImproper'
+        ? ['式を つくる', '計算', KARI + '分数に']
+        : ['式を つくる', 'わり算', '帯分数に'];
       document.getElementById('prSteps').innerHTML = names.map((n, i) => {
         const st = i + 1;
         let c = 'pr-step', mark = '';
@@ -3255,6 +3295,7 @@
     // 帯分数のわくへうごかしたか（うごかした数は、式の中でうすくする）
     function prMUsed(k) {
       const m = pr.m;
+      if (pr.mode.id === 'toImproper') return !!(k === 't' && m.placed.t);
       return (k === 'q' && m.placed.w) || (k === 'r' && (m.placed.n || m.zeroed));
     }
 
@@ -3365,6 +3406,7 @@
       const m = pr.m;
       if (!m || pr.locked || m.busy || (m.dragKey === k && Date.now() - m.dragEnd < 400)) return;
       if (m.step === 2) {
+        if (pr.mode.id === 'toImproper') return;  // ④は ×の答え → ＋の答え の じゅんに入れる
         if ((k === 'q' || k === 'r') && !(m.hs && m.hs.open)) { m.eqSlot = k; prMDraw(); }
         return;
       }
@@ -3637,6 +3679,7 @@
     }
 
     function prMDrop(k, slot, viaTap) {
+      if (pr.mode.id === 'toImproper') { prIDrop(k, slot, viaTap); return; }
       const q = pr.qs[pr.idx], m = pr.m;
       if (pr.locked || m.step !== 3) { prMDraw(); return; }
       const f1 = prMf(1, q.den);
@@ -3721,6 +3764,309 @@
         ? `商の ${q.whole}が 整数、あまりの ${q.rem}が 分子。分母の ${q.den}は そのまま。`
         : `わりきれたので、整数だけで ${q.whole}`;
       prMDraw();
+    }
+
+    /* =========================================================================
+       ④ 帯分数を仮分数にする（③と同じく、図は使わず式だけで進める）
+       ステップ1：帯分数の 分母 → 整数 → 分子 の順にタップして「分母 × 整数 ＋ 分子」の式をつくる
+       ステップ2：計算する（さきに 分母×整数、つぎに ＋分子。1つずつたしかめる）
+       ステップ3：答えを仮分数の分子のわくへうごかす。分母は はじめから入れておく
+       ・色：整数と 分母×整数＝青、分子＝オレンジ、答え（ぜんぶの数）＝むらさき
+       ========================================================================= */
+    function prMakeImpQ(level) {
+      const den = level === 1 ? prRand(2, 5) : prRand(2, 8);
+      const whole = level === 1 ? 1 : level === 2 ? prRand(2, 3) : prRand(1, 3);
+      const rem = prRand(1, den - 1);
+      return { den, whole, rem, num: whole * den + rem };
+    }
+    function prMakeImpSet(level) {
+      const list = [];
+      let guard = 0;
+      while (list.length < PR_TOTAL && guard < 400) {
+        guard++;
+        const q = prMakeImpQ(level);
+        // 同じ問題は1回に1度だけ（★1は10通りしかないので、足りないときだけ重ねる）
+        if (guard < 300 && list.some(p => p.num === q.num && p.den === q.den)) continue;
+        list.push(q);
+      }
+      return list;
+    }
+
+    function prIInit(q) {
+      pr.m = {
+        step: 1, phase: 'kake',  // ステップ2の中： 'kake'（分母×整数）→ 'tasu'（＋分子）
+        eq: { d: '', w: '', n: '', p: '', t: '' }, mark: { p: '', t: '' },
+        placed: { t: '', d: String(q.den) },  // 分母は はじめから入れておく
+        sel: null, miss: 0, slip: false, revealed: false,
+        busy: false, drag: null, dragEnd: 0, dragKey: null, hintHtml: '', hs: null
+      };
+    }
+
+    // 分母のだん（例：3×1＝3　3×2＝6　3×3＝9）
+    function prImpDan(q) {
+      const items = [];
+      for (let i = 1; i <= q.whole + 1; i++) items.push(`${q.den}×${i}＝${q.den * i}`);
+      return items.join('　');
+    }
+
+    /* ---- 画面をかく ---- */
+    function prIDraw() {
+      const q = pr.qs[pr.idx], m = pr.m, e = m.eq;
+      const quiz = document.getElementById('prQuiz');
+      quiz.classList.toggle('step2', m.step === 2 && !pr.locked);
+      quiz.classList.toggle('step3', m.step === 3 && !pr.locked);
+      quiz.classList.remove('hs-open');
+
+      let qt;
+      if (pr.locked) qt = 'できた！';
+      else if (m.step === 1 && !e.d) qt = '式に しよう。まず <span class="pr-red">分母</span>を タップ';
+      else if (m.step === 1 && !e.w) qt = 'つぎは <span class="pr-red">整数</span>を タップ';
+      else if (m.step === 1) qt = 'さいごに <span class="pr-red">分子</span>を タップ';
+      else if (m.step === 2 && m.phase === 'kake') qt = `まず ${q.den} × ${q.whole} を 計算しよう`;
+      else if (m.step === 2) qt = `つぎに ${e.p} ＋ ${q.rem} を 計算しよう`;
+      else qt = '答えを、' + KARI + '分数の 分子の わくへ うごかそう<span class="pr-qsub">（ゆびで うごかす か、数 → わく の じゅんに タップ）</span>';
+      document.getElementById('prQText').innerHTML = qt;
+      document.getElementById('prHissan').innerHTML = '';
+
+      prMSteps();
+      prIStrip();
+      document.getElementById('prHintMsg').innerHTML = m.hintHtml;
+    }
+
+    function prIStrip() {
+      const q = pr.qs[pr.idx], m = pr.m, s = m.step, lk = pr.locked;
+      const next = (!lk && s === 1 && !m.busy) ? (!m.eq.d ? 'd' : !m.eq.w ? 'w' : 'n') : '';
+      const box = (k, cap) => {
+        const v = m.eq[k];
+        let cls = 'pw-box k-' + k;
+        if (v !== '') cls += ' fill';
+        if (!lk && s === 2 && ((k === 'p' && m.phase === 'kake') || (k === 't' && m.phase === 'tasu'))) cls += ' act';
+        if (!lk && s === 3 && v !== '') cls += prMUsed(k) ? ' used' : ' drag';
+        if (m.sel === k) cls += ' sel';
+        const mk = m.mark[k] === 'ok' ? '<span class="mk ok">○</span>' : m.mark[k] === 'ng' ? '<span class="mk ng">×</span>' : '';
+        return `<div class="pw-cell"><div class="${cls}" id="pwBox_${k}" onpointerdown="prMDragStart(event,'${k}')" onclick="prMBox('${k}')">${v}</div><div class="pw-cap">${cap}${mk}</div></div>`;
+      };
+      const slot = (k, ph) => {
+        const v = m.placed[k];
+        let cls = 'pw-slot k-' + k;
+        if (k === 'd') cls += ' pre';
+        else if (v) cls += ' fill';
+        else if (!lk && s === 3) cls += ' open';
+        return `<div class="${cls}" id="pwSlot_${k}" data-slot="${k}" onclick="prMSlot('${k}')">${v || `<span class="ph">${ph}</span>`}</div>`;
+      };
+      document.getElementById('prWork').innerHTML = `
+        <div class="pw-col">
+          <div class="pw-mx">
+            <div class="pw-mw${next === 'w' ? ' tap' : ''}" id="pwMw" onclick="prITap('w')">${q.whole}</div>
+            <div class="pw-frac">
+              <div class="pw-fn${next === 'n' ? ' tap' : ''}" id="pwMn" onclick="prITap('n')">${q.rem}</div>
+              <div class="pw-fbar"></div>
+              <div class="pw-fd${next === 'd' ? ' tap' : ''}" id="pwMd" onclick="prITap('d')">${q.den}</div>
+            </div>
+          </div>
+          <div class="pw-lbl">帯分数</div>
+        </div>
+        <div class="pw-arrow">▶</div>
+        <div class="pw-col">
+          <div class="pw-eq">
+            <div class="pw-grp${s < 2 && !lk ? ' off' : ''}">
+              <div class="pw-eq">${box('d', '分母')}<div class="pw-sym">×</div>${box('w', '整数')}</div>
+              <div class="pw-brace"></div>
+              <div class="pw-under">${box('p', '分母×整数')}</div>
+            </div>
+            <div class="pw-sym">＋</div>${box('n', '分子')}<div class="pw-sym">＝</div>${box('t', '答え')}
+          </div>
+          <div class="pw-lbl">かけ算と たし算</div>
+        </div>
+        <div class="pw-arrow">▶</div>
+        <div class="pw-col${s < 3 && !lk ? ' dim' : ''}">
+          <div class="pw-mstack">${slot('t', '分子')}<div class="pw-mbar"></div>${slot('d', '分母')}</div>
+          <div class="pw-lbl">${KARI}分数</div>
+        </div>`;
+    }
+
+    /* ---- ステップ1：式をつくる（分母 → 整数 → 分子） ---- */
+    function prITap(which) {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (!m || pr.locked || m.step !== 1 || m.busy) return;
+      const need = !m.eq.d ? 'd' : !m.eq.w ? 'w' : 'n';
+      const f1 = prMf(1, q.den);
+      if (which !== need) {
+        if (need === 'd') {
+          m.slip = true;
+          prSetFb(`さいしょは 分母を タップしよう。1は ${f1} が ${q.den}こ だからね`, 'ng');
+        } else if (need === 'w') {
+          prSetFb('つぎは 整数を タップしよう（分母 × 整数）', 'info');
+        } else {
+          prSetFb('さいごは 分子を タップしよう（＋ 分子）', 'info');
+        }
+        return;
+      }
+      prSetFb('', '');
+      const src = { d: 'pwMd', w: 'pwMw', n: 'pwMn' }[which];
+      const val = { d: q.den, w: q.whole, n: q.rem }[which];
+      prFly(document.getElementById(src), document.getElementById('pwBox_' + which), val, 'k-' + which, () => {
+        m.eq[which] = String(val);
+        if (which === 'n') {
+          m.step = 2;
+          m.phase = 'kake';
+          pr.hint = 0;
+          m.hintHtml = `整数の ${q.whole}は「1が ${q.whole}こ」。1は ${f1} が ${q.den}こ なので、まず ${q.den} × ${q.whole} を 計算するよ。`;
+        }
+        prIDraw();
+      });
+    }
+
+    /* ---- ステップ2：計算（×してから＋） ---- */
+    function prIKey(k) {
+      const m = pr.m;
+      if (m.busy) return;
+      if (m.step === 1) { prSetFb('さきに、帯分数の 数を タップして 式を つくろう', 'info'); return; }
+      if (m.step !== 2 || k === 'swap') return;
+      const key = m.phase === 'kake' ? 'p' : 't';
+      if (k === 'del') {
+        m.eq[key] = m.eq[key].slice(0, -1);
+      } else {
+        let s = m.eq[key];
+        // 2けたまで。3けためと、×がついたあとは入れ直しにする
+        if (s === '0' || s.length >= 2 || m.mark[key] === 'ng') s = '';
+        m.eq[key] = s + k;
+      }
+      m.mark[key] = '';
+      prIDraw();
+    }
+
+    function prICheck() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (pr.locked || m.busy) return;
+      if (m.step === 1) { prSetFb('さきに、帯分数の 数を タップして 式を つくろう', 'info'); return; }
+      if (m.step !== 2) return;
+      const f1 = prMf(1, q.den);
+      const P = q.den * q.whole;
+      if (m.phase === 'kake') {
+        if (m.eq.p === '') { prSetFb(`${q.den} × ${q.whole} の 答えを 入れてね`, 'info'); return; }
+        const v = parseInt(m.eq.p, 10);
+        if (v === P) {
+          m.mark.p = 'ok';
+          m.phase = 'tasu';
+          prSetFb(`○ ${q.den} × ${q.whole} ＝ ${P}。整数の ${q.whole}は ${f1} が ${P}こ だね`, 'ok');
+          m.hintHtml = `${f1} が ${P}こ と、分子の ${q.rem}こ。あわせて いくつ？`;
+          prIDraw();
+          return;
+        }
+        m.mark.p = 'ng';
+        pr.tries++;
+        if (pr.tries >= 3) { prIReveal(); return; }
+        prSetFb('× ' + (v === q.den + q.whole
+          ? `たし算に なって いないかな？ ${q.den} × ${q.whole} だよ`
+          : `${q.den} × ${q.whole} を 九九で 計算しよう`), 'ng');
+        m.hintHtml = `${q.den}の だん：${prImpDan(q)}`;
+        prIDraw();
+        return;
+      }
+      if (m.eq.t === '') { prSetFb(`${P} ＋ ${q.rem} の 答えを 入れてね`, 'info'); return; }
+      const v = parseInt(m.eq.t, 10);
+      if (v === q.num) {
+        m.mark.t = 'ok';
+        prIToStep3(`○ せいかい！ ${q.den} × ${q.whole} ＋ ${q.rem} ＝ ${q.num}`);
+        return;
+      }
+      m.mark.t = 'ng';
+      pr.tries++;
+      if (pr.tries >= 3) { prIReveal(); return; }
+      let msg;
+      if (v === P) msg = `分子の ${q.rem}を たしたかな？`;
+      else if (v === P - q.rem) msg = `ひき算に なって いないかな？ ${P} ＋ ${q.rem} だよ`;
+      else msg = `${P} ＋ ${q.rem} を 計算しよう`;
+      prSetFb('× ' + msg, 'ng');
+      m.hintHtml = `${f1} が ${P}こ と ${q.rem}こ。あわせて いくつ？`;
+      prIDraw();
+    }
+
+    // 計算を3回まちがえたら、式の答えを見せる。仮分数にするところは自分でやる
+    function prIReveal() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      m.revealed = true;
+      m.eq.p = String(q.den * q.whole);
+      m.eq.t = String(q.num);
+      m.mark = { p: '', t: '' };
+      prIToStep3(`式で たしかめよう。${q.den} × ${q.whole} ＝ ${q.den * q.whole}、${q.den * q.whole} ＋ ${q.rem} ＝ ${q.num}`);
+    }
+
+    function prIToStep3(msgHtml) {
+      const q = pr.qs[pr.idx], m = pr.m;
+      m.step = 3;
+      pr.hint = 0;
+      prSetFb(msgHtml, m.revealed ? 'show' : 'ok');
+      m.hintHtml = `答えの <b>${q.num}</b> は「${prMf(1, q.den)} が ぜんぶで ${q.num}こ」だよ。`;
+      prIDraw();
+    }
+
+    /* ---- ステップ3：仮分数の分子のわくへうごかす ---- */
+    function prIDrop(k, slot, viaTap) {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (pr.locked || m.step !== 3) { prIDraw(); return; }
+      const f1 = prMf(1, q.den);
+      const P = q.den * q.whole;
+      if (slot === 'd') {
+        prSetFb(`分母は もう 入って いるよ。分母の ${q.den}は かわらないね`, 'info');
+        prIDraw();
+        return;
+      }
+      if (m.placed[slot]) { prIDraw(); return; }
+      if (k === 't') {
+        const done = () => { m.placed.t = m.eq.t; prSetFb('', ''); prIFinish(); };
+        if (viaTap) prFly(document.getElementById('pwBox_t'), document.getElementById('pwSlot_t'), m.eq.t, 'k-t', done);
+        else done();
+        return;
+      }
+      m.miss++;
+      let msg;
+      if (k === 'd') msg = `${q.den}は 分母。分母は もう 入って いるよ`;
+      else if (k === 'w') msg = `${q.whole}は 整数（1が ${q.whole}こ）の 数。分子には ${f1} が ぜんぶで いくつかが 入るよ`;
+      else if (k === 'n') msg = `${q.rem}は もとの 分子。整数の 部分の ${P}こも たした 数が 入るよ`;
+      else msg = `${P}は 整数の 部分だけの 数。分子の ${q.rem}も たした 数が 入るよ`;
+      prSetFb('× ' + msg, 'ng');
+      if (m.miss >= 3 && !m.revealed) {
+        // 3回まちがえたら、答えを入れて見せる
+        m.revealed = true;
+        m.placed.t = String(q.num);
+        prIFinish();
+        return;
+      }
+      prIDraw();
+    }
+
+    function prIHint() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (pr.locked || m.busy) return;
+      const f1 = prMf(1, q.den);
+      if (m.step === 1) {
+        m.hintHtml = `帯分数を ${KARI}分数に するときは「分母 × 整数 ＋ 分子」を 計算するよ。1は ${f1} が ${q.den}こ だからね。`;
+      } else if (m.step === 2 && m.phase === 'kake') {
+        m.hintHtml = `1は ${f1} が ${q.den}こ。1が ${q.whole}こ なら、${q.den}が ${q.whole}こ分。<br>${q.den}の だん：${prImpDan(q)}`;
+      } else if (m.step === 2) {
+        m.hintHtml = `${f1} が ${q.den * q.whole}こ と、分子の ${q.rem}こ。あわせて いくつ？`;
+      } else {
+        m.hintHtml = `${KARI}分数の 分子には「${f1} が ぜんぶで いくつ」（答え）が 入るよ。分母は そのまま。`;
+      }
+      pr.usedHint = true;
+      prIDraw();
+    }
+
+    function prIFinish() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      m.sel = null;
+      const r = m.revealed ? 'ng'
+        : (pr.tries === 0 && m.miss === 0 && !pr.usedHint && !m.slip) ? 'great' : 'ok';
+      pr.results[pr.idx] = r;
+      const eq = `${q.whole}${prMf(q.rem, q.den)} ＝ ${prMf(q.num, q.den)}`;
+      if (r === 'great') prSetFb(`○ できた！ 1回で できたね！　${eq}`, 'ok');
+      else if (r === 'ok') prSetFb(`○ できた！　${eq}`, 'ok');
+      else prSetFb(`こたえは ${eq}　つぎは できるよ！`, 'show');
+      prFinishQuestion();
+      m.hintHtml = `${prMf(1, q.den)} が ${q.den}×${q.whole}＋${q.rem}＝${q.num}こ。分母の ${q.den}は そのまま。`;
+      prIDraw();
     }
 
 
