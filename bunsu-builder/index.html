@@ -1379,6 +1379,7 @@
       <button class="btn btn-action" id="btnAlignLine" onclick="toggleAlignLine()" style="display:none;" title="上下の大きさを比べる縦の補助線">
         📐 そろえ線
       </button>
+      <button class="btn btn-action btn-hide" id="btnCoverOver1" onclick="toggleCoverOver1()" title="1を こえる分を 紙で かくす・見せる（1より大きい分数のとき）">📄 1をこえる分をかくす</button>
       <button class="btn btn-action btn-hide" id="btnHideStage" onclick="toggleHideStage()">🙈 図をかくす</button>
     </div>
 
@@ -1635,6 +1636,8 @@
       mergeWhole: false,   // true: 1のまとまりの分割線を隠す
       alignLine: true,     // 2だん比較時の縦ガイド線
       hideStage: false,    // 図かくしカーテン
+      coverOver1: false,   // 1を こえる分を 紙で かくす（1つで見る・1より大きいときだけ）
+      coverMove: '',       // 紙の うごき（'in' | 'out' | ''）
       // 「？」でかくせるもの。はじめは全部かくしておく（答えが見えないようにするため）
       masks: {
         improper: true,
@@ -1735,6 +1738,24 @@
       state.alignLine = !state.alignLine;
       document.getElementById('btnAlignLine').classList.toggle('active', state.alignLine);
       renderCompare();
+    }
+
+    // 1を こえる分を 紙で かくす（もう一度 おすか、紙を タップすると ぬける）
+    function toggleCoverOver1() {
+      if (!state.coverOver1 && !coverOver1Usable()) return;
+      state.coverOver1 = !state.coverOver1;
+      state.coverMove = state.coverOver1 ? 'in' : 'out';
+      renderAll();
+    }
+    function coverOver1Usable() {
+      return state.viewMode === 'single' && state.num > state.den;
+    }
+    function updateCoverBtn() {
+      const btn = document.getElementById('btnCoverOver1');
+      btn.style.display = state.viewMode === 'single' ? '' : 'none';
+      btn.disabled = !coverOver1Usable();
+      btn.classList.toggle('active', state.coverOver1);
+      btn.textContent = state.coverOver1 ? '📄 紙をとる' : '📄 1をこえる分をかくす';
     }
 
     function toggleHideStage() {
@@ -1840,6 +1861,8 @@
       state.viewMode = 'single';
       state.mergeWhole = false;
       state.hideStage = false;
+      state.coverOver1 = false;
+      state.coverMove = '';
       state.compA = { den: 2, num: 1 };
       state.compB = { den: 4, num: 2 };
       Object.keys(state.masks).forEach(k => {
@@ -1863,12 +1886,76 @@
        描画メイン
        ========================================================================= */
     function renderAll() {
+      // 1より大きくなくなったら（2だんにしたときも）、紙は とる
+      if (state.coverOver1 && !coverOver1Usable()) { state.coverOver1 = false; state.coverMove = ''; }
+      updateCoverBtn();
       if (state.viewMode === 'single') {
         renderSingleStage();
         renderFooterNumbers();
       } else {
         renderCompare();
       }
+    }
+
+    /* =========================================================================
+       1を こえる分を かくす 紙（先生モード・練習モード①で 共通）
+       x1 から右を 紙で おおう。上から 紙を かぶせて、テープで とめたように 見せる
+       move：'in'＝右から すべりこむ／'out'＝右へ ぬけて 消える／''＝うごかさない
+       ========================================================================= */
+    function drawPaperCover(svg, x1, W, H, move, clipId, onClick) {
+      const g = createEl('g', { class: 'zu-hand' });
+      // 下の図が すけないように 白で おおう
+      g.appendChild(createEl('rect', { x: x1, y: 0, width: W - x1 + 400, height: H, fill: '#ffffff' }));
+      // 紙の かげ
+      g.appendChild(createEl('rect', { x: x1 + 6, y: 17, width: W - x1 + 400, height: H - 24, rx: 10, fill: 'rgba(15,23,42,0.16)' }));
+      // 紙
+      g.appendChild(createEl('rect', { x: x1, y: 10, width: W - x1 + 400, height: H - 24, rx: 10, fill: '#fdf3d7', stroke: '#d6b56b', 'stroke-width': 3 }));
+      // 紙の すじ（ノートのような 線）
+      for (let y = 46; y < H - 24; y += 36) {
+        g.appendChild(createEl('line', { x1: x1 + 14, y1: y, x2: W + 400, y2: y, stroke: '#ecd9a6', 'stroke-width': 2 }));
+      }
+      // テープ（上と下の 左はし）
+      const tape = (cx, cy, rot) => g.appendChild(createEl('rect', {
+        x: cx - 40, y: cy - 14, width: 80, height: 28, rx: 3,
+        fill: 'rgba(147,197,253,0.75)', stroke: 'rgba(59,130,246,0.5)', 'stroke-width': 1.5,
+        transform: `rotate(${rot} ${cx} ${cy})`
+      }));
+      tape(x1 + 26, 16, -28);
+      tape(x1 + 26, H - 20, 28);
+      // 字
+      const t = createEl('text', {
+        x: (x1 + W) / 2 + 10, y: H / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+        'font-size': 30, 'font-weight': 900, fill: '#a16207'
+      });
+      t.textContent = 'かくして いるよ';
+      g.appendChild(t);
+      // 図の わくの外に はみ出さないように、viewBox の中だけを見せる
+      const defs = createEl('defs');
+      const cp = createEl('clipPath', { id: clipId });
+      cp.appendChild(createEl('rect', { x: 0, y: 0, width: W, height: H }));
+      defs.appendChild(cp);
+      svg.appendChild(defs);
+      const outer = createEl('g', { 'clip-path': `url(#${clipId})` });
+      outer.appendChild(g);
+      svg.appendChild(outer);
+      if (onClick) {
+        g.style.cursor = 'pointer';
+        g.addEventListener('click', (e) => { e.stopPropagation(); onClick(); });
+      } else {
+        g.setAttribute('pointer-events', 'none');
+      }
+      // うごき
+      const offX = (W - x1) + 60;
+      if (move === 'in') {
+        g.style.transform = `translateX(${offX}px)`;
+        g.getBoundingClientRect();
+        requestAnimationFrame(() => { g.style.transform = 'translateX(0px)'; });
+      } else if (move === 'out') {
+        g.setAttribute('pointer-events', 'none');
+        g.getBoundingClientRect();
+        requestAnimationFrame(() => { g.style.transform = `translateX(${offX}px)`; g.style.opacity = '0'; });
+      }
+      return g;
     }
 
     /* =========================================================================
@@ -1912,6 +1999,14 @@
           drawNumberLine(svg, state.den, state.num, 3, 60, 280, 165, 40, '#2563eb', '#f97316', setNum);
         }
       }
+
+      // 1を こえる分を 紙で かくす（練習モード①と 同じ 紙・同じ 位置）
+      if (state.coverOver1 || state.coverMove === 'out') {
+        const L = prLayout({ shape: state.shape, den: state.den, num: state.num });
+        const vb = L.vb.split(' ').map(Number);
+        drawPaperCover(svg, prZCoverX({ shape: state.shape }, L), vb[2], vb[3], state.coverMove, 'teacherPaperClip', toggleCoverOver1);
+      }
+      state.coverMove = '';
     }
 
     /* =========================================================================
@@ -2996,57 +3091,11 @@
       return L.startX + L.unitW + 30;  // 数直線：「1」の目もりと 数字は 見えるように
     }
 
-    // 1を こえる分を かくす 紙（上から 紙を かぶせて、テープで とめたように 見せる）
+    // 1を こえる分を かくす 紙（練習モード①）
     function prZDrawHand(svg, q, L) {
-      const z = pr.z;
-      const x1 = prZCoverX(q, L);
-      const vb = L.vb.split(' ').map(Number), H = vb[3], W = vb[2];
-      const g = createEl('g', { class: 'zu-hand', 'pointer-events': 'none' });
-      // 下の図が すけないように 白で おおう
-      g.appendChild(createEl('rect', { x: x1, y: 0, width: W - x1 + 400, height: H, fill: '#ffffff' }));
-      // 紙の かげ
-      g.appendChild(createEl('rect', { x: x1 + 6, y: 17, width: W - x1 + 400, height: H - 24, rx: 10, fill: 'rgba(15,23,42,0.16)' }));
-      // 紙
-      g.appendChild(createEl('rect', { x: x1, y: 10, width: W - x1 + 400, height: H - 24, rx: 10, fill: '#fdf3d7', stroke: '#d6b56b', 'stroke-width': 3 }));
-      // 紙の すじ（ノートのような 線）
-      for (let y = 46; y < H - 24; y += 36) {
-        g.appendChild(createEl('line', { x1: x1 + 14, y1: y, x2: W + 400, y2: y, stroke: '#ecd9a6', 'stroke-width': 2 }));
-      }
-      // テープ（上と下の 左はし）
-      const tape = (cx, cy, rot) => g.appendChild(createEl('rect', {
-        x: cx - 40, y: cy - 14, width: 80, height: 28, rx: 3,
-        fill: 'rgba(147,197,253,0.75)', stroke: 'rgba(59,130,246,0.5)', 'stroke-width': 1.5,
-        transform: `rotate(${rot} ${cx} ${cy})`
-      }));
-      tape(x1 + 26, 16, -28);
-      tape(x1 + 26, H - 20, 28);
-      // 字
-      const t = createEl('text', {
-        x: (x1 + W) / 2 + 10, y: H / 2, 'text-anchor': 'middle', 'dominant-baseline': 'central',
-        'font-size': 30, 'font-weight': 900, fill: '#a16207'
-      });
-      t.textContent = 'かくして いるよ';
-      g.appendChild(t);
-      // 図の わくの外に はみ出さないように、viewBox の中だけを見せる
-      const defs = createEl('defs');
-      const cp = createEl('clipPath', { id: 'zuHandClip' });
-      cp.appendChild(createEl('rect', { x: 0, y: 0, width: W, height: H }));
-      defs.appendChild(cp);
-      svg.appendChild(defs);
-      const outer = createEl('g', { 'clip-path': 'url(#zuHandClip)', 'pointer-events': 'none' });
-      outer.appendChild(g);
-      svg.appendChild(outer);
-      // うごき：in＝右から すべりこむ／out＝右へ ぬけて 消える
-      const offX = (W - x1) + 60;
-      if (z.handMove === 'in') {
-        g.style.transform = `translateX(${offX}px)`;
-        g.getBoundingClientRect();
-        requestAnimationFrame(() => { g.style.transform = 'translateX(0px)'; });
-      } else if (z.handMove === 'out') {
-        g.getBoundingClientRect();
-        requestAnimationFrame(() => { g.style.transform = `translateX(${offX}px)`; g.style.opacity = '0'; });
-      }
-      z.handMove = '';
+      const vb = L.vb.split(' ').map(Number);
+      drawPaperCover(svg, prZCoverX(q, L), vb[2], vb[3], pr.z.handMove, 'zuPaperClip', null);
+      pr.z.handMove = '';
     }
 
     // いまのステップで見せる図
