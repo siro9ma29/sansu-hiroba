@@ -3960,11 +3960,14 @@
       applyMasks();
       renderAll();
       prBuildKeypad();
-      // 子ども用の入口：?mode=renshu で開くと、はじめから練習モード
+      // 開いたら、練習モードのメニューからはじめる
+      //   ?mode=renshu：子ども用の入口（「先生モードへ」ボタンを出さない）
+      //   ?mode=sensei：先生モードから直接はじめる（教員アプリポータルなどから開くとき）
       let params = null;
       try { params = new URLSearchParams(location.search); } catch (e) { params = null; }
-      if (params && params.get('mode') === 'renshu') {
-        pr.fromUrl = true;
+      const startMode = params ? params.get('mode') : null;
+      if (startMode !== 'sensei') {
+        pr.fromUrl = startMode === 'renshu';
         openPractice();
       }
     });
