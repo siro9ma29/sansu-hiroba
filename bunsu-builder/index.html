@@ -772,6 +772,520 @@
       .math-whole { font-size: 32px; }
       .math-num, .math-den { font-size: 22px; }
     }
+
+    /* ==========================================================================
+       練習モード（子どもが自分で練習する）
+       ========================================================================== */
+    .btn-practice {
+      background: #fef3c7;
+      border: 2px solid #f59e0b;
+      color: #92400e;
+    }
+    .practice-app {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: #fffbeb;
+      display: none;
+      flex-direction: column;
+    }
+    body.practice-on .practice-app { display: flex; }
+    .practice-app ruby rt { font-size: 0.45em; }
+
+    .pr-bar {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 14px;
+      background: #ffffff;
+      border-bottom: 2px solid #fde68a;
+      min-height: 62px;
+    }
+    .pr-title { flex: 1; font-size: 22px; font-weight: 900; }
+    .pr-btn {
+      appearance: none;
+      font-family: inherit;
+      font-size: 18px;
+      font-weight: 900;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 3px solid #cbd5e1;
+      border-radius: 14px;
+      padding: 10px 18px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pr-btn:active { transform: translateY(2px); }
+    .pr-btn.primary {
+      background: var(--accent-green);
+      border-color: #15803d;
+      color: #ffffff;
+      box-shadow: 0 4px 0 #15803d;
+    }
+    .pr-btn.primary:active { box-shadow: none; }
+    .pr-btn.hint { background: #fef9c3; border-color: #eab308; }
+    .pr-btn.armed { background: #e0f2fe; border-color: #0284c7; }
+
+    .pr-screen {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 18px;
+      padding: 16px;
+      overflow: auto;
+    }
+    .pr-screen.show { display: flex; }
+    .pr-h { font-size: 30px; font-weight: 900; text-align: center; }
+    .pr-sub { font-size: 19px; font-weight: 700; color: var(--text-sub); text-align: center; }
+
+    /* ホーム：4つの練習 */
+    .pr-menu {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(240px, 360px));
+      gap: 16px;
+    }
+    .pr-card {
+      appearance: none;
+      font-family: inherit;
+      text-align: left;
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      border-radius: 18px;
+      padding: 16px 18px;
+      box-shadow: 0 5px 0 #f59e0b;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      cursor: pointer;
+      color: var(--text-main);
+      touch-action: manipulation;
+    }
+    .pr-card:active { transform: translateY(3px); box-shadow: 0 2px 0 #f59e0b; }
+    .pr-card:disabled { opacity: 0.45; cursor: default; border-color: #cbd5e1; box-shadow: none; }
+    .pr-card .no { font-size: 30px; font-weight: 900; color: #b45309; }
+    .pr-card .ttl { font-size: 22px; font-weight: 900; }
+    .pr-card .stamps { font-size: 24px; letter-spacing: 6px; min-height: 32px; }
+    .pr-nostamp { color: #cbd5e1; }
+    .pr-soon { font-size: 16px; letter-spacing: 0; color: var(--text-sub); font-weight: 800; }
+
+    /* ★をえらぶ */
+    .pr-levels { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
+    .pr-level {
+      appearance: none;
+      font-family: inherit;
+      width: 230px;
+      min-height: 190px;
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      border-radius: 18px;
+      box-shadow: 0 5px 0 #f59e0b;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 14px;
+      cursor: pointer;
+      color: var(--text-main);
+      touch-action: manipulation;
+    }
+    .pr-level:active { transform: translateY(3px); box-shadow: 0 2px 0 #f59e0b; }
+    .pr-level .stars { font-size: 34px; color: #f59e0b; letter-spacing: 2px; }
+    .pr-level .desc { font-size: 20px; font-weight: 900; text-align: center; }
+    .pr-level .desc2 { font-size: 15px; font-weight: 700; color: var(--text-sub); text-align: center; }
+    .pr-level .rec { font-size: 16px; font-weight: 800; color: #b45309; }
+
+    /* 問題の画面：左に図、右に答えの入力 */
+    .pr-quiz {
+      flex: 1;
+      min-height: 0;
+      display: none;
+      grid-template-columns: 1fr 330px;
+      gap: 12px;
+      padding: 10px 14px;
+    }
+    .pr-quiz.show { display: grid; }
+    .pr-left { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+    .pr-q { font-size: 25px; font-weight: 900; text-align: center; }
+    .pr-qsub { display: block; font-size: 18px; color: #b45309; }
+    .pr-red { color: #e11d48; }
+    .pr-svgwrap {
+      flex: 1;
+      min-height: 0;
+      background: #ffffff;
+      border: 2px solid #fde68a;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+    .pr-svgwrap svg { width: 100%; height: 100%; max-height: 430px; overflow: visible; }
+    .pr-svgwrap .piece-hit { pointer-events: none; }
+
+    .pr-msg {
+      min-height: 64px;
+      background: #ffffff;
+      border: 2px solid #fde68a;
+      border-radius: 14px;
+      padding: 8px 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      text-align: center;
+    }
+    .pr-fb { font-size: 24px; font-weight: 900; }
+    .pr-fb.ok { color: #15803d; }
+    .pr-fb.ng { color: #0369a1; }
+    .pr-fb.show { color: #7c2d12; }
+    .pr-fb.info { color: var(--text-sub); font-size: 20px; }
+    .pr-hintmsg { font-size: 20px; font-weight: 800; color: #854d0e; }
+    .pr-hintmsg:empty, .pr-fb:empty { display: none; }
+
+    /* 小さい分数（文の中で使う） */
+    .pr-mf {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1;
+      font-weight: 900;
+      margin: 0 3px;
+    }
+    .pr-mf span:first-child { border-bottom: 3px solid currentColor; padding: 0 3px 2px; }
+    .pr-mf span:last-child { padding: 2px 3px 0; }
+
+    .pr-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+    .pr-progress { display: flex; gap: 5px; justify-content: center; flex-wrap: wrap; }
+    .pr-dot {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 2px solid #cbd5e1;
+      background: #ffffff;
+      font-size: 15px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #713f12;
+    }
+    .pr-dot.now { border: 3px solid #f59e0b; background: #fef3c7; }
+    .pr-dot.great, .pr-dot.ok { background: #facc15; border-color: #ca8a04; }
+    .pr-dot.ng { background: #bae6fd; border-color: #0284c7; color: #075985; }
+
+    /* 答えのわく（上が分子＝子、下が分母＝母） */
+    .pr-ans {
+      background: #ffffff;
+      border: 2px solid #e2e8f0;
+      border-radius: 16px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .pr-slot-row { display: flex; align-items: center; gap: 10px; }
+    .pr-tag {
+      width: 56px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-sub);
+    }
+    .pr-tag b {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      color: #ffffff;
+      font-size: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pr-tag.child b { background: var(--color-rem); }
+    .pr-tag.mother b { background: var(--color-whole); }
+    .pr-slot {
+      width: 112px;
+      height: 62px;
+      border: 3px dashed #94a3b8;
+      border-radius: 12px;
+      background: #f8fafc;
+      font-size: 42px;
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pr-slot.active {
+      border-style: solid;
+      border-color: #f59e0b;
+      background: #fffbeb;
+      box-shadow: 0 0 0 4px #fde68a;
+    }
+    .pr-ansbar { width: 112px; height: 6px; border-radius: 3px; background: var(--text-main); }
+    .pr-mark { width: 36px; font-size: 30px; font-weight: 900; text-align: center; }
+    .pr-mark.ok { color: #16a34a; }
+    .pr-mark.ng { color: #0284c7; }
+
+    .pr-keypad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .pr-key {
+      appearance: none;
+      font-family: inherit;
+      height: 54px;
+      font-size: 28px;
+      font-weight: 900;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 2px solid #cbd5e1;
+      border-radius: 12px;
+      box-shadow: 0 3px 0 #cbd5e1;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pr-key:active { transform: translateY(2px); box-shadow: none; }
+    .pr-key.small { font-size: 18px; }
+    .pr-actions { display: flex; gap: 8px; }
+    .pr-actions .pr-btn { flex: 1; padding: 12px 8px; }
+    .pr-next { width: 100%; padding: 16px; font-size: 22px; }
+
+    /* 結果 */
+    .pr-big { font-size: 34px; font-weight: 900; }
+    .pr-big b { font-size: 56px; color: #b45309; }
+    .pr-stamp { font-size: 26px; font-weight: 900; color: #be185d; }
+    .pr-result-btns { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+
+    /* ② 分数の名前をえらぶ：大きな分数と、3つの名前ボタン */
+    .pr-bigfrac { display: none; align-items: center; justify-content: center; padding: 4px 0; }
+    .pr-quiz.mode-name .pr-bigfrac { display: flex; }
+    .pr-quiz.mode-name.nofig .pr-bigfrac { flex: 1; }
+    .pr-quiz.mode-name.nofig .pr-svgwrap { display: none; }
+    .pr-bigfrac .math-frac { gap: 14px; }
+    .pr-bigfrac .math-whole { font-size: 100px; }
+    .pr-bigfrac .math-num, .pr-bigfrac .math-den { font-size: 72px; padding: 0 16px; }
+    .pr-bigfrac .math-bar { height: 8px; border-radius: 4px; min-width: 76px; }
+    .pr-quiz.mode-name:not(.nofig) .pr-bigfrac .math-whole { font-size: 64px; }
+    .pr-quiz.mode-name:not(.nofig) .pr-bigfrac .math-num,
+    .pr-quiz.mode-name:not(.nofig) .pr-bigfrac .math-den { font-size: 46px; padding: 0 10px; }
+    .pr-quiz.mode-name:not(.nofig) .pr-bigfrac .math-bar { height: 6px; min-width: 52px; }
+
+    .pr-choices { display: none; flex-direction: column; gap: 14px; }
+    .pr-quiz.mode-name .pr-choices { display: flex; }
+    .pr-quiz.mode-name .pr-ans,
+    .pr-quiz.mode-name .pr-keypad,
+    .pr-quiz.mode-name #prCheckBtn { display: none; }
+    .pr-choice {
+      appearance: none;
+      font-family: inherit;
+      height: 86px;
+      font-size: 34px;
+      font-weight: 900;
+      color: var(--text-main);
+      background: #ffffff;
+      border: 3px solid #f59e0b;
+      border-radius: 16px;
+      box-shadow: 0 5px 0 #f59e0b;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .pr-choice:active { transform: translateY(3px); box-shadow: 0 2px 0 #f59e0b; }
+    .pr-choice:disabled { cursor: default; transform: none; }
+    .pr-choice.ng { background: #e0f2fe; border-color: #7dd3fc; box-shadow: none; color: #64748b; }
+    .pr-choice.ok { background: #dcfce7; border-color: #16a34a; box-shadow: 0 5px 0 #16a34a; color: #15803d; }
+    .pr-choice .mk { width: 36px; text-align: center; }
+
+    /* ③ 仮分数を帯分数に：式をつくる → わり算 → 帯分数（図は使わない） */
+    .pr-quiz.mode-mixed .pr-svgwrap,
+    .pr-quiz.mode-mixed .pr-ans { display: none; }
+    .pr-quiz.mode-mixed .pr-left { justify-content: center; }
+    .pr-quiz.mode-mixed:not(.step2) .pr-keypad,
+    .pr-quiz.mode-mixed:not(.step2) #prCheckBtn,
+    .pr-quiz.mode-mixed:not(.step2) .pr-hsbtn { display: none; }
+    .pr-hsbtn { display: none; width: 100%; padding: 12px 8px; background: #ecfeff; border-color: #0891b2; color: #155e75; }
+    .pr-quiz.mode-mixed.step2 .pr-hsbtn { display: block; }
+    .pr-hsbtn.open { background: #ffffff; border-color: #cbd5e1; color: var(--text-sub); }
+    @keyframes prPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); } 50% { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0); } }
+
+    .pw-wrap { display: none; }
+    .pr-quiz.mode-mixed .pw-wrap {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      background: #ffffff;
+      border: 2px solid #fde68a;
+      border-radius: 16px;
+      padding: 10px 8px 8px;
+    }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-wrap { padding: 26px 12px 20px; gap: 12px; }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-box,
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-slot { width: 72px; height: 72px; font-size: 46px; }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-sym { height: 72px; font-size: 34px; }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-sym.amari { font-size: 24px; }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-fn,
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-fd { font-size: 54px; }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-mbar { width: 82px; }
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-cap,
+    .pr-quiz.mode-mixed:not(.hs-open) .pw-lbl { font-size: 17px; }
+    .pw-col { display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity 0.25s; }
+    .pw-col.dim { opacity: 0.3; }
+    .pw-lbl { font-size: 15px; font-weight: 900; color: var(--text-sub); }
+    .pw-arrow { font-size: 24px; color: #cbd5e1; }
+    .pw-frac { display: flex; flex-direction: column; align-items: center; font-weight: 900; }
+    .pw-fn, .pw-fd {
+      font-size: 44px; line-height: 1; padding: 4px 12px;
+      border: 3px solid transparent; border-radius: 12px;
+    }
+    .pw-fbar { height: 6px; width: 100%; min-width: 64px; background: var(--text-main); border-radius: 3px; margin: 3px 0; }
+    .pw-fn.tap, .pw-fd.tap {
+      cursor: pointer; border-color: #f59e0b; background: #fffbeb;
+      animation: prPulse 1.2s ease-in-out infinite; touch-action: manipulation;
+    }
+    .pw-eq { display: flex; align-items: flex-start; gap: 6px; }
+    .pw-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .pw-box, .pw-slot {
+      width: 64px; height: 64px;
+      border: 3px dashed #94a3b8; border-radius: 12px; background: #f8fafc;
+      font-size: 40px; font-weight: 900; line-height: 1;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--text-main);
+    }
+    .pw-box { touch-action: none; }
+    .pw-box.fill { border-style: solid; border-color: #334155; background: #ffffff; }
+    .pw-box.k-q.fill { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
+    .pw-box.k-r.fill { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+    .pw-box.act { border-style: solid; border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 4px #fde68a; cursor: pointer; }
+    .pw-box.pick { cursor: pointer; }
+    .pw-box.drag { cursor: grab; box-shadow: 0 5px 0 #94a3b8; transform: translateY(-3px); }
+    .pw-box.sel { outline: 4px solid #e11d48; outline-offset: 3px; }
+    .pw-box.used { opacity: 0.45; box-shadow: none; transform: none; }
+    .pw-cap { font-size: 15px; font-weight: 900; color: var(--text-sub); min-height: 22px; display: flex; gap: 3px; align-items: center; }
+    .pw-cap .mk { font-size: 20px; }
+    .pw-cap .mk.ok { color: #16a34a; }
+    .pw-cap .mk.ng { color: #0284c7; }
+    .pw-sym { height: 64px; display: flex; align-items: center; font-size: 30px; font-weight: 900; }
+    .pw-sym.amari { font-size: 20px; }
+    .pw-mixed { display: flex; align-items: center; gap: 8px; }
+    .pw-mstack { display: flex; flex-direction: column; align-items: center; gap: 4px; transition: opacity 0.25s; }
+    .pw-mstack.off { opacity: 0.25; }
+    .pw-mbar { height: 6px; width: 74px; background: var(--text-main); border-radius: 3px; }
+    .pw-slot { border-color: #cbd5e1; touch-action: manipulation; }
+    .pw-slot .ph { font-size: 15px; font-weight: 800; color: #94a3b8; }
+    .pw-slot.open { border-color: #f59e0b; background: #fffbeb; cursor: pointer; }
+    .pw-slot.hover { border-style: solid; background: #fef3c7; box-shadow: 0 0 0 5px #fde68a; }
+    .pw-slot.fill { border-style: solid; border-color: #334155; background: #ffffff; }
+    .pw-slot.k-w.fill { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
+    .pw-slot.k-n.fill { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+    .pw-slot.pre { border-style: solid; border-color: #94a3b8; background: #f1f5f9; color: #334155; }
+
+    /* 筆算（わり算） */
+    .pr-hissan { display: none; }
+    .pr-quiz.mode-mixed.hs-open .pr-hissan {
+      display: flex; align-items: center; justify-content: center; gap: 28px;
+      background: #ffffff; border: 2px solid #a5f3fc; border-radius: 16px; padding: 10px 16px;
+    }
+    .hs-grid { display: grid; grid-template-rows: 62px 62px 62px 6px 62px; align-items: center; justify-items: center; }
+    .hs-t { font-size: 44px; font-weight: 900; line-height: 1; }
+    .hs-t.hl { color: #0e7490; background: #cffafe; border-radius: 10px; padding: 2px 4px; }
+    .hs-over { grid-row: 2; align-self: start; justify-self: stretch; border-top: 4px solid var(--text-main); margin-top: 2px; }
+    .hs-line { grid-row: 4; justify-self: stretch; border-top: 4px solid var(--text-main); }
+    .hs-box {
+      height: 56px; min-width: 52px; justify-self: stretch;
+      border: 3px dashed #94a3b8; border-radius: 10px; background: #f8fafc;
+      font-size: 40px; font-weight: 900; line-height: 1;
+      display: flex; align-items: center; justify-content: flex-end; padding: 0 8px;
+    }
+    .hs-box.act { border-style: solid; border-color: #f59e0b; background: #fffbeb; box-shadow: 0 0 0 4px #fde68a; }
+    .hs-box.ok { border-style: solid; border-color: #16a34a; background: #f0fdf4; }
+    .hs-box.ng { border-style: solid; border-color: #0284c7; background: #e0f2fe; }
+    .hs-box.k-q.ok { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
+    .hs-box.k-r.ok { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+    .hs-box.hide { visibility: hidden; }
+    .hs-side { display: flex; flex-direction: column; gap: 8px; min-width: 250px; }
+    .hs-steps { display: flex; gap: 6px; }
+    .hs-step { flex: 1; text-align: center; font-size: 18px; font-weight: 900; padding: 6px 4px; border-radius: 10px; background: #f1f5f9; color: #94a3b8; }
+    .hs-step.now { background: #fef3c7; color: #92400e; box-shadow: 0 0 0 3px #f59e0b inset; }
+    .hs-step.done { background: #dcfce7; color: #15803d; }
+    .hs-ask { font-size: 26px; font-weight: 900; text-align: center; }
+    .hs-dan { font-size: 18px; font-weight: 800; color: #334155; background: #f8fafc; border-radius: 10px; padding: 6px 10px; line-height: 1.55; }
+    .hs-dan .over { color: #94a3b8; text-decoration: line-through; }
+    .pw-ghost {
+      position: fixed; z-index: 500; pointer-events: none;
+      width: 68px; height: 68px; border-radius: 12px;
+      border: 3px solid #334155; background: #ffffff;
+      font-size: 42px; font-weight: 900; color: var(--text-main);
+      display: flex; align-items: center; justify-content: center;
+      box-shadow: 0 10px 20px rgba(15, 23, 42, 0.3);
+    }
+    .pw-ghost.fly { transition: transform 0.45s ease; }
+    .pw-ghost.k-q { border-color: #1d4ed8; background: #dbeafe; color: #1e3a8a; }
+    .pw-ghost.k-r { border-color: #ea580c; background: #ffedd5; color: #9a3412; }
+
+    /* ③の手順（右がわ） */
+    .pr-steps { display: none; flex-direction: column; gap: 8px; }
+    .pr-quiz.mode-mixed .pr-steps { display: flex; }
+    .pr-step {
+      display: flex; align-items: center; gap: 10px;
+      border: 2px solid #e2e8f0; border-radius: 12px; background: #ffffff;
+      padding: 8px 12px; font-size: 19px; font-weight: 900; color: #94a3b8;
+    }
+    .pr-step b {
+      width: 30px; height: 30px; border-radius: 50%; flex-shrink: 0;
+      background: #e2e8f0; color: #ffffff; display: flex; align-items: center; justify-content: center;
+    }
+    .pr-step.now { border-color: #f59e0b; background: #fef3c7; color: #92400e; }
+    .pr-step.now b { background: #f59e0b; }
+    .pr-step.done { border-color: #86efac; background: #f0fdf4; color: #15803d; }
+    .pr-step.done b { background: #16a34a; }
+    .pr-step.skip { opacity: 0.45; }
+
+    @media (max-width: 1100px) {
+      .pw-box, .pw-slot { width: 54px; height: 54px; font-size: 34px; }
+      .pw-sym { height: 54px; font-size: 26px; }
+      .pw-sym.amari { font-size: 17px; }
+      .pw-fn, .pw-fd { font-size: 38px; }
+      .pw-arrow { font-size: 18px; }
+      .pw-wrap { gap: 6px; }
+      .pr-step { font-size: 17px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-wrap { gap: 6px; padding: 18px 6px 14px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-box,
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-slot { width: 54px; height: 54px; font-size: 34px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-sym { height: 54px; font-size: 26px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-sym.amari { font-size: 17px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-fn,
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-fd { font-size: 38px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-mbar { width: 64px; }
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-cap,
+      .pr-quiz.mode-mixed:not(.hs-open) .pw-lbl { font-size: 15px; }
+      .hs-step { font-size: 16px; white-space: nowrap; }
+      .pr-quiz.mode-mixed.hs-open .pr-hissan { gap: 14px; }
+      .hs-side { min-width: 0; }
+      .hs-ask { font-size: 22px; }
+    }
+
+    @media (max-width: 900px) {
+      .pr-quiz { grid-template-columns: 1fr 290px; }
+      .pr-key { height: 48px; }
+      .pr-menu { grid-template-columns: minmax(240px, 420px); }
+    }
+    @media (max-width: 700px) {
+      .pr-quiz.show { display: flex; flex-direction: column; overflow: auto; }
+      .pr-svgwrap { min-height: 220px; }
+    }
   </style>
 </head>
 <body>
@@ -810,6 +1324,9 @@
       </button>
       <button class="btn btn-action btn-hide" id="btnHideStage" onclick="toggleHideStage()">🙈 図をかくす</button>
     </div>
+
+    <!-- 練習モードへ -->
+    <button class="btn btn-practice" onclick="openPractice()">🧒 練習モード</button>
 
     <!-- リセット -->
     <button class="btn btn-reset" onclick="resetAll()">↺ リセット</button>
@@ -968,6 +1485,80 @@
 
     </div>
   </footer>
+
+  <!-- =====================================================================
+       4. 練習モード（子どもが自分で練習する。?mode=renshu で直接開く）
+       ===================================================================== -->
+  <div class="practice-app" id="practiceApp">
+    <div class="pr-bar">
+      <button class="pr-btn" id="prBackBtn" onclick="prBack()">◀ もどる</button>
+      <div class="pr-title" id="prTitle">分数の 練習</div>
+      <button class="pr-btn" id="prTeacherBtn" onclick="closePractice()">先生モードへ</button>
+    </div>
+
+    <!-- ホーム：練習をえらぶ -->
+    <section class="pr-screen" id="prHome">
+      <div class="pr-h">分数の 練習</div>
+      <div class="pr-sub">やりたい 練習を えらんでね</div>
+      <div class="pr-menu" id="prMenu"></div>
+    </section>
+
+    <!-- ★をえらぶ -->
+    <section class="pr-screen" id="prLevel">
+      <div class="pr-h" id="prLevelTitle"></div>
+      <div class="pr-sub">★を えらんでね（10問）　8問 できたら 🌸スタンプ</div>
+      <div class="pr-levels" id="prLevels"></div>
+    </section>
+
+    <!-- 問題 -->
+    <section class="pr-quiz" id="prQuiz">
+      <div class="pr-left">
+        <div class="pr-q" id="prQText"></div>
+        <div class="pr-bigfrac" id="prBigFrac"></div>
+        <div class="pr-svgwrap stage-semi">
+          <svg id="prSvg" viewBox="0 0 960 330" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="pr-hissan" id="prHissan"></div>
+        <div class="pw-wrap" id="prWork"></div>
+        <div class="pr-msg">
+          <div class="pr-fb" id="prFb"></div>
+          <div class="pr-hintmsg" id="prHintMsg"></div>
+        </div>
+      </div>
+      <div class="pr-right">
+        <div class="pr-progress" id="prProgress"></div>
+        <div class="pr-steps" id="prSteps"></div>
+        <div class="pr-ans" id="prAns">
+          <div class="pr-slot-row">
+            <div class="pr-tag child"><b>子</b>分子</div>
+            <div class="pr-slot" id="prSlotNum" onclick="prSelectSlot('num')"></div>
+            <div class="pr-mark" id="prMarkNum"></div>
+          </div>
+          <div class="pr-slot-row">
+            <div class="pr-tag"></div>
+            <div class="pr-ansbar"></div>
+            <div class="pr-mark"></div>
+          </div>
+          <div class="pr-slot-row">
+            <div class="pr-tag mother"><b>母</b>分母</div>
+            <div class="pr-slot" id="prSlotDen" onclick="prSelectSlot('den')"></div>
+            <div class="pr-mark" id="prMarkDen"></div>
+          </div>
+        </div>
+        <div class="pr-keypad" id="prKeypad"></div>
+        <div class="pr-choices" id="prChoices"></div>
+        <button class="pr-btn pr-hsbtn" id="prHsBtn" onclick="prHsToggle()">✏️ 筆算で <ruby>解<rt>と</rt></ruby>く</button>
+        <div class="pr-actions" id="prActions">
+          <button class="pr-btn hint" onclick="prHint()">💡 ヒント</button>
+          <button class="pr-btn primary" id="prCheckBtn" onclick="prCheck()">こたえ あわせ</button>
+        </div>
+        <button class="pr-btn primary pr-next" id="prNextBtn" style="display:none" onclick="prNext()">次の 問題 ▶</button>
+      </div>
+    </section>
+
+    <!-- 結果 -->
+    <section class="pr-screen" id="prResult"></section>
+  </div>
 
   <!-- =====================================================================
        JavaScript（状態管理・SVG描画・インタラクション）
@@ -1893,10 +2484,1275 @@
       }));
     }
 
+    /* =========================================================================
+       練習モード（子どもが自分で練習する）
+       ・図は先生モードと同じ描画関数を使う（半具体物の色：1のまとまり＝青、あまり＝オレンジ）
+       ・①：まちがえるたびにヒントが1だん進む。3回まちがえたら答えと考え方を見せて次へ
+       ・②：3つからえらぶので、1回まちがえたら数直線のヒント、2回まちがえたら答えと考え方を見せて次へ
+       ・③：分子÷分母の式をつくる → 商とあまり（筆算でもとける）→ 商を整数、あまりを分子へうごかす の3ステップ（図は使わない）
+       ・記録は localStorage「bunsu-builder_practice」に、練習×★ごとに保存
+       ========================================================================= */
+    const PR_KEY = 'bunsu-builder_practice';
+    const PR_TOTAL = 10;  // 1回の問題数
+    const PR_PASS = 8;    // 🌸スタンプがもらえる正解数
+    const KARI = '<ruby>仮<rt>か</rt></ruby>';  // 「仮」は5年の漢字なのでルビをつける
+    const PR_MODES = [
+      { id: 'zu', no: '①', title: '図を見て 分数を 答えよう', ready: true,
+        levels: ['1より 小さい 分数', '1より 大きい 分数', '数直線の 目もり'],
+        levelSub: ['円・テープ・ます', '円・テープ・ます<br>（' + KARI + '分数で 答える）', '目もりを 読もう'] },
+      { id: 'name', no: '②', title: '分数の 名前を えらぼう', ready: true,
+        levels: ['分数を 見て えらぼう', 'まちがえやすい 問題'],
+        levelSub: ['真分数・' + KARI + '分数・帯分数', '分子と 分母が 同じ など'] },
+      { id: 'toMixed', no: '③', title: KARI + '分数を 帯分数に しよう', ready: true,
+        levels: ['商が 1の 問題', '商が 2・3の 問題', 'まぜて ちょうせん'],
+        levelSub: ['分母 2〜5', '分母 2〜8', '整数に なる 問題も'] },
+      { id: 'toImproper', no: '④', title: '帯分数を ' + KARI + '分数に しよう', ready: false }
+    ];
+
+    const pr = {
+      fromUrl: false, screen: 'home', mode: null, level: 1,
+      qs: [], idx: 0, results: [],
+      tries: 0, hint: 0, usedHint: false, locked: false,
+      slot: 'den', input: { num: '', den: '' }, picked: {}, m: null,
+      fb: { html: '', cls: '' }, backTimer: null
+    };
+
+    /* ---- 記録 ---- */
+    function prLoad() {
+      try { return JSON.parse(localStorage.getItem(PR_KEY)) || {}; } catch (e) { return {}; }
+    }
+    function prSave(data) {
+      try { localStorage.setItem(PR_KEY, JSON.stringify(data)); } catch (e) { /* 保存できなくても続ける */ }
+    }
+    function prRecord(modeId, level) {
+      const d = prLoad();
+      return (d[modeId] && d[modeId][level]) || { best: 0, stamp: false, plays: 0 };
+    }
+
+    /* ---- 画面の切りかえ ---- */
+    function openPractice() {
+      document.body.classList.add('practice-on');
+      prShow('home');
+    }
+    function closePractice() {
+      document.body.classList.remove('practice-on');
+    }
+
+    function prShow(name) {
+      pr.screen = name;
+      const ids = { home: 'prHome', level: 'prLevel', quiz: 'prQuiz', result: 'prResult' };
+      Object.keys(ids).forEach(k => document.getElementById(ids[k]).classList.toggle('show', k === name));
+
+      const back = document.getElementById('prBackBtn');
+      clearTimeout(pr.backTimer);
+      pr.backTimer = null;
+      back.textContent = '◀ もどる';
+      back.classList.remove('armed');
+      back.style.visibility = name === 'home' ? 'hidden' : 'visible';
+      // 子ども用の入口（?mode=renshu）から開いたときは、先生モードへのボタンを出さない
+      document.getElementById('prTeacherBtn').style.display = (name === 'home' && !pr.fromUrl) ? '' : 'none';
+      document.getElementById('prTitle').innerHTML = (name === 'home' || !pr.mode)
+        ? '分数の 練習'
+        : pr.mode.no + ' ' + pr.mode.title + (name === 'level' ? '' : '　' + '★'.repeat(pr.level));
+
+      if (name === 'home') prRenderMenu();
+      if (name === 'level') prRenderLevels();
+    }
+
+    function prBack() {
+      if (pr.screen === 'quiz') {
+        // 問題のとちゅうは、まちがって押してもやめないように2回押しにする
+        const back = document.getElementById('prBackBtn');
+        if (!pr.backTimer) {
+          back.textContent = 'やめる？ もう一度 おしてね';
+          back.classList.add('armed');
+          pr.backTimer = setTimeout(() => {
+            pr.backTimer = null;
+            back.textContent = '◀ もどる';
+            back.classList.remove('armed');
+          }, 2500);
+          return;
+        }
+        prShow('level');
+        return;
+      }
+      if (pr.screen === 'level') prShow('home');
+      else if (pr.screen === 'result') prShow('level');
+    }
+
+    function prRenderMenu() {
+      const box = document.getElementById('prMenu');
+      box.innerHTML = '';
+      PR_MODES.forEach(m => {
+        const b = document.createElement('button');
+        b.className = 'pr-card';
+        b.disabled = !m.ready;
+        let stamps = '';
+        if (m.ready) {
+          for (let lv = 1; lv <= m.levels.length; lv++) {
+            stamps += prRecord(m.id, lv).stamp ? '🌸' : '<span class="pr-nostamp">○</span>';
+          }
+        } else {
+          stamps = '<span class="pr-soon">じゅんびちゅう</span>';
+        }
+        b.innerHTML = `<span class="no">${m.no}</span><span class="ttl">${m.title}</span><span class="stamps">${stamps}</span>`;
+        if (m.ready) b.onclick = () => { pr.mode = m; prShow('level'); };
+        box.appendChild(b);
+      });
+    }
+
+    function prRenderLevels() {
+      const m = pr.mode;
+      document.getElementById('prLevelTitle').innerHTML = m.no + ' ' + m.title;
+      const box = document.getElementById('prLevels');
+      box.innerHTML = '';
+      for (let lv = 1; lv <= m.levels.length; lv++) {
+        const rec = prRecord(m.id, lv);
+        const b = document.createElement('button');
+        b.className = 'pr-level';
+        const recText = rec.plays
+          ? `さいこう ${rec.best} / ${PR_TOTAL} ${rec.stamp ? '🌸' : ''}`
+          : 'まだ やっていないよ';
+        b.innerHTML = `<span class="stars">${'★'.repeat(lv)}</span>
+          <span class="desc">${m.levels[lv - 1]}</span>
+          <span class="desc2">${m.levelSub[lv - 1]}</span>
+          <span class="rec">${recText}</span>`;
+        b.onclick = () => prStart(lv);
+        box.appendChild(b);
+      }
+    }
+
+    /* ---- 問題づくり ---- */
+    function prRand(a, b) { return a + Math.floor(Math.random() * (b - a + 1)); }
+    function prPick(list) { return list[Math.floor(Math.random() * list.length)]; }
+
+    // ① 図を見て分数を答える（分母は2〜8、数直線の★3だけ10まで）
+    function prMakeZu(level) {
+      let den, num, shape;
+      if (level === 1) {
+        shape = prPick(['circle', 'tape', 'beaker']);
+        den = prRand(2, 8);
+        num = prRand(1, den - 1);
+      } else if (level === 2) {
+        shape = prPick(['circle', 'tape', 'beaker']);
+        den = prRand(2, 8);
+        do { num = prRand(den + 1, den * 3 - 1); } while (num % den === 0);
+      } else {
+        shape = 'numberline';
+        den = prRand(2, 10);
+        do { num = prRand(1, den * 3 - 1); } while (num % den === 0);
+      }
+      return { shape, den, num };
+    }
+
+    // ② 分数の名前をえらぶ（分母は2〜8。図はなし。★は2つ）
+    //   ★1：真分数3・仮分数3・分子と分母が同じ仮分数1・帯分数3
+    //   ★2：分子と分母が同じ仮分数（3/3）や、答えが整数になる仮分数（6/3）、整数の部分が2の帯分数をふやす
+    const NAME_PLAN = {
+      1: ['shin', 'shin', 'shin', 'kari', 'kari', 'kari', 'kari1', 'tai', 'tai', 'tai'],
+      2: ['shin', 'shin', 'kari', 'kari', 'kari1', 'kari1', 'kariInt', 'tai', 'tai2', 'tai2']
+    };
+    function prMakeName(kind, level) {
+      const maxWhole = 2;  // 3より小さい数まで
+      const den = prRand(2, 8);
+      if (kind === 'shin') return { type: 'shin', whole: 0, num: prRand(1, den - 1), den };
+      if (kind === 'kari1') return { type: 'kari', whole: 0, num: den, den };
+      if (kind === 'kariInt') return { type: 'kari', whole: 0, num: den * 2, den };
+      if (kind === 'kari') {
+        let num;
+        do { num = prRand(den + 1, den * (maxWhole + 1) - 1); } while (num % den === 0);
+        return { type: 'kari', whole: 0, num, den };
+      }
+      const whole = kind === 'tai2' ? 2 : prRand(1, maxWhole);
+      return { type: 'tai', whole, num: prRand(1, den - 1), den };
+    }
+    function prMakeNameSet(level) {
+      const plan = NAME_PLAN[level].slice();
+      for (let i = plan.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [plan[i], plan[j]] = [plan[j], plan[i]];
+      }
+      const list = [];
+      plan.forEach(kind => {
+        let q, tries = 0;
+        do {
+          q = prMakeName(kind, level);
+          tries++;
+        } while (tries < 40 && list.some(p => p.type === q.type && p.whole === q.whole && p.num === q.num && p.den === q.den));
+        list.push(q);
+      });
+      return list;
+    }
+
+    function prMakeSet(level) {
+      if (pr.mode.id === 'name') return prMakeNameSet(level);
+      if (pr.mode.id === 'toMixed') return prMakeMixedSet(level);
+      const list = [];
+      let guard = 0;
+      while (list.length < PR_TOTAL && guard < 500) {
+        guard++;
+        const q = prMakeZu(level);
+        // 同じ分数は1回に1度だけ。同じ図が続きすぎないようにする
+        if (guard < 300 && list.some(p => p.den === q.den && p.num === q.num)) continue;
+        const prev = list[list.length - 1];
+        if (guard < 300 && level < 3 && prev && prev.shape === q.shape && Math.random() < 0.6) continue;
+        list.push(q);
+      }
+      return list;
+    }
+
+    function prStart(level) {
+      pr.level = level;
+      pr.qs = prMakeSet(level);
+      pr.idx = 0;
+      pr.results = [];
+      prShow('quiz');
+      prLoadQuestion();
+    }
+
+    function prLoadQuestion() {
+      const q = pr.qs[pr.idx];
+      pr.tries = 0;
+      pr.hint = 0;
+      pr.usedHint = false;
+      pr.locked = false;
+      pr.input = { num: '', den: '' };
+      pr.slot = 'den';  // 分母から入れる（1つ分をいくつに分けたかを先に見る）
+      pr.picked = {};
+
+      const isName = pr.mode.id === 'name';
+      const isMixed = pr.mode.id === 'toMixed';
+      const quiz = document.getElementById('prQuiz');
+      quiz.classList.toggle('mode-name', isName);
+      quiz.classList.toggle('mode-mixed', isMixed);
+      quiz.classList.remove('nofig', 'step2', 'step3', 'hs-open');
+      if (isMixed) {
+        prMInit(q);
+        prSetFb('', '');
+        document.getElementById('prActions').style.display = 'flex';
+        document.getElementById('prNextBtn').style.display = 'none';
+        prMDraw();
+        prRenderProgress();
+        return;
+      }
+      if (isName) {
+        document.getElementById('prQText').innerHTML = 'この 分数の 名前は？';
+        document.getElementById('prBigFrac').innerHTML = '<div class="math-frac">'
+          + (q.whole ? `<span class="math-whole">${q.whole}</span>` : '')
+          + buildFracHTML(q.num, q.den) + '</div>';
+        prSetFb('', '');
+        document.getElementById('prActions').style.display = 'flex';
+        document.getElementById('prNextBtn').style.display = 'none';
+        prDraw();
+        prRenderChoices();
+        prRenderProgress();
+        return;
+      }
+
+      let text = q.shape === 'numberline'
+        ? '<span class="pr-red">●</span>の 目もりが 表す 分数は？'
+        : '色の ついた ところは、何分の いくつ？';
+      if (q.num > q.den) text += `<span class="pr-qsub">（${KARI}分数で 答えよう）</span>`;
+      document.getElementById('prQText').innerHTML = text;
+
+      prMarks('', '');
+      prSetFb('', '');
+      document.getElementById('prActions').style.display = 'flex';
+      document.getElementById('prNextBtn').style.display = 'none';
+      prDraw();
+      prRenderSlots();
+      prRenderProgress();
+    }
+
+    /* ---- 図をかく ---- */
+    // 先生モードの「1つで見る」と同じ位置・大きさ。1より小さいときは1こめだけ
+    function prLayout(q) {
+      const big = q.num >= q.den;
+      if (q.shape === 'circle') {
+        return { vb: '0 0 960 330', count: big ? 3 : 1, r: 130, cx: big ? [175, 480, 785] : [480], cy: 165 };
+      }
+      if (q.shape === 'tape') {
+        return { vb: '0 0 960 280', count: big ? 3 : 1, startX: big ? 45 : 340, startY: 75, unitW: 280, h: 110, gap: 15 };
+      }
+      if (q.shape === 'beaker') {
+        return { vb: '0 0 960 340', count: big ? 3 : 1, xList: big ? [120, 415, 710] : [415], yTop: 45, w: 130, h: 230 };
+      }
+      return { vb: '0 0 960 280', count: big ? 3 : 1, startX: big ? 60 : 300, unitW: big ? 280 : 360, yLine: 165, size: 40 };
+    }
+
+    function prDraw() {
+      if (pr.mode.id === 'name') { prDrawName(); return; }
+      if (pr.mode.id === 'toMixed') { prMDraw(); return; }
+      const q = pr.qs[pr.idx];
+      const L = prLayout(q);
+      const svg = document.getElementById('prSvg');
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', L.vb);
+      const noop = () => {};
+      const C1 = '#2563eb', C2 = '#f97316';
+      if (q.shape === 'circle') {
+        drawCircles(svg, q.den, q.num, L.count, L.r, L.cx, L.cy, C1, C2, noop);
+      } else if (q.shape === 'tape') {
+        drawTapes(svg, q.den, q.num, L.count, L.startX, L.startY, L.unitW, L.h, L.gap, C1, C2, noop);
+      } else if (q.shape === 'beaker') {
+        drawBeakers(svg, q.den, q.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, noop);
+      } else {
+        drawNumberLine(svg, q.den, q.num, L.count, L.startX, L.unitW, L.yLine, L.size, C1, C2, noop);
+      }
+      if (pr.hint >= 1) prDrawHints(svg, q, L);
+      document.getElementById('prHintMsg').innerHTML = pr.hint >= 1 && !pr.locked ? prHintText(q) : '';
+    }
+
+    // g番目（1から数える）のピースの中心と、数字の大きさ
+    function prPiecePos(q, L, g) {
+      const u = Math.floor((g - 1) / q.den);
+      const i = (g - 1) % q.den;
+      if (q.shape === 'circle') {
+        const ang = ((360 / q.den) * (i + 0.5) - 90) * Math.PI / 180;
+        const rr = L.r * 0.62;
+        return { x: L.cx[u] + rr * Math.cos(ang), y: L.cy + rr * Math.sin(ang), fs: q.den >= 7 ? 24 : 30 };
+      }
+      if (q.shape === 'tape') {
+        const pw = L.unitW / q.den;
+        return { x: L.startX + u * (L.unitW + L.gap) + (i + 0.5) * pw, y: L.startY + L.h / 2, fs: Math.min(30, pw * 0.7) };
+      }
+      if (q.shape === 'beaker') {
+        const ph = L.h / q.den;
+        return { x: L.xList[u] + L.w / 2, y: L.yTop + L.h - (i + 0.5) * ph, fs: Math.min(30, ph * 0.75) };
+      }
+      // 数直線：目もりと目もりの間の上に数字を置く
+      const sw = L.unitW / q.den;
+      return { x: L.startX + (g - 0.5) * sw, y: L.yLine - L.size * 0.75, fs: Math.min(24, sw * 0.75) };
+    }
+
+    // ヒント1：「1」を赤いわくでかこみ、1こめを数える数字をつける
+    // ヒント2：色のついたところ（数直線は●まで）に 1, 2, 3 … と数字をつける
+    function prDrawHints(svg, q, L) {
+      const red = '#e11d48';
+      const frame = { fill: 'none', stroke: red, 'stroke-width': 5, 'stroke-dasharray': '12 7', 'pointer-events': 'none' };
+      if (q.shape === 'circle') {
+        svg.appendChild(createEl('circle', Object.assign({ cx: L.cx[0], cy: L.cy, r: L.r + 12 }, frame)));
+      } else if (q.shape === 'tape') {
+        svg.appendChild(createEl('rect', Object.assign({ x: L.startX - 9, y: L.startY - 9, width: L.unitW + 18, height: L.h + 18, rx: 8 }, frame)));
+      } else if (q.shape === 'beaker') {
+        svg.appendChild(createEl('rect', Object.assign({ x: L.xList[0] - 9, y: L.yTop - 9, width: L.w + 18, height: L.h + 18, rx: 8 }, frame)));
+      } else {
+        svg.appendChild(createEl('rect', Object.assign({ x: L.startX - 12, y: L.yLine - L.size * 1.25, width: L.unitW + 24, height: L.size * 2.3, rx: 12 }, frame)));
+      }
+
+      const isLine = q.shape === 'numberline';
+      for (let g = 1; g <= q.den * L.count; g++) {
+        const counted = pr.hint >= 2 && g <= q.num;
+        if (!counted && g > q.den) continue;
+        const p = prPiecePos(q, L, g);
+        const t = createEl('text', {
+          x: p.x, y: p.y,
+          'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': counted ? p.fs : p.fs * 0.85, 'font-weight': 900,
+          'paint-order': 'stroke', 'stroke-linejoin': 'round', 'pointer-events': 'none',
+          fill: counted ? (isLine ? '#c2410c' : '#ffffff') : '#334155',
+          stroke: counted && !isLine ? '#0f172a' : '#ffffff',
+          'stroke-width': counted && !isLine ? 6 : 5
+        });
+        t.textContent = g;
+        svg.appendChild(t);
+      }
+    }
+
+    /* ---- ② 分数の名前をえらぶ ---- */
+    const NAME_ORDER = ['shin', 'kari', 'tai'];
+    const NAME_LABEL = { shin: '真分数', kari: KARI + '分数', tai: '帯分数' };
+
+    // 図：ヒントで数直線（0・1・2…）に●をうち、「1」を赤でかこむ（ふだんは図を出さない）
+    function prDrawName() {
+      const q = pr.qs[pr.idx];
+      const svg = document.getElementById('prSvg');
+      svg.innerHTML = '';
+      const v = q.whole * q.den + q.num;           // 1/分母 が いくつ分か
+      const n = v >= q.den * 2 ? 3 : 2;            // 数直線は 0〜2、2をこえるときは 0〜3
+      const unitW = n === 3 ? 280 : 380;
+      const startX = (960 - unitW * n) / 2;
+      const showLine = pr.hint >= 1;
+      document.getElementById('prQuiz').classList.toggle('nofig', !showLine);
+      const C1 = '#2563eb', C2 = '#f97316', red = '#e11d48';
+      const noop = () => {};
+      const yLine = 85, size = 40;
+      svg.setAttribute('viewBox', '0 0 960 190');
+
+      if (showLine) {
+        const x1 = startX + unitW;
+        drawNumberLine(svg, q.den, v, n, startX, unitW, yLine, size, C1, C2, noop);
+        svg.appendChild(createEl('circle', {
+          cx: x1, cy: yLine + size * 1.2, r: size * 0.62,
+          fill: 'none', stroke: red, 'stroke-width': 4, 'pointer-events': 'none'
+        }));
+      }
+
+      document.getElementById('prHintMsg').innerHTML = pr.locked
+        ? prNameReason(q)
+        : (showLine ? '整数の 部分は ある かな？　ない ときは、<span class="pr-red">●</span>と <span class="pr-red">1</span>の 場所を くらべよう。' : '');
+    }
+
+    // 答えのわけ（せいかいのときも、答えを見せるときも出す）
+    function prNameReason(q) {
+      if (q.type === 'shin') return '分子が 分母より 小さい ので 真分数。（1より 小さい）';
+      if (q.type === 'tai') return '整数と 真分数を 合わせた 形 なので 帯分数。';
+      if (q.num === q.den) return `分子と 分母が 同じ なので ${KARI}分数。（1と 同じ 大きさ）`;
+      return `分子が 分母より 大きい ので ${KARI}分数。（1より 大きい）`;
+    }
+
+    function prRenderChoices() {
+      const box = document.getElementById('prChoices');
+      box.innerHTML = '';
+      NAME_ORDER.forEach(t => {
+        const st = pr.picked[t];  // 'ok' | 'ng' | undefined
+        const b = document.createElement('button');
+        b.className = 'pr-choice' + (st ? ' ' + st : '');
+        b.disabled = pr.locked || st === 'ng';
+        b.innerHTML = `<span class="mk">${st === 'ok' ? '○' : st === 'ng' ? '×' : ''}</span><span>${NAME_LABEL[t]}</span><span class="mk"></span>`;
+        b.onclick = () => prChoose(t);
+        box.appendChild(b);
+      });
+    }
+
+    function prChoose(t) {
+      if (pr.locked || pr.picked[t]) return;
+      const q = pr.qs[pr.idx];
+      if (t === q.type) {
+        pr.picked[t] = 'ok';
+        const r = (pr.tries === 0 && !pr.usedHint) ? 'great' : 'ok';
+        pr.results[pr.idx] = r;
+        prSetFb(r === 'great' ? '○ せいかい！ 1回で できたね！' : '○ せいかい！ よく 考えたね！', 'ok');
+        prFinishQuestion();
+        prRenderChoices();
+        prDraw();
+        return;
+      }
+      pr.picked[t] = 'ng';
+      pr.tries++;
+      if (pr.tries >= 2) {
+        // 2回まちがえたら、答えと考え方を見せる
+        pr.results[pr.idx] = 'ng';
+        pr.picked[q.type] = 'ok';
+        prSetFb(`こたえは「${NAME_LABEL[q.type]}」だよ。数直線で たしかめよう。`, 'show');
+        pr.hint = 1;
+        prFinishQuestion();
+        prRenderChoices();
+        prDraw();
+        return;
+      }
+      prSetFb('× ちがうよ。数直線を 見て 考えよう。', 'ng');
+      pr.hint = 1;
+      prDraw();
+      prRenderChoices();
+    }
+
+    function prMf(n, d) {
+      return `<span class="pr-mf"><span>${n}</span><span>${d}</span></span>`;
+    }
+
+    function prHintText(q) {
+      const isLine = q.shape === 'numberline';
+      if (pr.hint === 1) {
+        return isLine
+          ? '0から 1までを、いくつに 分けて いるかな？'
+          : '<span class="pr-red">赤い わく</span>の「1」を、いくつに 分けて いるかな？';
+      }
+      if (pr.hint === 2) {
+        return isLine
+          ? '0から <span class="pr-red">●</span>まで、目もりの 間は いくつ あるかな？'
+          : '色の ついた ところは、いくつ あるかな？';
+      }
+      return `1つ分は ${prMf(1, q.den)}。それが いくつ分 あるかな？`;
+    }
+
+    /* ---- 答えの入力 ---- */
+    function prBuildKeypad() {
+      const box = document.getElementById('prKeypad');
+      const keys = ['7', '8', '9', '4', '5', '6', '1', '2', '3', 'del', '0', 'swap'];
+      const label = { del: 'けす', swap: '⇅' };
+      keys.forEach(k => {
+        const b = document.createElement('button');
+        b.className = 'pr-key' + (k === 'del' ? ' small' : '');
+        b.textContent = label[k] || k;
+        if (k === 'swap') b.title = '分子と 分母を 切りかえる';
+        b.onclick = () => prKey(k);
+        box.appendChild(b);
+      });
+    }
+
+    function prKey(k) {
+      if (pr.locked) return;
+      if (pr.mode.id === 'toMixed') { prMKey(k); return; }
+      if (k === 'swap') {
+        pr.slot = pr.slot === 'den' ? 'num' : 'den';
+      } else if (k === 'del') {
+        pr.input[pr.slot] = pr.input[pr.slot].slice(0, -1);
+        prClearMark(pr.slot);
+      } else {
+        let s = pr.input[pr.slot];
+        if (s === '0' || s.length >= 2) s = '';  // 2けたまで。3けためは入れ直しにする
+        s += k;
+        pr.input[pr.slot] = s;
+        prClearMark(pr.slot);
+        // 分母を入れたら分子へ進む（「1」のときは10かもしれないので待つ）
+        if (pr.slot === 'den' && s !== '1' && pr.input.num === '') pr.slot = 'num';
+      }
+      prRenderSlots();
+    }
+
+    function prSelectSlot(s) {
+      if (pr.locked) return;
+      pr.slot = s;
+      prRenderSlots();
+    }
+
+    function prRenderSlots() {
+      const n = document.getElementById('prSlotNum');
+      const d = document.getElementById('prSlotDen');
+      n.textContent = pr.input.num;
+      d.textContent = pr.input.den;
+      n.classList.toggle('active', !pr.locked && pr.slot === 'num');
+      d.classList.toggle('active', !pr.locked && pr.slot === 'den');
+    }
+
+    function prMarks(n, d) {
+      const set = (id, v) => {
+        const el = document.getElementById(id);
+        el.textContent = v === 'ok' ? '○' : v === 'ng' ? '×' : '';
+        el.className = 'pr-mark' + (v ? ' ' + v : '');
+      };
+      set('prMarkNum', n);
+      set('prMarkDen', d);
+    }
+    function prClearMark(slot) {
+      const el = document.getElementById(slot === 'num' ? 'prMarkNum' : 'prMarkDen');
+      el.textContent = '';
+      el.className = 'pr-mark';
+    }
+
+    function prSetFb(html, cls) {
+      pr.fb = { html, cls };
+      const el = document.getElementById('prFb');
+      el.innerHTML = html;
+      el.className = 'pr-fb' + (cls ? ' ' + cls : '');
+    }
+
+    function prRenderProgress() {
+      const box = document.getElementById('prProgress');
+      box.innerHTML = '';
+      for (let i = 0; i < PR_TOTAL; i++) {
+        const r = pr.results[i];
+        const dot = document.createElement('div');
+        dot.className = 'pr-dot' + (r ? ' ' + r : (i === pr.idx ? ' now' : ''));
+        dot.textContent = r === 'great' ? '◎' : r === 'ok' ? '○' : r === 'ng' ? '△' : '';
+        box.appendChild(dot);
+      }
+    }
+
+    /* ---- ヒント・こたえあわせ ---- */
+    function prHint() {
+      if (pr.mode.id === 'toMixed') { prMHint(); return; }
+      const maxHint = pr.mode.id === 'name' ? 1 : 3;  // ②のヒントは数直線の1だんだけ
+      if (pr.locked || pr.hint >= maxHint) return;
+      pr.hint++;
+      pr.usedHint = true;
+      prDraw();
+    }
+
+    function prCheck() {
+      if (pr.mode.id === 'toMixed') { prMCheck(); return; }
+      if (pr.locked) return;
+      const q = pr.qs[pr.idx];
+      if (pr.input.num === '' || pr.input.den === '') {
+        prSetFb('分子と 分母の 両方に 数を 入れてね', 'info');
+        return;
+      }
+      const n = parseInt(pr.input.num, 10);
+      const d = parseInt(pr.input.den, 10);
+      const okN = n === q.num;
+      const okD = d === q.den;
+      prMarks(okN ? 'ok' : 'ng', okD ? 'ok' : 'ng');
+
+      if (okN && okD) {
+        const r = (pr.tries === 0 && !pr.usedHint) ? 'great' : 'ok';
+        pr.results[pr.idx] = r;
+        prSetFb(r === 'great' ? '○ せいかい！ 1回で できたね！' : '○ せいかい！ よく 考えたね！', 'ok');
+        prFinishQuestion();
+        return;
+      }
+
+      pr.tries++;
+      if (pr.tries >= 3) { prReveal(); return; }
+
+      let msg;
+      if (n === q.den && d === q.num) msg = '分子と 分母が 入れかわって いないかな？';
+      else if (okD) msg = '分母は あっているよ！ 分子を 見直そう。';
+      else if (okN) msg = '分子は あっているよ！ 分母を 見直そう。';
+      else msg = 'おしい！ ヒントを 見てみよう。';
+      prSetFb('× ' + msg, 'ng');
+      pr.hint = Math.max(pr.hint, pr.tries);  // まちがえるたびにヒントを1だん進める
+      // まちがえたほうのわくに入り直す
+      pr.slot = !okD ? 'den' : 'num';
+      prDraw();
+      prRenderSlots();
+    }
+
+    // 3回まちがえたら、答えと考え方を図で見せる
+    function prReveal() {
+      const q = pr.qs[pr.idx];
+      pr.results[pr.idx] = 'ng';
+      pr.input = { num: String(q.num), den: String(q.den) };
+      prMarks('', '');
+      prSetFb(`こたえは ${prMf(q.num, q.den)}　${prMf(1, q.den)} が ${q.num}こ分 だよ。図で たしかめよう。`, 'show');
+      prFinishQuestion();
+      pr.hint = Math.max(pr.hint, 2);
+      prDraw();
+    }
+
+    function prFinishQuestion() {
+      pr.locked = true;
+      document.getElementById('prActions').style.display = 'none';
+      const next = document.getElementById('prNextBtn');
+      next.style.display = 'block';
+      next.textContent = pr.idx === PR_TOTAL - 1 ? '結果を 見る ▶' : '次の 問題 ▶';
+      document.getElementById('prHintMsg').innerHTML = '';
+      prRenderSlots();
+      prRenderProgress();
+    }
+
+    function prNext() {
+      if (!pr.locked) return;
+      pr.idx++;
+      if (pr.idx >= PR_TOTAL) prShowResult();
+      else prLoadQuestion();
+    }
+
+    /* ---- 結果 ---- */
+    function prShowResult() {
+      const correct = pr.results.filter(r => r === 'great' || r === 'ok').length;
+      const great = pr.results.filter(r => r === 'great').length;
+      const data = prLoad();
+      const mid = pr.mode.id;
+      data[mid] = data[mid] || {};
+      const old = data[mid][pr.level] || { best: 0, stamp: false, plays: 0 };
+      const pass = correct >= PR_PASS;
+      const rec = { best: Math.max(old.best, correct), stamp: old.stamp || pass, plays: old.plays + 1 };
+      data[mid][pr.level] = rec;
+      prSave(data);
+
+      let stampText;
+      if (pass && !old.stamp) stampText = '🌸 スタンプ ゲット！';
+      else if (pass) stampText = '🌸 スタンプ（もう もっているよ）';
+      else stampText = `あと ${PR_PASS - correct}こで 🌸スタンプ！`;
+
+      let bestText;
+      if (old.plays === 0) bestText = '🌟 はじめての きろく！';
+      else if (correct > old.best) bestText = `👑 さいこう きろく！（これまで ${old.best}）`;
+      else bestText = `これまでの さいこう：${rec.best} / ${PR_TOTAL}`;
+
+      const dots = pr.results.map(r =>
+        `<div class="pr-dot ${r}">${r === 'great' ? '◎' : r === 'ok' ? '○' : '△'}</div>`).join('');
+
+      document.getElementById('prResult').innerHTML = `
+        <div class="pr-h">${'★'.repeat(pr.level)} おわり！</div>
+        <div class="pr-big">せいかい <b>${correct}</b> / ${PR_TOTAL}</div>
+        <div class="pr-progress">${dots}</div>
+        <div class="pr-sub">◎ 1回で せいかい：${great}こ　○ ヒントで せいかい：${correct - great}こ</div>
+        <div class="pr-stamp">${stampText}</div>
+        <div class="pr-sub">${bestText}</div>
+        <div class="pr-result-btns">
+          <button class="pr-btn primary" onclick="prStart(${pr.level})">もう一度</button>
+          <button class="pr-btn" onclick="prShow('level')">★を えらぶ</button>
+          <button class="pr-btn" onclick="prShow('home')">はじめに もどる</button>
+        </div>`;
+      prShow('result');
+    }
+
+    /* =========================================================================
+       ③ 仮分数を帯分数にする（図は使わず、式だけで進める）
+       ステップ1：仮分数の分子・分母をタップして「分子 ÷ 分母」の式をつくる
+       ステップ2：商とあまりを入れる（わからないときは「筆算で解く」：たてる → かける → ひく）
+       ステップ3：式の数を帯分数のわくへうごかす（商 → 整数、あまり → 分子）。分母は はじめから入れておく
+       ・色：商と整数＝青、あまりと分子＝オレンジ（どの数がどこへ行くかを色でも追えるように）
+       ========================================================================= */
+    function prMakeMixedQ(level, zero) {
+      const den = level === 1 ? prRand(2, 5) : prRand(2, 8);
+      const whole = level === 1 ? 1 : level === 2 ? prRand(2, 3) : prRand(1, 3);
+      const rem = zero ? 0 : prRand(1, den - 1);
+      return { den, whole, rem, num: whole * den + rem };
+    }
+    function prMakeMixedSet(level) {
+      // ★3は10問のうち2問を、答えが整数になる問題（6/3 など）にする
+      const plan = [];
+      for (let i = 0; i < PR_TOTAL; i++) plan.push(level === 3 && i < 2);
+      for (let i = plan.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [plan[i], plan[j]] = [plan[j], plan[i]];
+      }
+      const list = [];
+      plan.forEach(zero => {
+        let q, tries = 0;
+        do { q = prMakeMixedQ(level, zero); tries++; }
+        while (tries < 80 && list.some(p => p.num === q.num && p.den === q.den));
+        list.push(q);
+      });
+      return list;
+    }
+
+    function prMInit(q) {
+      pr.m = {
+        step: 1,
+        eq: { a: '', b: '', q: '', r: '' }, eqSlot: 'q', mark: { q: '', r: '' },
+        placed: { w: '', n: '', d: String(q.den) },  // 分母は はじめから入れておく
+        sel: null, miss: 0, slip: false, revealed: false, usedHs: false, zeroed: false,
+        busy: false, drag: null, dragEnd: 0, dragKey: null, hintHtml: '',
+        hs: null  // 筆算 { open, step: 'tate'|'kake'|'hiku'|'done', q, p, r, st, dan }
+      };
+    }
+
+    /* ---- 画面をかく ---- */
+    function prMDraw() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      const quiz = document.getElementById('prQuiz');
+      quiz.classList.toggle('step2', m.step === 2 && !pr.locked);
+      quiz.classList.toggle('step3', m.step === 3 && !pr.locked);
+      quiz.classList.toggle('hs-open', !!(m.hs && m.hs.open));
+
+      let qt;
+      if (pr.locked) qt = 'できた！';
+      else if (m.step === 1 && !m.eq.a) qt = 'わり算の 式に しよう。まず <span class="pr-red">分子</span>を タップ';
+      else if (m.step === 1) qt = 'つぎは <span class="pr-red">分母</span>を タップ';
+      else if (m.step === 2 && m.hs && m.hs.open) qt = '筆算で 計算しよう';
+      else if (m.step === 2) qt = `${q.num} ÷ ${q.den} を 計算して、商と あまりを 入れよう`;
+      else qt = '商と あまりを、帯分数の わくへ うごかそう<span class="pr-qsub">（ゆびで うごかす か、数 → わく の じゅんに タップ）</span>';
+      document.getElementById('prQText').innerHTML = qt;
+
+      const hb = document.getElementById('prHsBtn');
+      const open = !!(m.hs && m.hs.open);
+      hb.classList.toggle('open', open);
+      hb.innerHTML = open ? '✕ 筆算を とじる' : '✏️ 筆算で <ruby>解<rt>と</rt></ruby>く';
+
+      prMSteps();
+      prMStrip();
+      prHsDraw();
+      document.getElementById('prHintMsg').innerHTML = m.hintHtml;
+    }
+
+    function prMSteps() {
+      const m = pr.m;
+      const names = ['式を つくる', 'わり算', '帯分数に'];
+      document.getElementById('prSteps').innerHTML = names.map((n, i) => {
+        const st = i + 1;
+        let c = 'pr-step', mark = '';
+        if (pr.locked || m.step > st) { c += ' done'; mark = ' ✓'; }
+        else if (m.step === st) c += ' now';
+        return `<div class="${c}"><b>${st}</b><span>${n}${mark}</span></div>`;
+      }).join('');
+    }
+
+    // 帯分数のわくへうごかしたか（うごかした数は、式の中でうすくする）
+    function prMUsed(k) {
+      const m = pr.m;
+      return (k === 'q' && m.placed.w) || (k === 'r' && (m.placed.n || m.zeroed));
+    }
+
+    function prMStrip() {
+      const q = pr.qs[pr.idx], m = pr.m, s = m.step, lk = pr.locked;
+      const nTap = !lk && s === 1 && !m.eq.a && !m.busy;
+      const dTap = !lk && s === 1 && m.eq.a && !m.eq.b && !m.busy;
+      const hsOpen = m.hs && m.hs.open;
+      const box = (k, cap) => {
+        const v = m.eq[k];
+        let cls = 'pw-box k-' + k;
+        if (v !== '') cls += ' fill';
+        if (!lk && s === 2 && !hsOpen && (k === 'q' || k === 'r')) cls += m.eqSlot === k ? ' act' : ' pick';
+        if (!lk && s === 3 && v !== '') cls += prMUsed(k) ? ' used' : ' drag';
+        if (m.sel === k) cls += ' sel';
+        const mk = m.mark[k] === 'ok' ? '<span class="mk ok">○</span>' : m.mark[k] === 'ng' ? '<span class="mk ng">×</span>' : '';
+        return `<div class="pw-cell"><div class="${cls}" id="pwBox_${k}" onpointerdown="prMDragStart(event,'${k}')" onclick="prMBox('${k}')">${v}</div><div class="pw-cap">${cap}${mk}</div></div>`;
+      };
+      const slot = (k, ph) => {
+        const v = m.placed[k];
+        const off = m.zeroed && k === 'n';
+        let cls = 'pw-slot k-' + k;
+        if (k === 'd') cls += ' pre';
+        else if (v) cls += ' fill';
+        else if (!lk && s === 3 && !off) cls += ' open';
+        return `<div class="${cls}" id="pwSlot_${k}" data-slot="${k}" onclick="prMSlot('${k}')">${v || (off ? '' : `<span class="ph">${ph}</span>`)}</div>`;
+      };
+      document.getElementById('prWork').innerHTML = `
+        <div class="pw-col">
+          <div class="pw-frac">
+            <div class="pw-fn${nTap ? ' tap' : ''}" id="pwFn" onclick="prMTapFrac('a')">${q.num}</div>
+            <div class="pw-fbar"></div>
+            <div class="pw-fd${dTap ? ' tap' : ''}" id="pwFd" onclick="prMTapFrac('b')">${q.den}</div>
+          </div>
+          <div class="pw-lbl">${KARI}分数</div>
+        </div>
+        <div class="pw-arrow">▶</div>
+        <div class="pw-col">
+          <div class="pw-eq">
+            ${box('a', '分子')}<div class="pw-sym">÷</div>${box('b', '分母')}<div class="pw-sym">＝</div>${box('q', '商')}<div class="pw-sym amari">あまり</div>${box('r', 'あまり')}
+          </div>
+          <div class="pw-lbl">わり算</div>
+        </div>
+        <div class="pw-arrow">▶</div>
+        <div class="pw-col${s < 3 && !lk ? ' dim' : ''}">
+          <div class="pw-mixed">
+            ${slot('w', '整数')}
+            <div class="pw-mstack${m.zeroed ? ' off' : ''}">${slot('n', '分子')}<div class="pw-mbar"></div>${slot('d', '分母')}</div>
+          </div>
+          <div class="pw-lbl">帯分数</div>
+        </div>`;
+    }
+
+    // 数がとんでいくように見せる（どの数がどこへ入ったかが目で追えるように）
+    function prFly(fromEl, toEl, text, cls, cb) {
+      const m = pr.m;
+      if (!fromEl || !toEl) { cb(); return; }
+      m.busy = true;
+      const a = fromEl.getBoundingClientRect(), b = toEl.getBoundingClientRect();
+      const g = document.createElement('div');
+      g.className = 'pw-ghost fly ' + (cls || '');
+      g.textContent = text;
+      g.style.left = (a.left + a.width / 2 - 34) + 'px';
+      g.style.top = (a.top + a.height / 2 - 34) + 'px';
+      document.body.appendChild(g);
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        g.style.transform = `translate(${b.left + b.width / 2 - a.left - a.width / 2}px, ${b.top + b.height / 2 - a.top - a.height / 2}px)`;
+      }));
+      setTimeout(() => {
+        g.remove();
+        m.busy = false;
+        if (pr.m === m) cb();  // とちゅうで次の問題へ進んだときは何もしない
+      }, 520);
+    }
+
+    /* ---- ステップ1：式をつくる ---- */
+    function prMTapFrac(which) {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (!m || pr.locked || m.step !== 1 || m.busy) return;
+      if (!m.eq.a) {
+        if (which === 'b') {
+          m.slip = true;
+          prSetFb('÷の まえ（わられる 数）は 分子だよ。分子を タップしよう', 'ng');
+          return;
+        }
+        prSetFb('', '');
+        prFly(document.getElementById('pwFn'), document.getElementById('pwBox_a'), q.num, '', () => {
+          m.eq.a = String(q.num);
+          prMDraw();
+        });
+      } else if (!m.eq.b) {
+        if (which === 'a') {
+          prSetFb('分子は 入れたね。つぎは 分母を タップしよう', 'info');
+          return;
+        }
+        prFly(document.getElementById('pwFd'), document.getElementById('pwBox_b'), q.den, '', () => {
+          m.eq.b = String(q.den);
+          m.step = 2;
+          m.eqSlot = 'q';
+          pr.hint = 0;
+          m.hintHtml = `商は「1が いくつ できるか」、あまりは「のこった ${prMf(1, q.den)} の 数」だよ。`;
+          prMDraw();
+        });
+      }
+    }
+
+    function prMBox(k) {
+      const m = pr.m;
+      if (!m || pr.locked || m.busy || (m.dragKey === k && Date.now() - m.dragEnd < 400)) return;
+      if (m.step === 2) {
+        if ((k === 'q' || k === 'r') && !(m.hs && m.hs.open)) { m.eqSlot = k; prMDraw(); }
+        return;
+      }
+      if (m.step === 3) {
+        if (m.eq[k] === '' || prMUsed(k)) return;
+        m.sel = m.sel === k ? null : k;
+        if (m.sel) prSetFb('つぎに、入れる わくを タップしよう', 'info');
+        prMDraw();
+      }
+    }
+
+    /* ---- ステップ2：商とあまり ---- */
+    function prMKey(k) {
+      const m = pr.m;
+      if (m.busy) return;
+      if (m.step === 1) { prSetFb('さきに、分子と 分母を タップして 式を つくろう', 'info'); return; }
+      if (m.step !== 2) return;
+      if (m.hs && m.hs.open) { prHsKey(k); return; }
+      if (k === 'swap') {
+        m.eqSlot = m.eqSlot === 'q' ? 'r' : 'q';
+      } else if (k === 'del') {
+        m.eq[m.eqSlot] = '';
+        m.mark[m.eqSlot] = '';
+      } else {
+        m.eq[m.eqSlot] = k;  // 商もあまりも1けた
+        m.mark[m.eqSlot] = '';
+        if (m.eqSlot === 'q' && m.eq.r === '') m.eqSlot = 'r';
+      }
+      prMDraw();
+    }
+
+    // 分母のだん（例：7×1＝7　7×2＝14　7×3＝21）。分子をこえたところは線で消す
+    function prDanHtml(q) {
+      const items = [];
+      for (let i = 1; i <= q.whole + 1; i++) {
+        const v = q.den * i;
+        items.push(`<span class="${v > q.num ? 'over' : ''}">${q.den}×${i}＝${v}</span>`);
+      }
+      return items.join('　');
+    }
+
+    function prMToStep3(msgHtml) {
+      const q = pr.qs[pr.idx], m = pr.m;
+      m.step = 3;
+      pr.hint = 0;
+      prSetFb(msgHtml, m.revealed ? 'show' : 'ok');
+      m.hintHtml = q.rem
+        ? `商の <b>${q.whole}</b> は「1が ${q.whole}こ」、あまりの <b>${q.rem}</b> は「${prMf(1, q.den)} が ${q.rem}こ」だよ。`
+        : `わりきれたね。「1」が ちょうど ${q.whole}こ だよ。`;
+      prMDraw();
+    }
+
+    function prMCheck() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (pr.locked || m.busy) return;
+      if (m.step === 1) { prSetFb('さきに、分子と 分母を タップして 式を つくろう', 'info'); return; }
+      if (m.step !== 2) return;
+      if (m.hs && m.hs.open) { prHsCheck(); return; }
+      if (m.eq.q === '' || m.eq.r === '') { prSetFb('商と あまりの 両方に 数を 入れてね（あまりが ない ときは 0）', 'info'); return; }
+      const Q = parseInt(m.eq.q, 10), R = parseInt(m.eq.r, 10);
+      const okQ = Q === q.whole, okR = R === q.rem;
+      m.mark = { q: okQ ? 'ok' : 'ng', r: okR ? 'ok' : 'ng' };
+      if (okQ && okR) {
+        prMToStep3(`○ せいかい！ ${q.num} ÷ ${q.den} ＝ ${q.whole} あまり ${q.rem}`);
+        return;
+      }
+      pr.tries++;
+      if (pr.tries >= 3) {
+        // 3回まちがえたら、筆算で答えまでを見せる。帯分数にするところは自分でやる
+        m.revealed = true;
+        m.eq.q = String(q.whole);
+        m.eq.r = String(q.rem);
+        m.mark = { q: '', r: '' };
+        m.hs = { open: true, step: 'done', q: String(q.whole), p: String(q.den * q.whole), r: String(q.rem), st: { q: 'ok', p: 'ok', r: 'ok' }, dan: false };
+        prMToStep3(`筆算で たしかめよう。${q.num} ÷ ${q.den} ＝ ${q.whole} あまり ${q.rem}`);
+        return;
+      }
+      let msg;
+      if (R >= q.den) msg = `あまりが ${q.den}と 同じか 大きいよ。商を もっと 大きく できるよ`;
+      else if (okQ) msg = '商は あっているよ！ あまりを 見直そう';
+      else if (okR) msg = 'あまりは あっているよ！ 商を 見直そう';
+      else msg = 'おしい！ 「筆算で 解く」で 計算して みよう';
+      prSetFb('× ' + msg, 'ng');
+      m.hintHtml = `${q.den}の だん：${prDanHtml(q)}`;
+      m.eqSlot = !okQ ? 'q' : 'r';
+      prMDraw();
+    }
+
+    /* ---- 筆算で解く（たてる → かける → ひく） ---- */
+    function prHsToggle() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (!m || pr.locked || m.step !== 2 || m.busy) return;
+      if (m.hs && m.hs.open) { m.hs.open = false; prSetFb('', ''); prMDraw(); return; }
+      if (!m.hs) m.hs = { open: true, step: 'tate', q: '', p: '', r: '', st: {}, dan: false };
+      m.hs.open = true;
+      m.usedHs = true;
+      prSetFb('', '');
+      prMDraw();
+    }
+
+    function prHsDraw() {
+      const box = document.getElementById('prHissan');
+      const m = pr.m, h = m && m.hs;
+      if (!h || !h.open) { box.innerHTML = ''; return; }
+      const q = pr.qs[pr.idx];
+      const digits = String(q.num).split('');
+      const n = digits.length;
+      const step = h.step;
+      const order = ['tate', 'kake', 'hiku', 'done'];
+      const at = order.indexOf(step);
+      const hl = { den: step === 'kake', num: step === 'hiku' };
+      const cell = (k, show, col) => {
+        let cls = 'hs-box k-' + k;
+        if (!show) cls += ' hide';
+        else if (h.st[k]) cls += ' ' + h.st[k];
+        else if ({ q: 'tate', p: 'kake', r: 'hiku' }[k] === step) cls += ' act';
+        return `<div class="${cls}" style="grid-column:${col}">${h[k]}</div>`;
+      };
+      // 列：1＝わる数、2＝かっこ、3〜＝わられる数の位
+      const last = 2 + n;
+      let g = `<div class="hs-grid" style="grid-template-columns: 64px 22px repeat(${n}, 56px)">`;
+      g += cell('q', true, `${last} / ${last + 1}`).replace('grid-column', 'grid-row:1; grid-column');
+      g += `<div class="hs-t${hl.den ? ' hl' : ''}" style="grid-row:2; grid-column:1">${q.den}</div>`;
+      g += `<svg style="grid-row:2; grid-column:2; width:22px; height:62px" viewBox="0 0 22 62"><path d="M4 4 Q20 31 4 60" fill="none" stroke="#0f172a" stroke-width="4" stroke-linecap="round"/></svg>`;
+      g += `<div class="hs-over" style="grid-column:2 / ${last + 1}"></div>`;
+      digits.forEach((d, i) => {
+        g += `<div class="hs-t${hl.num ? ' hl' : ''}" style="grid-row:2; grid-column:${3 + i}">${d}</div>`;
+      });
+      g += cell('p', at >= 1, `3 / ${last + 1}`).replace('grid-column', 'grid-row:3; grid-column');
+      g += at >= 2 ? `<div class="hs-line" style="grid-column:3 / ${last + 1}"></div>` : '';
+      g += cell('r', at >= 2, `3 / ${last + 1}`).replace('grid-column', 'grid-row:5; grid-column');
+      g += '</div>';
+
+      const names = { tate: 'たてる', kake: 'かける', hiku: 'ひく' };
+      const steps = ['tate', 'kake', 'hiku'].map((k, i) =>
+        `<div class="hs-step${step === k ? ' now' : at > i ? ' done' : ''}">${names[k]}${at > i ? ' ✓' : ''}</div>`).join('');
+      let ask;
+      if (step === 'tate') ask = `${q.num}の 中に ${q.den}は いくつ？`;
+      else if (step === 'kake') ask = `${q.den} × ${h.q} ＝ ？`;
+      else if (step === 'hiku') ask = `${q.num} − ${h.p} ＝ ？`;
+      else ask = `${q.num} ÷ ${q.den} ＝ ${q.whole} あまり ${q.rem}`;
+      const dan = h.dan && step !== 'done' ? `<div class="hs-dan">${q.den}の だん<br>${prDanHtml(q)}</div>` : '';
+      box.innerHTML = g + `<div class="hs-side"><div class="hs-steps">${steps}</div><div class="hs-ask">${ask}</div>${dan}</div>`;
+    }
+
+    function prHsKey(k) {
+      const h = pr.m.hs;
+      const key = { tate: 'q', kake: 'p', hiku: 'r' }[h.step];
+      if (!key || k === 'swap') return;
+      if (k === 'del') h[key] = h[key].slice(0, -1);
+      else {
+        let s = h[key];
+        if (s === '0' || s.length >= (key === 'p' ? 2 : 1)) s = '';
+        h[key] = s + k;
+      }
+      h.st[key] = '';
+      prMDraw();
+    }
+
+    function prHsCheck() {
+      const q = pr.qs[pr.idx], m = pr.m, h = m.hs;
+      const key = { tate: 'q', kake: 'p', hiku: 'r' }[h.step];
+      if (!key) return;
+      if (h[key] === '') { prSetFb('わくに 数を 入れてね', 'info'); return; }
+      const v = parseInt(h[key], 10);
+      if (h.step === 'tate') {
+        if (v === q.whole) {
+          h.st.q = 'ok'; h.step = 'kake';
+          prSetFb(`○ 商は ${v}。つぎは かける`, 'ok');
+        } else {
+          h.st.q = 'ng'; m.miss++; h.dan = true;
+          prSetFb(v * q.den > q.num
+            ? `× ${q.den}×${v}＝${q.den * v} で、${q.num}より 大きく なるよ。商を 小さく しよう`
+            : `× ${q.den}×${v + 1}＝${q.den * (v + 1)} も ${q.num}より 小さいよ。もっと 大きく できるよ`, 'ng');
+        }
+      } else if (h.step === 'kake') {
+        if (v === q.den * q.whole) {
+          h.st.p = 'ok'; h.step = 'hiku';
+          prSetFb(`○ ${q.den}×${q.whole}＝${v}。つぎは ひく`, 'ok');
+        } else {
+          h.st.p = 'ng'; m.miss++; h.dan = true;
+          prSetFb(`× ${q.den} × ${q.whole} を 九九で 計算しよう`, 'ng');
+        }
+      } else if (h.step === 'hiku') {
+        if (v === q.rem) {
+          h.st.r = 'ok'; h.step = 'done';
+          prSetFb(`○ できた！ ${q.num} ÷ ${q.den} ＝ ${q.whole} あまり ${q.rem}`, 'ok');
+          prMDraw();
+          // 筆算の商とあまりを、式のわくへうごかす
+          const mm = m;
+          setTimeout(() => {
+            if (pr.m !== mm) return;
+            prFly(document.querySelector('.hs-box.k-q'), document.getElementById('pwBox_q'), String(q.whole), 'k-q', () => {
+              m.eq.q = String(q.whole);
+              prMDraw();
+              prFly(document.querySelector('.hs-box.k-r'), document.getElementById('pwBox_r'), String(q.rem), 'k-r', () => {
+                m.eq.r = String(q.rem);
+                m.mark = { q: 'ok', r: 'ok' };
+                prMToStep3(`○ 筆算で できたね！ ${q.num} ÷ ${q.den} ＝ ${q.whole} あまり ${q.rem}`);
+              });
+            });
+          }, 500);
+          return;
+        } else {
+          h.st.r = 'ng'; m.miss++;
+          prSetFb(`× ${q.num} − ${q.den * q.whole} を 計算しよう`, 'ng');
+        }
+      }
+      prMDraw();
+    }
+
+    /* ---- ステップ3：帯分数のわくへうごかす ---- */
+    function prMDragStart(e, k) {
+      const m = pr.m;
+      if (!m || pr.locked || m.step !== 3 || m.busy || m.eq[k] === '' || prMUsed(k)) return;
+      m.drag = { k, x: e.clientX, y: e.clientY, ghost: null };
+    }
+    function prMDragMove(e) {
+      const m = pr.m;
+      if (!m || !m.drag) return;
+      const d = m.drag;
+      if (!d.ghost) {
+        if (Math.hypot(e.clientX - d.x, e.clientY - d.y) < 8) return;
+        d.ghost = document.createElement('div');
+        d.ghost.className = 'pw-ghost k-' + d.k;
+        d.ghost.textContent = m.eq[d.k];
+        document.body.appendChild(d.ghost);
+        m.sel = null;
+      }
+      d.ghost.style.left = (e.clientX - 34) + 'px';
+      d.ghost.style.top = (e.clientY - 34) + 'px';
+      const el = document.elementFromPoint(e.clientX, e.clientY);
+      const t = el && el.closest('[data-slot]');
+      document.querySelectorAll('.pw-slot.hover').forEach(x => { if (x !== t) x.classList.remove('hover'); });
+      if (t && t.classList.contains('open')) t.classList.add('hover');
+    }
+    function prMDragEnd(e) {
+      const m = pr.m;
+      if (!m || !m.drag) return;
+      const d = m.drag;
+      m.drag = null;
+      if (!d.ghost) return;  // うごかしていなければタップ（onclick で扱う）
+      d.ghost.remove();
+      m.dragEnd = Date.now();
+      m.dragKey = d.k;
+      const el = e && e.type !== 'pointercancel' ? document.elementFromPoint(e.clientX, e.clientY) : null;
+      const t = el && el.closest('[data-slot]');
+      if (t) prMDrop(d.k, t.dataset.slot, false);
+      else prMDraw();
+    }
+    document.addEventListener('pointermove', prMDragMove);
+    document.addEventListener('pointerup', prMDragEnd);
+    document.addEventListener('pointercancel', prMDragEnd);
+
+    function prMSlot(slot) {
+      const m = pr.m;
+      if (!m || pr.locked || m.step !== 3 || m.busy) return;
+      if (!m.sel) {
+        if (!m.placed[slot]) prSetFb('式の 数を、ゆびで ここへ うごかそう', 'info');
+        return;
+      }
+      const k = m.sel;
+      m.sel = null;
+      prMDrop(k, slot, true);
+    }
+
+    function prMDrop(k, slot, viaTap) {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (pr.locked || m.step !== 3) { prMDraw(); return; }
+      const f1 = prMf(1, q.den);
+      if (slot === 'd') {
+        prSetFb(`分母は もう 入って いるよ。分母の ${q.den}は かわらないね`, 'info');
+        prMDraw();
+        return;
+      }
+      if (m.placed[slot]) { prMDraw(); return; }
+      // わりきれたとき（あまり0）は、分数の部分はいらない
+      if (q.rem === 0 && slot === 'n') {
+        m.zeroed = true;
+        prSetFb('あまりが 0 なので、分数の 部分は いらないよ。整数だけで 書こう', 'info');
+        prMDraw();
+        return;
+      }
+      const want = { w: 'q', n: 'r' };
+      if (want[slot] === k) {
+        const done = () => {
+          m.placed[slot] = m.eq[k];
+          prSetFb('', '');
+          if (m.placed.w && (q.rem === 0 || m.placed.n)) prMFinish();
+          else prMDraw();
+        };
+        if (viaTap) prFly(document.getElementById('pwBox_' + k), document.getElementById('pwSlot_' + slot), m.eq[k], 'k-' + k, done);
+        else done();
+        return;
+      }
+      m.miss++;
+      let msg;
+      if (k === 'a') msg = slot === 'n'
+        ? `${q.num}は もとの 分子だよ。帯分数の 分子には「あまり」が 入るよ`
+        : `${q.num}は もとの 分子。帯分数には そのまま 入らないよ`;
+      else if (k === 'b') msg = `${q.den}は 分母。分母は もう 入って いるよ`;
+      else if (k === 'q') msg = `商の ${q.whole}は「1が いくつ できたか」の 数。帯分数の どこに 入るかな？`;
+      else msg = `あまりの ${q.rem}は「のこった ${f1} の 数」。帯分数の どこに 入るかな？`;
+      prSetFb('× ' + msg, 'ng');
+      if (m.miss >= 3 && !m.revealed) {
+        // 3回まちがえたら、答えを入れて見せる
+        m.revealed = true;
+        m.placed.w = String(q.whole);
+        if (q.rem) m.placed.n = String(q.rem); else m.zeroed = true;
+        prMFinish();
+        return;
+      }
+      prMDraw();
+    }
+
+    function prMHint() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      if (pr.locked || m.busy) return;
+      const f1 = prMf(1, q.den);
+      if (m.step === 1) {
+        m.hintHtml = '仮分数を 帯分数に するときは「分子 ÷ 分母」の わり算を するよ。÷の まえは 分子。'.replace('仮', KARI);
+      } else if (m.step === 2) {
+        if (m.hs && m.hs.open) {
+          m.hs.dan = true;  // 筆算のよこに、分母のだんを出す
+        } else {
+          m.hintHtml = `${q.den}の だん：${prDanHtml(q)}<br>${q.num}を こえない いちばん 大きい のは？ わからない ときは「筆算で 解く」を おそう。`.replace('解', '<ruby>解<rt>と</rt></ruby>');
+        }
+      } else {
+        m.hintHtml = `帯分数の 整数には 商（1が いくつ）、分子には あまり（のこった ${f1} の 数）が 入るよ。`;
+      }
+      pr.usedHint = true;
+      prMDraw();
+    }
+
+    function prMFinish() {
+      const q = pr.qs[pr.idx], m = pr.m;
+      m.sel = null;
+      if (!q.rem) m.zeroed = true;  // わりきれたときは分数の部分をうすくする
+      if (m.hs) m.hs.open = false;
+      const r = m.revealed ? 'ng'
+        : (pr.tries === 0 && m.miss === 0 && !pr.usedHint && !m.slip && !m.usedHs) ? 'great' : 'ok';
+      pr.results[pr.idx] = r;
+      const mixedHtml = q.rem ? `${q.whole}${prMf(q.rem, q.den)}` : `${q.whole}`;
+      if (r === 'great') prSetFb(`○ できた！ 1回で できたね！　${prMf(q.num, q.den)} ＝ ${mixedHtml}`, 'ok');
+      else if (r === 'ok') prSetFb(`○ できた！　${prMf(q.num, q.den)} ＝ ${mixedHtml}`, 'ok');
+      else prSetFb(`こたえは ${prMf(q.num, q.den)} ＝ ${mixedHtml}　つぎは できるよ！`, 'show');
+      prFinishQuestion();
+      m.hintHtml = q.rem
+        ? `商の ${q.whole}が 整数、あまりの ${q.rem}が 分子。分母の ${q.den}は そのまま。`
+        : `わりきれたので、整数だけで ${q.whole}`;
+      prMDraw();
+    }
+
+
+    /* ---- PCのキーボードでも入力できるようにする ---- */
+    document.addEventListener('keydown', (e) => {
+      if (!document.body.classList.contains('practice-on') || pr.screen !== 'quiz') return;
+      if (pr.mode && pr.mode.id === 'name') {
+        // ②：1・2・3キーで 真分数・仮分数・帯分数 をえらぶ
+        if (/^[1-3]$/.test(e.key)) prChoose(NAME_ORDER[Number(e.key) - 1]);
+        else if (e.key === 'Enter') { e.preventDefault(); if (pr.locked) prNext(); }
+        return;
+      }
+      if (/^[0-9]$/.test(e.key)) {
+        prKey(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        prKey('del');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (pr.locked) prNext(); else prCheck();
+      } else if (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        e.preventDefault();
+        prKey('swap');
+      }
+    });
+
     // 初期描画
     window.addEventListener('DOMContentLoaded', () => {
       applyMasks();
       renderAll();
+      prBuildKeypad();
+      // 子ども用の入口：?mode=renshu で開くと、はじめから練習モード
+      let params = null;
+      try { params = new URLSearchParams(location.search); } catch (e) { params = null; }
+      if (params && params.get('mode') === 'renshu') {
+        pr.fromUrl = true;
+        openPractice();
+      }
     });
   </script>
 </body>
