@@ -198,6 +198,13 @@
       background: rgba(255, 255, 255, 0.92); border: 2px solid #e2e8f0; border-radius: 14px; padding: 4px 10px 4px 14px;
     }
     .t-zcount.show { display: flex; }
+    .t-clear {
+      display: none; position: absolute; left: 16px; top: 8px; z-index: 2;
+      appearance: none; font-family: inherit; cursor: pointer; touch-action: manipulation;
+      font-size: 15px; font-weight: 900; color: #475569; background: #ffffff;
+      border: 2px solid #cbd5e1; border-radius: 10px; padding: 6px 12px;
+    }
+    .t-clear.show { display: block; }
     .single-view.counting { flex-direction: column; }
     .single-view.counting svg { flex: 1 1 0; min-height: 0; height: auto; }
     .t-zcount .zc-stop {
@@ -1485,13 +1492,14 @@
        2. 中央メインステージ
        ===================================================================== -->
   <main class="main-stage stage-concrete" id="mainStage">
-    <div class="stage-hint" id="stageHint">図をタップしてぬりつぶしを変えられます</div>
+    <div class="stage-hint" id="stageHint">図をタップすると、番号がつきます</div>
 
     <!-- 1つで見るモード -->
     <div class="single-view" id="singleView">
       <svg id="singleSvg" viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet"></svg>
       <!-- 紙で かくしたあと：「○こに 分けた　○こぶん」（練習モード①と同じ。タップするごとに数がふえる） -->
       <div class="t-zcount" id="tZCount"></div>
+      <button class="t-clear" id="tClearTaps" onclick="clearTaps()">↺ 番号を けす</button>
     </div>
 
     <!-- 分数・子と母（上段に図といっしょに表示。図をかくしても見える） -->
@@ -1731,6 +1739,8 @@
       hideStage: false,    // 図かくしカーテン
       coverOver1: false,   // 1を こえる分を 紙で かくす（1つで見る・1より大きいときだけ）
       coverMove: '',       // 紙の うごき（'in' | 'out' | ''）
+      taps: [],            // 図を タップした じゅん（1, 2, 3 … と番号をつける。分数は かわらない）
+      tapsKey: '',
       count: null,         // 紙で かくしたあとに 数える（{ step: 1|2, taps, denN, key }）。数えている間は、タップしても分数は変わらない
       // 「？」でかくせるもの。はじめは全部かくしておく（答えが見えないようにするため）
       masks: {
@@ -1839,6 +1849,7 @@
       if (state.coverOver1) {
         // 紙で かくしたら：1のまとまりを いくつに 分けているかを数える（練習モード①の ステップ1）
         state.count = { step: 1, taps: [], denN: 0, key: countKey() };
+        state.taps = [];
       } else if (state.count) {
         // 紙を とったら：数えた数は のこしたまま、色の ついた ところを 数える（ステップ2）
         state.count.step = 2;
@@ -1878,10 +1889,11 @@
       const c = state.count;
       el.classList.toggle('show', !!c);
       document.getElementById('singleView').classList.toggle('counting', !!c);
+      document.getElementById('tClearTaps').classList.toggle('show', !c && state.taps.length > 0);
       const isLine = state.shape === 'numberline';
       document.getElementById('stageHint').textContent = c
         ? (c.step === 1 ? '1のまとまりを タップして 数えよう' : (isLine ? '0から ●までを' : '色の ついた ところを') + ' タップして 数えよう')
-        : (isLine ? '目もりをタップして分子を変えられます' : '図をタップしてぬりつぶしを変えられます');
+        : (isLine ? '目もりの間をタップすると、番号がつきます' : '図をタップすると、番号がつきます');
       if (!c) { el.innerHTML = ''; el.dataset.n = ''; return; }
       const box = (n, cls) => `<span class="zc-n ${cls}${n ? '' : ' empty'}">${n || ''}</span>`;
       const denN = c.step === 1 ? c.taps.length : c.denN;
@@ -1983,13 +1995,19 @@
       renderAll();
     }
 
-    function setNumDirect(targetNum) {
-      // 既に塗られている一番最後のピースをクリックした場合は1減らす（直感操作）
-      if (targetNum === state.num) {
-        state.num = Math.max(0, targetNum - 1);
+    // 図の 1こ分を タップすると、タップした じゅんに「1」「2」… と番号がつく（練習モードと同じ）
+    // さいごに 数えた所を もう一度 おすと とりけし。分数は かわらない
+    function freeTap(g) {
+      const at = state.taps.indexOf(g);
+      if (at >= 0) {
+        if (at === state.taps.length - 1) state.taps.pop();
       } else {
-        state.num = Math.max(0, Math.min(state.den * 3, targetNum));
+        state.taps.push(g);
       }
+      renderAll();
+    }
+    function clearTaps() {
+      state.taps = [];
       renderAll();
     }
 
@@ -2038,6 +2056,7 @@
       state.coverOver1 = false;
       state.coverMove = '';
       state.count = null;
+      state.taps = [];
       state.compA = { den: 2, num: 1 };
       state.compB = { den: 4, num: 2 };
       Object.keys(state.masks).forEach(k => {
@@ -2067,6 +2086,8 @@
         // 紙を かぶせたまま 分数を かえたら、はじめから 数えなおす
         state.count = state.coverOver1 ? { step: 1, taps: [], denN: 0, key: countKey() } : null;
       }
+      // 分数・図・見方が かわったら、番号は けす
+      if (state.tapsKey !== countKey()) { state.taps = []; state.tapsKey = countKey(); }
       updateCoverBtn();
       document.getElementById('groupRandom').style.display = state.viewMode === 'single' ? '' : 'none';
       renderCountBar();
@@ -2150,7 +2171,8 @@
       const isLessThanOne = state.num < state.den;
       // 紙で かくしたあとは、タップしても 分数を かえずに 数える
       const counting = !!state.count;
-      const onPiece = counting ? (g) => countTap(g) : (idx) => setNumDirect(idx);
+      // 図を タップしても 分数は かえない（分数は「🎲」か「✏️ 数を変える」で かえる）。タップした所に 番号をつける
+      const onPiece = counting ? (g) => countTap(g) : (g) => freeTap(g);
 
       if (state.shape === 'circle') {
         svg.setAttribute('viewBox', '0 0 960 330');
@@ -2175,7 +2197,7 @@
         }
       } else if (state.shape === 'numberline') {
         svg.setAttribute('viewBox', '0 0 960 280');
-        const setNum = counting ? () => {} : (i) => { state.num = i; renderAll(); };
+        const setNum = () => {};  // 目もりと目もりの間を タップして 数える（drawCountMarks）
         if (isLessThanOne) {
           // 0〜1だけを、まん中に大きく表示する
           drawNumberLine(svg, state.den, state.num, 1, 300, 360, 165, 40, '#2563eb', '#f97316', setNum);
@@ -2185,7 +2207,7 @@
       }
 
       // 数えている ときは、数えた ところに 1, 2, 3 … と番号をつける（練習モード①と同じ）
-      if (counting) drawCountMarks(svg);
+      drawCountMarks(svg);
 
       // 1を こえる分を 紙で かくす（練習モード①と 同じ 紙・同じ 位置）
       if (state.coverOver1 || state.coverMove === 'out') {
@@ -2208,11 +2230,12 @@
             x: L.startX + (g - 1) * sw, y: L.yLine - L.size * 1.4, width: sw, height: L.size * 2.4,
             fill: 'transparent', class: 'zu-hit', style: 'cursor:pointer'
           });
-          r.addEventListener('click', () => countTap(g));
+          r.addEventListener('click', () => (state.count ? countTap(g) : freeTap(g)));
           svg.appendChild(r);
         }
       }
-      state.count.taps.forEach((g, i) => {
+      const taps = state.count ? state.count.taps : state.taps;
+      taps.forEach((g, i) => {
         const p = prPiecePos(q, L, g);
         const onColor = !isLine && g <= q.num;
         const t = createEl('text', {
