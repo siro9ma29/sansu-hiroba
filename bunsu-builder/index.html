@@ -1116,6 +1116,7 @@
     .pr-quiz.mode-mixed:not(.step2) .pr-hsbtn { display: none; }
     .pr-hsbtn { display: none; width: 100%; padding: 12px 8px; background: #ecfeff; border-color: #0891b2; color: #155e75; }
     .pr-quiz.mode-mixed.step2 .pr-hsbtn { display: block; }
+    .pr-quiz.mode-mixed.hs-open #prCheckBtn { display: none; }  /* 筆算は入れたらすぐたしかめる */
     .pr-hsbtn.open { background: #ffffff; border-color: #cbd5e1; color: var(--text-sub); }
     @keyframes prPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.7); } 50% { box-shadow: 0 0 0 9px rgba(245, 158, 11, 0); } }
 
@@ -3513,13 +3514,18 @@
       const h = pr.m.hs;
       const key = { tate: 'q', kake: 'p', hiku: 'r' }[h.step];
       if (!key || k === 'swap') return;
+      // 入れる数のけた数（商とあまりは1けた、かける の答えは 分母×商 のけた数）
+      const q = pr.qs[pr.idx];
+      const need = key === 'p' ? String(q.den * q.whole).length : 1;
       if (k === 'del') h[key] = h[key].slice(0, -1);
       else {
         let s = h[key];
-        if (s === '0' || s.length >= (key === 'p' ? 2 : 1)) s = '';
+        if (s.length >= need) s = '';  // 入れ直し
         h[key] = s + k;
       }
       h.st[key] = '';
+      // けた数がそろったら、「こたえ あわせ」を押さなくても たしかめる
+      if (k !== 'del' && h[key].length === need) { prHsCheck(); return; }
       prMDraw();
     }
 
