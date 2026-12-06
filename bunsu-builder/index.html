@@ -45,13 +45,22 @@
       -webkit-tap-highlight-color: transparent;
     }
 
+    /* タブレットでは 100vh が「ツールバーをかくしたときの高さ」になり、画面が少しスライドしてしまう。
+       見えている高さ（dvh）に合わせ、ページ全体が動かないようにする */
+    html {
+      height: 100%;
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
     body {
       font-family: "Hiragino Maru Gothic ProN", "BIZ UDPGothic", "Meiryo", "Yu Gothic", sans-serif;
       background-color: var(--bg-app);
       color: var(--text-main);
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
       overflow: hidden;
+      overscroll-behavior: none;
       display: flex;
       flex-direction: column;
     }
@@ -784,6 +793,10 @@
     .practice-app {
       position: fixed;
       inset: 0;
+      height: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      overscroll-behavior: none;
       z-index: 100;
       background: #fffbeb;
       display: none;
@@ -1338,6 +1351,55 @@
       .pr-quiz { grid-template-columns: 1fr 290px; }
       .pr-key { height: 48px; }
       .pr-menu { grid-template-columns: minmax(240px, 420px); }
+    }
+    /* 練習モード：たての長さが足りないタブレット（ツールバーで画面がせまいとき）でも、スライドせずに全部見えるようにつめる */
+    .pr-left, .pr-right { min-width: 0; }
+    @media (max-height: 780px) and (min-width: 701px) {
+      .pr-bar { min-height: 52px; padding: 5px 12px; }
+      .pr-bar .pr-btn { padding: 7px 14px; }
+      .pr-quiz { padding: 8px 12px; gap: 10px; }
+      .pr-left { gap: 6px; }
+      .pr-right { gap: 8px; }
+      .pr-q { font-size: 22px; }
+      .pr-qsub { font-size: 16px; }
+      .pr-msg { min-height: 50px; padding: 6px 12px; }
+      .pr-fb { font-size: 22px; }
+      .pr-keypad { gap: 6px; }
+      .pr-key { height: 46px; }
+      .pr-actions .pr-btn { padding: 10px 8px; }
+      .pr-quiz.zu-step .pr-actions .pr-btn { padding: 12px 8px; }
+      .pr-steps { gap: 6px; }
+      .pr-step { padding: 5px 10px; font-size: 17px; }
+      .pr-step b { width: 26px; height: 26px; }
+      .pr-hsbtn { padding: 9px 8px; }
+      .pr-quiz.mode-mixed.hs-open .pr-hissan { padding: 6px 12px; }
+      .hs-grid { grid-template-rows: 50px 50px 50px 6px 50px; }
+      .hs-t { font-size: 38px; }
+      .hs-box { height: 46px; font-size: 34px; }
+      .hs-side { gap: 6px; }
+      .hs-ask { font-size: 22px; }
+      .pr-quiz.mode-mixed.hs-open .pw-wrap { padding: 6px 8px; }
+      .pr-quiz.mode-mixed.hs-open .pw-box,
+      .pr-quiz.mode-mixed.hs-open .pw-slot { width: 50px; height: 50px; font-size: 30px; }
+      .pr-quiz.mode-mixed.hs-open .pw-sym { height: 50px; }
+      .pr-quiz.mode-mixed.hs-open .pw-fn,
+      .pr-quiz.mode-mixed.hs-open .pw-fd { font-size: 34px; padding: 2px 10px; }
+      .pi-mixed { padding: 48px 18px; }
+      .pr-level { min-height: 160px; }
+    }
+    @media (max-height: 660px) and (min-width: 701px) {
+      .pr-key { height: 40px; font-size: 24px; }
+      .pr-dot { width: 22px; height: 22px; font-size: 13px; }
+      .pr-quiz.mode-mixed.hs-open .pr-steps { display: none; }  /* 筆算中は手順を一時的にしまう */
+    }
+    /* タブレットたて向き：④の式が右にはみ出さないように */
+    @media (max-width: 900px) and (min-width: 701px) {
+      .pr-screen { gap: 12px; padding: 12px; }
+      .pr-msg { min-height: 52px; }
+      .pr-quiz.mode-imp .pw-wrap { gap: 18px; padding: 10px 8px 14px; }
+      .pi-mixed { gap: 12px; padding-left: 10px; padding-right: 10px; }
+      .pi-w { font-size: 80px; }
+      .pi-n, .pi-d { font-size: 54px; }
     }
     @media (max-width: 700px) {
       .pr-quiz.show { display: flex; flex-direction: column; overflow: auto; }
@@ -2948,6 +3010,10 @@
 
       prMarks('', '');
       prSetFb('', '');
+      // ★1〜★3：数えるステップが終わって、はじめての「図を見て答える」問題
+      if (pr.mode.id === 'zu' && pr.level <= 3 && pr.idx === PR_ZSTEP_COUNT) {
+        prSetFb('ここからは、図を 見て 分数を 答えよう', 'info');
+      }
       document.getElementById('prActions').style.display = 'flex';
       document.getElementById('prNextBtn').style.display = 'none';
       prDraw();
@@ -3061,7 +3127,9 @@
        ・タップした ところに 1, 2, 3 … と番号がつき、数えた数がそのまま わくに入る
        ・1画面でやることは1つ。キーボード・ヒントボタンは出さない（★4は これまでの形）
        ========================================================================= */
-    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level <= 3; }
+    // ★1〜★3の「タップして数える」は、はじめの3問だけ。4問目からは図を見て分数を答える
+    const PR_ZSTEP_COUNT = 3;
+    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level <= 3 && pr.idx < PR_ZSTEP_COUNT; }
 
     function prZMulti(q) { return q.num > q.den; }
 
