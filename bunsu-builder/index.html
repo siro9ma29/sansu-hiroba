@@ -791,6 +791,12 @@
     }
 
     /* レスポンシブ調整（狭い画面向け） */
+    /* タブレットよこ向き（1024〜1180）でも、上のバーが2だんに おさまるように 少しつめる */
+    @media (max-width: 1180px) and (min-width: 901px) {
+      .top-bar { gap: 8px; padding: 8px 10px; }
+      .btn { padding: 8px 10px; gap: 4px; }
+      .toolbar-group { gap: 4px; }
+    }
     @media (max-width: 900px) {
       .btn { font-size: 13px; padding: 6px 10px; }
       .stepper-val { font-size: 22px; }
@@ -1462,6 +1468,12 @@
       <button class="btn btn-action btn-hide" id="btnHideStage" onclick="toggleHideStage()">🙈 図をかくす</button>
     </div>
 
+    <!-- 出題：その種類の分数をランダムに出す（入力欄を開かずに問題を出せる。1つで見るときだけ） -->
+    <div class="toolbar-group" role="group" aria-label="出題" id="groupRandom">
+      <button class="btn btn-action" onclick="randomFrac('less')" title="1より小さい分数をランダムに出す">🎲 1より小さい</button>
+      <button class="btn btn-action" onclick="randomFrac('more')" title="1より大きい分数をランダムに出す">🎲 1より大きい</button>
+    </div>
+
     <!-- 練習モードへ -->
     <button class="btn btn-practice" onclick="openPractice()">🧒 練習モード</button>
 
@@ -1932,6 +1944,30 @@
       document.getElementById(map[key]).classList.toggle('is-masked', state.masks[key]);
     }
 
+    // 出題：1より小さい分数／1より大きい分数を ランダムに出す
+    //   分母は2〜8（練習モードと同じ）。1より大きいときは、図に入る3まで・整数になる数はのぞく
+    //   新しい問題なので、分数カード・名前は また「？」にかくす（図は見えたまま）
+    function randomFrac(kind) {
+      const rnd = (a, b) => a + Math.floor(Math.random() * (b - a + 1));
+      let den, num, guard = 0;
+      do {
+        den = rnd(2, 8);
+        if (kind === 'less') {
+          num = rnd(1, den - 1);
+        } else {
+          do { num = rnd(den + 1, den * 3 - 1); } while (num % den === 0);
+        }
+      } while (den === state.den && num === state.num && ++guard < 50);
+      state.den = den;
+      state.num = num;
+      ['improper', 'mixed', 'improperName', 'mixedName', 'type'].forEach(k => {
+        if (k in state.masks) state.masks[k] = true;
+      });
+      applyMasks();
+      setInputsOpen(false);
+      renderAll();
+    }
+
     function changeDen(delta) {
       const next = Math.max(2, Math.min(10, state.den + delta));
       if (next === state.den) return;
@@ -2032,6 +2068,7 @@
         state.count = state.coverOver1 ? { step: 1, taps: [], denN: 0, key: countKey() } : null;
       }
       updateCoverBtn();
+      document.getElementById('groupRandom').style.display = state.viewMode === 'single' ? '' : 'none';
       renderCountBar();
       if (state.viewMode === 'single') {
         renderSingleStage();
