@@ -2299,9 +2299,10 @@
       const sw = L.unitW / q.den;  // 数直線：目もりと目もりの間
       return createEl('rect', Object.assign({ x: L.startX + (g - 1) * sw, y: L.yLine - 16, width: sw, height: 32, rx: 8 }, attrs));
     }
-    function drawUnitBubble(svg, q, L, taps) {
+    //   taps：数えた ピースの番号（図ぜんたいの 1, 2, 3 …）／firstG：まだ 数えていないときに かこむ ピース（①★5の ステップ4は のこりの 1こめ）
+    function drawUnitBubble(svg, q, L, taps, firstG) {
       const n = taps.length;
-      const g = n ? taps[n - 1] : 1;
+      const g = n ? taps[n - 1] : (firstG || 1);
       const OR = '#ea580c';
       const grp = createEl('g', { 'pointer-events': 'none' });
       // 1こ分を わくで かこむ
@@ -2319,11 +2320,11 @@
       if (by < vb[1] + 2) svg.setAttribute('viewBox', `${vb[0]} ${by - 4} ${vb[2]} ${vb[3] - (by - 4) + vb[1]}`);
       const bx = Math.max(4, Math.min(vb[2] - bw - 4, p.x - bw / 2));
       const b = createEl('g', { class: 'ub-bubble' });
-      // しっぽ（1こ分の 中心へ）
+      // しっぽ（1こ分の 中心へ）。中は ぬらず 線だけにして、しっぽが 通る所の 番号も 見えるようにする
       const tx = Math.max(bx + 18, Math.min(bx + bw - 18, p.x));
       const ty = by + bh;
       const tip = p.y - Math.min(14, p.fs * 0.5);
-      b.appendChild(createEl('path', { d: `M ${tx - 12} ${ty} L ${p.x} ${tip} L ${tx + 12} ${ty} Z`, fill: '#ffffff', stroke: OR, 'stroke-width': 4, 'stroke-linejoin': 'round' }));
+      b.appendChild(createEl('path', { d: `M ${tx - 12} ${ty} L ${p.x} ${tip} L ${tx + 12} ${ty} Z`, fill: 'rgba(255,255,255,0.25)', stroke: OR, 'stroke-width': 4, 'stroke-linejoin': 'round' }));
       b.appendChild(createEl('rect', { x: bx, y: by, width: bw, height: bh, rx: 18, fill: '#ffffff', stroke: OR, 'stroke-width': 4 }));
       b.appendChild(createEl('rect', { x: tx - 10, y: by + bh - 5, width: 20, height: 4, fill: '#ffffff' }));  // しっぽの つなぎめ
       // 1/□（たての 分数）
@@ -3578,8 +3579,12 @@
         }
       }
 
-      // ステップ2（1/□ が いくつ分か）：図の上に ふきだし
+      // ステップ2（1/□ が いくつ分か）・★5の ステップ4（のこりの 1/□ が いくつ分か）：図の上に ふきだし
       if (z.step === 2) drawUnitBubble(svg, qq, L, z.taps);
+      else if (z.step === 4 && q.num % q.den) {
+        const base = Math.floor(q.num / q.den) * q.den;  // ステップ4の 番号は のこりの中での 1, 2, 3 …
+        drawUnitBubble(svg, q, L, z.taps.map(i => base + i), base + 1);
+      }
 
       if (z.hand === 'on') prZDrawHand(svg, qq, L);
 
