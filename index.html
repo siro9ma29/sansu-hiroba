@@ -190,6 +190,7 @@ const UPDATED = "2026年12月";
 // grade（学年）：1〜6 の数字。いくつかの学年で使えるときは [1,2,3,4,5,6] のように並べる。
 //   あたまのたいそうは grade: 0（5さい〜低学年。「1年」「2年」でしぼりこんだときにも出ます）
 // who: "teacher" をつけると「せんせいが電子黒板で使う」アプリとして表示します（児童のQRボタンは出しません）。
+//   who: "teacher" に qr: true もつけると、児童が自分の端末でも使えるアプリとしてQRボタンも出します。
 // このリポジトリ内のフォルダに置いたアプリは repo に "sansu-hiroba/フォルダ名" と書く。
 const BASE = "https://siro9ma29.github.io/";
 
@@ -218,7 +219,7 @@ const APPS = [
   { subject: "sansu", grade: 4, icon: "➗", name: "わり算（わる数2けた以上）",    unit: "わり算の筆算",          desc: "かりの商をたてて、2けたでわる筆算にチャレンジ。", repo: "warizan2" },
   { subject: "sansu", grade: 4, icon: "⚖️", name: "単位換算",                  unit: "かんたんな単位",         desc: "km・m・cm、kg・g などの単位をかえる練習。",      repo: "tanni-kansan" },
   { subject: "sansu", grade: 4, icon: "🧮", name: "計算の順じょマスター",        unit: "計算のきまり",          desc: "（ ）・×÷・左から。どこから計算するかタップしよう！", repo: "keisan-junjo" },
-  { subject: "sansu", grade: 4, who: "teacher", icon: "🍕", name: "分数ビルダー",            unit: "分数",                 desc: "円・テープ・ます・数直線で、分数の大きさを見てくらべよう。1より大きい分数も！", repo: "sansu-hiroba/bunsu-builder" },
+  { subject: "sansu", grade: 4, who: "teacher", qr: true, icon: "🍕", name: "分数ビルダー",            unit: "分数",                 desc: "円・テープ・ます・数直線で、分数の大きさを見てくらべよう。1より大きい分数も！", repo: "sansu-hiroba/bunsu-builder" },
 
   { subject: "sansu", grade: 5, icon: "🧺", name: "倍数コレクター",              unit: "倍数と約数",           desc: "倍数をみつけてあつめよう！",                    repo: "baisu-training" },
   { subject: "sansu", grade: 5, icon: "🧱", name: "公倍数さがし",                unit: "倍数と約数",           desc: "2つの数の倍数をならべて、公倍数を見つけよう！",     repo: "koubaisu-search" },
@@ -262,10 +263,10 @@ function card(a, i) {
       <span class="icon" aria-hidden="true">${a.icon}</span>
       <span class="name">${a.name}</span>
       <span class="desc">${a.desc}</span>
-      ${a.who === "teacher" ? `<span class="who">👩‍🏫 せんせいが 電子黒板で つかうよ</span>` : ""}
+      ${a.who === "teacher" ? `<span class="who">${a.qr ? "👩‍🏫 電子黒板でも 📱 じぶんの たんまつでも つかえるよ" : "👩‍🏫 せんせいが 電子黒板で つかうよ"}</span>` : ""}
       <span class="unit">${a.grade === 0 ? "" : gradeLabel(a) + "・"}${a.unit}</span>
     </a>
-    ${a.who === "teacher" ? "" : `<button class="qr-btn" type="button" data-qr="${i}" aria-label="${a.name}のQRコードを表示">
+    ${a.who === "teacher" && !a.qr ? "" : `<button class="qr-btn" type="button" data-qr="${i}" aria-label="${a.name}のQRコードを表示">
       <span aria-hidden="true">▦</span> QR
     </button>`}
   </div>`;
