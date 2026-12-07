@@ -1140,6 +1140,43 @@
     .zc-bump { animation: zcBump 0.25s ease-out; }
     @keyframes zcBump { 0% { transform: scale(1.35); } 100% { transform: scale(1); } }
 
+    /* ①★5：帯分数のわく（整数＝緑のまとまりの数、分子＝のこり） */
+    .pr-tai { display: none; }
+    .pr-quiz.tai .pr-ans { display: none; }
+    .pr-quiz.tai .pr-tai {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      background: #ffffff; border: 2px solid #e2e8f0; border-radius: 16px; padding: 12px 8px;
+    }
+    .pt-kari { font-size: 38px; }
+    .pt-kari .pr-mf span:first-child { border-bottom-width: 4px; }
+    .pt-eq { font-size: 34px; font-weight: 900; }
+    .pt-wcol { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .pt-lbl { font-size: 13px; font-weight: 800; color: #15803d; }
+    .pt-fcol { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .pt-slot {
+      position: relative; width: 74px; height: 62px;
+      border: 3px dashed #94a3b8; border-radius: 12px; background: #f8fafc;
+      font-size: 42px; font-weight: 900;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; touch-action: manipulation;
+    }
+    .pt-slot.pt-w { width: 74px; height: 84px; font-size: 56px; border-color: #16a34a; color: #15803d; }
+    .pt-slot.pt-n { border-color: #f97316; color: #c2410c; }
+    .pt-slot.pt-d { border-style: solid; border-color: #cbd5e1; background: #f1f5f9; color: #334155; cursor: default; }
+    .pt-slot.active { border-style: solid; background: #fffbeb; box-shadow: 0 0 0 4px #fde68a; }
+    .pt-bar { width: 84px; height: 6px; border-radius: 3px; background: var(--text-main); }
+    .pt-slot[data-mark]::after {
+      content: attr(data-mark); position: absolute; top: -16px; right: -18px;
+      width: 36px; height: 36px; border-radius: 50%; background: #ffffff;
+      box-shadow: 0 0 0 2px #e2e8f0;
+      font-size: 28px; font-weight: 900; line-height: 36px; text-align: center;
+    }
+    .pt-slot[data-mark="○"]::after { color: #16a34a; }
+    .pt-slot[data-mark="×"]::after { color: #0284c7; }
+    .pr-quiz.zu-step .pt-slot { cursor: default; }
+    .zc-n.whole { border-color: #16a34a; color: #15803d; }
+    .pr-mx { font-weight: 900; font-size: 1.25em; margin-left: 4px; vertical-align: middle; }
+
     /* ② 分数の名前をえらぶ：大きな分数と、3つの名前ボタン */
     .pr-bigfrac { display: none; align-items: center; justify-content: center; padding: 4px 0; }
     .pr-quiz.mode-name .pr-bigfrac { display: flex; }
@@ -1703,6 +1740,20 @@
             <div class="pr-tag mother"><b>母</b>分母</div>
             <div class="pr-slot" id="prSlotDen" onclick="prSelectSlot('den')"></div>
             <div class="pr-mark" id="prMarkDen"></div>
+          </div>
+        </div>
+        <!-- ①★5：帯分数のわく（仮分数 ＝ 整数 と 分数。分母は はじめから 入れておく） -->
+        <div class="pr-tai" id="prTai">
+          <div class="pt-kari" id="prTaiKari"></div>
+          <div class="pt-eq">＝</div>
+          <div class="pt-wcol">
+            <div class="pt-slot pt-w" id="prTaiW" onclick="prTSelect('whole')"></div>
+            <div class="pt-lbl">整数</div>
+          </div>
+          <div class="pt-fcol">
+            <div class="pt-slot pt-n" id="prTaiN" onclick="prTSelect('num')"></div>
+            <div class="pt-bar"></div>
+            <div class="pt-slot pt-d" id="prTaiD"></div>
           </div>
         </div>
         <div class="pr-keypad" id="prKeypad"></div>
@@ -2898,8 +2949,8 @@
     const KARI = '<ruby>仮<rt>か</rt></ruby>';  // 「仮」は5年の漢字なのでルビをつける
     const PR_MODES = [
       { id: 'zu', no: '①', title: '図を見て 分数を 答えよう', ready: true,
-        levels: ['1より 小さい 分数', '1より 大きい 分数', '数直線の 目もり', 'まぜて ちょうせん'],
-        levelSub: ['円・テープ・ます', '円・テープ・ます', '0から 3まで', 'ステップ なしで 答えよう'] },
+        levels: ['1より 小さい 分数', '1より 大きい 分数', '数直線の 目もり', 'まぜて ちょうせん', '帯分数でも 答えよう'],
+        levelSub: ['円・テープ・ます', '円・テープ・ます', '0から 3まで', 'ステップ なしで 答えよう', KARI + '分数 → 帯分数'] },
       { id: 'name', no: '②', title: '分数の 名前を えらぼう', ready: true,
         levels: ['分数を 見て えらぼう', 'まちがえやすい 問題'],
         levelSub: ['真分数・' + KARI + '分数・帯分数', '分子と 分母が 同じ など'] },
@@ -2916,6 +2967,7 @@
       qs: [], idx: 0, results: [],
       tries: 0, hint: 0, usedHint: false, locked: false,
       slot: 'den', input: { num: '', den: '' }, picked: {}, m: null,
+      phase: 'kari', tai: { whole: '', num: '' }, kariClean: true, kariFailed: false,  // ①★5
       fb: { html: '', cls: '' }, backTimer: null
     };
 
@@ -3043,6 +3095,11 @@
         shape = 'numberline';
         den = prRand(2, 10);
         do { num = prRand(1, den * 3 - 1); } while (num % den === 0);
+      } else if (level === 5) {
+        // ★5：1より 大きい 分数を 仮分数で 答えてから、帯分数にする（図は 4つを まぜる）
+        shape = prPick(['circle', 'tape', 'beaker', 'numberline']);
+        den = shape === 'numberline' ? prRand(2, 10) : prRand(2, 8);
+        do { num = prRand(den + 1, den * 3 - 1); } while (num % den === 0);
       } else {
         // ★4：図も 大きさも まぜる（ステップなし）
         shape = prPick(['circle', 'tape', 'beaker', 'numberline']);
@@ -3128,6 +3185,11 @@
       pr.input = { num: '', den: '' };
       pr.slot = 'den';  // 分母から入れる（1つ分をいくつに分けたかを先に見る）
       pr.picked = {};
+      pr.phase = 'kari';  // ①★5：仮分数 → 帯分数 の2だん
+      pr.tai = { whole: '', num: '' };
+      pr.kariClean = true;
+      pr.kariFailed = false;
+      prTMarks('', '');
 
       const isName = pr.mode.id === 'name';
       const isImp = pr.mode.id === 'toImproper';
@@ -3136,7 +3198,7 @@
       quiz.classList.toggle('mode-name', isName);
       quiz.classList.toggle('mode-mixed', isMixed);
       quiz.classList.toggle('mode-imp', isImp);
-      quiz.classList.remove('nofig', 'step2', 'step3', 'hs-open');
+      quiz.classList.remove('nofig', 'step2', 'step3', 'hs-open', 'tai');
       if (isImp) {
         prIInit(q);
         prSetFb('', '');
@@ -3187,13 +3249,13 @@
       let text = q.shape === 'numberline'
         ? '<span class="pr-red">●</span>の 目もりが 表す 分数は？'
         : '色の ついた ところは、何分の いくつ？';
-      if (q.num > q.den) text += `<span class="pr-qsub">（${KARI}分数で 答えよう）</span>`;
+      if (q.num > q.den) text += `<span class="pr-qsub">（${pr.level === 5 ? 'まずは ' : ''}${KARI}分数で 答えよう）</span>`;
       document.getElementById('prQText').innerHTML = text;
 
       prMarks('', '');
       prSetFb('', '');
       // ★1〜★3：数えるステップが終わって、はじめての「図を見て答える」問題
-      if (pr.mode.id === 'zu' && pr.level <= 3 && pr.idx === PR_ZSTEP_COUNT) {
+      if (pr.mode.id === 'zu' && pr.level !== 4 && pr.idx === PR_ZSTEP_COUNT) {
         prSetFb('ここからは、図を 見て 分数を 答えよう', 'info');
       }
       document.getElementById('prActions').style.display = 'flex';
@@ -3239,6 +3301,16 @@
         drawBeakers(svg, q.den, q.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, noop);
       } else {
         drawNumberLine(svg, q.den, q.num, L.count, L.startX, L.unitW, L.yLine, L.size, C1, C2, noop);
+      }
+      if (pr.phase === 'tai') {
+        // ★5の帯分数：ヒント1＝1の まとまりに わくと番号／ヒント2＝まとまりを うすくして、のこりに番号
+        if (pr.hint >= 1) {
+          const rem = q.num % q.den, pcs = [];
+          if (pr.hint >= 2) for (let i = 1; i <= rem; i++) pcs.push(i);
+          prDrawUnits(svg, q, L, { units: Math.floor(q.num / q.den), dim: pr.hint >= 2, pieces: pcs });
+        }
+        document.getElementById('prHintMsg').innerHTML = pr.hint >= 1 && !pr.locked ? prTHintText(q) : '';
+        return;
       }
       if (pr.hint >= 1) prDrawHints(svg, q, L);
       document.getElementById('prHintMsg').innerHTML = pr.hint >= 1 && !pr.locked ? prHintText(q) : '';
@@ -3311,7 +3383,8 @@
        ========================================================================= */
     // ★1〜★3の「タップして数える」は、はじめの3問だけ。4問目からは図を見て分数を答える
     const PR_ZSTEP_COUNT = 3;
-    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level <= 3 && pr.idx < PR_ZSTEP_COUNT; }
+    // ★5（帯分数でも 答えよう）も、はじめの3問は タップして数える（仮分数 → 帯分数）
+    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level !== 4 && pr.idx < PR_ZSTEP_COUNT; }
 
     function prZMulti(q) { return q.num > q.den; }
 
@@ -3354,6 +3427,9 @@
     function prZView() {
       const q = pr.qs[pr.idx];
       if (pr.z.step === 2) return { q, L: prLayout(q), max: q.num };
+      // ★5 ステップ3：1の まとまり（ぜんぶ 色が ついた 1）を数える／ステップ4：のこりの 1/□ を数える
+      if (pr.z.step === 3) return { q, L: prLayout(q), max: Math.floor(q.num / q.den) };
+      if (pr.z.step === 4) return { q, L: prLayout(q), max: q.num % q.den };
       if (prZMulti(q)) return { q, L: prLayout(q), max: q.den, full: true };
       const qq = { shape: q.shape, den: q.den, num: q.shape === 'numberline' ? 0 : Math.min(q.num, q.den) };
       return { q: qq, L: prLayout({ shape: q.shape, den: q.den, num: 0 }), max: q.den };
@@ -3392,7 +3468,18 @@
 
       // 数えた ところに 番号をつける
       const isLine = qq.shape === 'numberline';
-      z.taps.forEach((g, i) => {
+      if (z.step >= 3) {
+        // ★5：1の まとまりに 緑の わくと 番号。ステップ4では まとまりを うすくして、のこりに 番号
+        const whole = Math.floor(q.num / q.den);
+        prDrawUnits(svg, q, L, {
+          units: z.step === 3 ? z.taps.length : whole,
+          dim: z.step === 4,
+          pieces: z.step === 4 ? z.taps : [],
+          leftUnits: z.step === 3 && z.left && !pr.locked,
+          leftPieces: z.step === 4 && z.left && !pr.locked
+        });
+      }
+      if (z.step <= 2) z.taps.forEach((g, i) => {
         const p = prPiecePos(qq, L, g);
         const onColor = !isLine && z.step === 2 && g <= qq.num;
         const t = createEl('text', {
@@ -3404,7 +3491,7 @@
         svg.appendChild(t);
       });
       // 数えのこしを知らせる（まちがえたあと）
-      if (z.left && !pr.locked) {
+      if (z.left && !pr.locked && z.step <= 2) {
         for (let g = 1; g <= v.max; g++) {
           if (z.taps.includes(g)) continue;
           const p = prPiecePos(qq, L, g);
@@ -3422,8 +3509,12 @@
       if (pr.locked) qt = 'できた！';
       else if (z.step === 1) qt = (isLine ? '0から 1までを、いくつに 分けて いるかな？' : '「1」を、いくつに 分けて いるかな？')
         + '<span class="pr-qsub">（1つずつ タップして 数えよう）</span>';
-      else qt = `${prMf(1, q.den)} が いくつ分 あるかな？`
+      else if (z.step === 2) qt = `${prMf(1, q.den)} が いくつ分 あるかな？`
         + `<span class="pr-qsub">（${isLine ? '0から <span class="pr-red">●</span>まで' : '色の ついた ところ'}を タップして 数えよう）</span>`;
+      else if (z.step === 3) qt = (isLine ? '0から <span class="pr-red">●</span>までに、1は いくつ あるかな？' : 'ぜんぶ 色が ついた「1」は いくつ あるかな？')
+        + `<span class="pr-qsub">（${isLine ? '0から1、1から2 …の まとまり' : '「1」の まとまり'}を タップして 数えよう）</span>`;
+      else qt = `のこりは、${prMf(1, q.den)} が いくつ分 あるかな？`
+        + `<span class="pr-qsub">（${isLine ? Math.floor(q.num / q.den) + 'から <span class="pr-red">●</span>まで' : 'のこりの 色の ついた ところ'}を タップして 数えよう）</span>`;
       document.getElementById('prQText').innerHTML = qt;
       document.getElementById('prHintMsg').innerHTML = '';
 
@@ -3431,8 +3522,11 @@
       if (!pr.locked) {
         const cnt = z.taps.length ? String(z.taps.length) : '';
         if (z.step === 1) { pr.input.den = cnt; pr.input.num = ''; pr.slot = 'den'; }
-        else { pr.input.num = cnt; pr.slot = 'num'; }
+        else if (z.step === 2) { pr.input.num = cnt; pr.slot = 'num'; }
+        else if (z.step === 3) { pr.tai.whole = cnt; pr.tai.num = ''; pr.slot = 'whole'; }
+        else { pr.tai.num = cnt; pr.slot = 'num'; }
       }
+      if (z.step >= 3) prRenderTai();
       prZCount();
       const quiz = document.getElementById('prQuiz');
       quiz.classList.toggle('zs1', z.step === 1 && !pr.locked);
@@ -3444,13 +3538,24 @@
       const q = pr.qs[pr.idx], z = pr.z, el = document.getElementById('prZCount');
       const box = (n, cls) => `<span class="zc-n ${cls}${n ? '' : ' empty'}">${n || ''}</span>`;
       const prev = el.dataset.n || '';
-      const denN = z.step === 1 ? z.taps.length : q.den;
-      let html = box(denN, 'den') + 'こに 分けた';
-      if (z.step === 2) html += '<span class="zc-gap"></span>' + box(z.taps.length, 'num') + 'こぶん';
+      let html, bumpAt;
+      if (z.step >= 3) {
+        // ★5：「1が ○こ」→「1が ○こ と 1/□ が ○こ」
+        const whole = z.step === 3 ? z.taps.length : Math.floor(q.num / q.den);
+        html = '1が ' + box(whole, 'whole') + 'こ';
+        if (z.step === 4) html += '<span class="zc-gap"></span>と<span class="zc-gap"></span>'
+          + prMf(1, q.den) + 'が ' + box(z.taps.length, 'num') + 'こ';
+        bumpAt = z.step - 3;
+      } else {
+        const denN = z.step === 1 ? z.taps.length : q.den;
+        html = box(denN, 'den') + 'こに 分けた';
+        if (z.step === 2) html += '<span class="zc-gap"></span>' + box(z.taps.length, 'num') + 'こぶん';
+        bumpAt = z.step - 1;
+      }
       el.innerHTML = html;
       const now = z.step + ':' + z.taps.length;
       if (prev && prev !== now && z.taps.length) {
-        const b = el.querySelectorAll('.zc-n')[z.step - 1];
+        const b = el.querySelectorAll('.zc-n')[bumpAt];
         if (b) b.classList.add('zc-bump');
       }
       el.dataset.n = now;
@@ -3460,6 +3565,29 @@
       const q = pr.qs[pr.idx], z = pr.z;
       if (!z || pr.locked || z.busy) return;
       const max = prZView().max;
+      if (z.step >= 3) {
+        const whole = Math.floor(q.num / q.den);
+        if (z.step === 3) {
+          // g は ピースの番号 → どの「1」の まとまりか
+          const u = Math.ceil(g / q.den);
+          if (u > whole) {
+            prSetFb(q.shape === 'numberline' ? '0から 1、1から 2 … と、1の まとまりを 数えよう' : 'ぜんぶ 色が ついた「1」を 数えよう', 'info');
+            return;
+          }
+        } else {
+          if (g <= whole * q.den) { prSetFb('そこは「1」に 数えたよ。のこりを 数えよう', 'info'); return; }
+          if (g > q.num) {
+            prSetFb(q.shape === 'numberline' ? whole + 'から ●までを 数えよう' : '色の ついた ところを 数えよう', 'info');
+            return;
+          }
+        }
+        // きまった じゅんに 番号を つける（さいごの 番号を もう一度 おすと とりけし）
+        seqTap(z.taps, z.step === 3 ? Math.ceil(g / q.den) : g - whole * q.den);
+        prSetFb('', '');
+        prTMarks('', '');
+        prZDraw();
+        return;
+      }
       if (g > max) {
         if (z.step === 1) return;  // ステップ1では 1こめしか出ていない
         prSetFb(q.shape === 'numberline' ? '0から ●までを 数えよう' : '色の ついた ところを 数えよう', 'info');
@@ -3477,6 +3605,7 @@
       z.taps = [];
       prSetFb('', '');
       prMarks('', '');
+      prTMarks('', '');
       prZDraw();
     }
 
@@ -3512,8 +3641,54 @@
           prZDraw();
           return;
         }
+        const whole = Math.floor(q.num / q.den), rem = q.num % q.den;
+        // ★5：仮分数が できたら 帯分数へ（ステップ3：1の まとまり → ステップ4：のこり）
+        if (z.step === 2 && pr.level === 5) {
+          prMarks('ok', 'ok');
+          prSetFb(`○ ${prMf(q.num, q.den)} だね。こんどは 帯分数に しよう`, 'ok');
+          z.busy = true;
+          setTimeout(() => {
+            if (pr.z !== z) return;
+            z.busy = false;
+            z.step = 3;
+            z.taps = [];
+            z.left = false;
+            z.miss = 0;
+            pr.phase = 'tai';
+            document.getElementById('prQuiz').classList.add('tai');
+            prSetFb('', '');
+            prZDraw();
+          }, 1500);
+          prZDraw();
+          return;
+        }
+        if (z.step === 3) {
+          prTMarks('ok', '');
+          prSetFb(`○ 1が ${whole}こ。整数は ${whole}`, 'ok');
+          z.busy = true;
+          setTimeout(() => {
+            if (pr.z !== z) return;
+            z.busy = false;
+            z.step = 4;
+            z.taps = [];
+            z.left = false;
+            z.miss = 0;
+            prSetFb('', '');
+            prZDraw();
+          }, 1200);
+          prZDraw();
+          return;
+        }
         const r = z.revealed ? 'ng' : pr.tries === 0 ? 'great' : 'ok';
         pr.results[pr.idx] = r;
+        if (z.step === 4) {
+          prTMarks(r === 'ng' ? '' : 'ok', r === 'ng' ? '' : 'ok');
+          const why = `1が ${whole}こと ${prMf(1, q.den)} が ${rem}こで ${prMx(whole, rem, q.den)}`;
+          prSetFb(r === 'great' ? '○ せいかい！ ' + why : r === 'ok' ? '○ できた！ ' + why : 'こたえは ' + why, r === 'ng' ? 'show' : 'ok');
+          prFinishQuestion();
+          prZDraw();
+          return;
+        }
         prMarks(r === 'ng' ? '' : 'ok', '');
         const msg = `${prMf(1, q.den)} が ${q.num}こ分で ${prMf(q.num, q.den)}`;
         prSetFb(r === 'great' ? '○ せいかい！ ' + msg : r === 'ok' ? '○ できた！ ' + msg : 'こたえは ' + msg, r === 'ng' ? 'show' : 'ok');
@@ -3525,7 +3700,8 @@
       pr.tries++;
       z.miss++;
       z.left = true;
-      prMarks(z.step === 2 ? 'ng' : '', z.step === 1 ? 'ng' : '');
+      if (z.step >= 3) prTMarks(z.step === 3 ? 'ng' : '', z.step === 4 ? 'ng' : '');
+      else prMarks(z.step === 2 ? 'ng' : '', z.step === 1 ? 'ng' : '');
       if (z.miss >= 3) {
         // 3回まちがえたら、数えた ところを見せて 先へ進む
         z.revealed = true;
@@ -3538,6 +3714,196 @@
       }
       prSetFb('× まだ 数えて いない ところが あるよ。<span class="zu-dot">●</span>も 数えよう', 'ng');
       prZDraw();
+    }
+
+    /* =========================================================================
+       ① ★5：帯分数でも 答えよう（仮分数を答えてから、同じ図で帯分数にする）
+       ・はじめの3問：ステップ1・2（仮分数）のあと、
+           ステップ3：ぜんぶ 色が ついた「1」の まとまりを タップして数える → 整数
+           ステップ4：のこりの 1/□ を タップして数える → 分子（分母は はじめから 入れておく）
+       ・4問目から：仮分数を テンキーで答えたら、整数と 分子を テンキーで入れる
+       ・色：1の まとまり・整数＝緑、のこり・分子＝オレンジ
+       ========================================================================= */
+    function prMx(w, n, d) {
+      return `<span class="pr-mx">${w}</span>${prMf(n, d)}`;
+    }
+
+    // u（0から）こめの「1」の まとまりの 場所
+    function prUnitGeo(q, L, u) {
+      if (q.shape === 'circle') return { circle: true, cx: L.cx[u], cy: L.cy, r: L.r, bx: L.cx[u], by: L.cy };
+      if (q.shape === 'tape') {
+        const x = L.startX + u * (L.unitW + L.gap);
+        return { x, y: L.startY, w: L.unitW, h: L.h, bx: x + L.unitW / 2, by: L.startY + L.h / 2 };
+      }
+      if (q.shape === 'beaker') {
+        const x = L.xList[u];
+        return { x, y: L.yTop, w: L.w, h: L.h, bx: x + L.w / 2, by: L.yTop + L.h / 2 };
+      }
+      // 数直線：となりの わくと 重ならないように 少し内がわにし、下の 数字（0・1・2…）には かからないようにする
+      const x = L.startX + u * L.unitW + 6;
+      return { x, y: L.yLine - L.size * 0.8, w: L.unitW - 12, h: L.size * 1.3, bx: x + L.unitW / 2 - 6, by: L.yLine - L.size * 1.9 };
+    }
+
+    // 1の まとまり（units こ）に 緑の わくと 番号。dim で まとまりを うすくし、のこりの ピース（pieces：1から）に 番号をつける
+    function prDrawUnits(svg, q, L, o) {
+      const whole = Math.floor(q.num / q.den);
+      const G = '#16a34a';
+      const isLine = q.shape === 'numberline';
+      const np = { 'pointer-events': 'none' };
+      for (let u = 0; u < o.units; u++) {
+        const g = prUnitGeo(q, L, u);
+        if (o.dim) {
+          svg.appendChild(g.circle
+            ? createEl('circle', Object.assign({ cx: g.cx, cy: g.cy, r: g.r + 2, fill: '#ffffff', opacity: 0.6 }, np))
+            : createEl('rect', Object.assign({ x: g.x - 2, y: g.y - 2, width: g.w + 4, height: g.h + 4, fill: '#ffffff', opacity: 0.6 }, np)));
+        }
+        const fr = { fill: 'none', stroke: G, 'stroke-width': 6 };
+        svg.appendChild(g.circle
+          ? createEl('circle', Object.assign({ cx: g.cx, cy: g.cy, r: g.r + 11 }, fr, np))
+          : createEl('rect', Object.assign({ x: g.x - 9, y: g.y - 9, width: g.w + 18, height: g.h + 18, rx: 10 }, fr, np)));
+        svg.appendChild(createEl('circle', Object.assign({ cx: g.bx, cy: g.by, r: 28, fill: G, stroke: '#ffffff', 'stroke-width': 4 }, np)));
+        const t = createEl('text', Object.assign({
+          x: g.bx, y: g.by, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': 34, 'font-weight': 900, fill: '#ffffff'
+        }, np));
+        t.textContent = u + 1;
+        svg.appendChild(t);
+      }
+      (o.pieces || []).forEach((i, k) => {
+        const p = prPiecePos(q, L, whole * q.den + i);
+        const t = createEl('text', Object.assign({
+          x: p.x, y: p.y, 'text-anchor': 'middle', 'dominant-baseline': 'central',
+          'font-size': p.fs, 'font-weight': 900, 'paint-order': 'stroke', 'stroke-linejoin': 'round',
+          fill: isLine ? '#c2410c' : '#ffffff', stroke: isLine ? '#ffffff' : '#0f172a', 'stroke-width': isLine ? 5 : 6
+        }, np));
+        t.textContent = k + 1;
+        svg.appendChild(t);
+      });
+      // 数えのこし（黄色の●）
+      const dot = (x, y, r) => svg.appendChild(createEl('circle', Object.assign({
+        cx: x, cy: y, r, class: 'zu-left', fill: '#fde047', stroke: '#ca8a04', 'stroke-width': 3 }, np)));
+      if (o.leftUnits) for (let u = o.units; u < whole; u++) { const g = prUnitGeo(q, L, u); dot(g.bx, g.by, 18); }
+      if (o.leftPieces) {
+        const rem = q.num % q.den;
+        for (let i = (o.pieces || []).length + 1; i <= rem; i++) {
+          const p = prPiecePos(q, L, whole * q.den + i);
+          dot(p.x, p.y, Math.max(9, p.fs * 0.45));
+        }
+      }
+    }
+
+    // 帯分数の わく：仮分数 ＝ 整数・分子（分母は はじめから 入れておく）
+    function prRenderTai() {
+      const q = pr.qs[pr.idx];
+      if (!q || pr.mode.id !== 'zu') return;
+      document.getElementById('prTaiKari').innerHTML = prMf(q.num, q.den);
+      const w = document.getElementById('prTaiW'), n = document.getElementById('prTaiN');
+      w.textContent = pr.tai.whole;
+      n.textContent = pr.tai.num;
+      document.getElementById('prTaiD').textContent = q.den;
+      w.classList.toggle('active', !pr.locked && pr.slot === 'whole');
+      n.classList.toggle('active', !pr.locked && pr.slot === 'num');
+    }
+    function prTMarks(w, n) {
+      const set = (id, v) => {
+        const el = document.getElementById(id);
+        if (v) el.dataset.mark = v === 'ok' ? '○' : '×';
+        else delete el.dataset.mark;
+      };
+      set('prTaiW', w);
+      set('prTaiN', n);
+    }
+    function prTSelect(s) {
+      if (pr.locked || pr.phase !== 'tai' || prZIsStep()) return;
+      pr.slot = s;
+      prRenderTai();
+    }
+
+    // 4問目から：仮分数が できたら（または 3回まちがえて 答えを見たら）帯分数へ
+    function prToTai(msg, cls) {
+      pr.kariClean = !pr.kariFailed && pr.tries === 0 && !pr.usedHint;
+      pr.phase = 'tai';
+      pr.tries = 0;
+      pr.hint = 0;
+      pr.usedHint = false;
+      pr.tai = { whole: '', num: '' };
+      pr.slot = 'whole';
+      prTMarks('', '');
+      document.getElementById('prQuiz').classList.add('tai');
+      document.getElementById('prQText').innerHTML = '帯分数に すると？'
+        + '<span class="pr-qsub">（「1」の まとまりと、のこりを 見よう）</span>';
+      prSetFb(msg, cls);
+      prDraw();
+      prRenderTai();
+    }
+
+    function prTKey(k) {
+      if (k === 'swap') {
+        pr.slot = pr.slot === 'whole' ? 'num' : 'whole';
+      } else if (k === 'del') {
+        pr.tai[pr.slot] = pr.tai[pr.slot].slice(0, -1);
+        document.getElementById(pr.slot === 'whole' ? 'prTaiW' : 'prTaiN').removeAttribute('data-mark');
+      } else {
+        // 整数は1けた、分子は2けたまで
+        let v = pr.tai[pr.slot];
+        if (v === '0' || v.length >= (pr.slot === 'whole' ? 1 : 2)) v = '';
+        v += k;
+        pr.tai[pr.slot] = v;
+        document.getElementById(pr.slot === 'whole' ? 'prTaiW' : 'prTaiN').removeAttribute('data-mark');
+        if (pr.slot === 'whole' && pr.tai.num === '') pr.slot = 'num';  // 整数を入れたら 分子へ
+      }
+      prRenderTai();
+    }
+
+    function prTHintText(q) {
+      if (pr.hint === 1) return 'ぜんぶ 色が ついた「1」は、いくつ あるかな？';
+      return `のこりは、${prMf(1, q.den)} が いくつ分 かな？`;
+    }
+
+    function prTCheck() {
+      if (pr.locked) return;
+      const q = pr.qs[pr.idx];
+      const whole = Math.floor(q.num / q.den), rem = q.num % q.den;
+      if (pr.tai.whole === '' || pr.tai.num === '') {
+        prSetFb('整数と 分子の 両方に 数を 入れてね', 'info');
+        return;
+      }
+      const w = parseInt(pr.tai.whole, 10), n = parseInt(pr.tai.num, 10);
+      const okW = w === whole, okN = n === rem;
+      prTMarks(okW ? 'ok' : 'ng', okN ? 'ok' : 'ng');
+      if (okW && okN) {
+        const r = pr.kariFailed ? 'ng' : (pr.kariClean && pr.tries === 0 && !pr.usedHint) ? 'great' : 'ok';
+        pr.results[pr.idx] = r;
+        const why = `1が ${whole}こと ${prMf(1, q.den)} が ${rem}こで ${prMx(whole, rem, q.den)}`;
+        prSetFb((r === 'great' ? '○ せいかい！ 1回で できたね！ ' : '○ せいかい！ ') + why, 'ok');
+        prFinishQuestion();
+        return;
+      }
+      pr.tries++;
+      if (pr.tries >= 3) { prTReveal(); return; }
+      let msg;
+      if (n >= q.den) msg = '分子が 分母より 大きいよ。「1」の まとまりを 見直そう。';
+      else if (okW) msg = '整数は あっているよ！ のこりを 見直そう。';
+      else if (okN) msg = '分子は あっているよ！「1」の まとまりを 数え直そう。';
+      else msg = 'おしい！ ヒントを 見てみよう。';
+      prSetFb('× ' + msg, 'ng');
+      pr.hint = Math.max(pr.hint, pr.tries);  // まちがえるたびにヒントを1だん進める
+      pr.slot = !okW ? 'whole' : 'num';
+      prDraw();
+      prRenderTai();
+    }
+
+    // 3回まちがえたら、答えと考え方を図で見せる
+    function prTReveal() {
+      const q = pr.qs[pr.idx];
+      const whole = Math.floor(q.num / q.den), rem = q.num % q.den;
+      pr.results[pr.idx] = 'ng';
+      pr.tai = { whole: String(whole), num: String(rem) };
+      prTMarks('', '');
+      prSetFb(`こたえは ${prMx(whole, rem, q.den)}　1が ${whole}こと ${prMf(1, q.den)} が ${rem}こ だよ。図で たしかめよう。`, 'show');
+      prFinishQuestion();
+      pr.hint = 2;
+      prDraw();
     }
 
     /* ---- ② 分数の名前をえらぶ ---- */
@@ -3666,7 +4032,8 @@
       if (pr.locked) return;
       if (pr.mode.id === 'toMixed') { prMKey(k); return; }
       if (pr.mode.id === 'toImproper') { prIKey(k); return; }
-      if (prZIsStep()) { if (k === 'del') prZRedo(); return; }  // ★1〜★3はタップして数える
+      if (prZIsStep()) { if (k === 'del') prZRedo(); return; }  // ★1〜★3・★5のはじめは タップして数える
+      if (pr.phase === 'tai') { prTKey(k); return; }
       if (k === 'swap') {
         pr.slot = pr.slot === 'den' ? 'num' : 'den';
       } else if (k === 'del') {
@@ -3737,7 +4104,8 @@
     function prHint() {
       if (pr.mode.id === 'toMixed') { prMHint(); return; }
       if (pr.mode.id === 'toImproper') { prIHint(); return; }
-      const maxHint = pr.mode.id === 'name' ? 1 : 3;  // ②のヒントは数直線の1だんだけ
+      // ②のヒントは数直線の1だんだけ。①★5の帯分数は「1の まとまり」→「のこり」の2だん
+      const maxHint = pr.mode.id === 'name' ? 1 : pr.phase === 'tai' ? 2 : 3;
       if (pr.locked || pr.hint >= maxHint) return;
       pr.hint++;
       pr.usedHint = true;
@@ -3748,6 +4116,7 @@
       if (pr.mode.id === 'toMixed') { prMCheck(); return; }
       if (pr.mode.id === 'toImproper') { prICheck(); return; }
       if (prZIsStep()) { prZCheck(); return; }
+      if (pr.phase === 'tai') { prTCheck(); return; }
       if (pr.locked) return;
       const q = pr.qs[pr.idx];
       if (pr.input.num === '' || pr.input.den === '') {
@@ -3760,6 +4129,10 @@
       const okD = d === q.den;
       prMarks(okN ? 'ok' : 'ng', okD ? 'ok' : 'ng');
 
+      if (okN && okD && pr.mode.id === 'zu' && pr.level === 5) {
+        prToTai(`○ せいかい！ ${prMf(q.num, q.den)} だね。こんどは 帯分数に しよう`, 'ok');
+        return;
+      }
       if (okN && okD) {
         const r = (pr.tries === 0 && !pr.usedHint) ? 'great' : 'ok';
         pr.results[pr.idx] = r;
@@ -3787,6 +4160,13 @@
     // 3回まちがえたら、答えと考え方を図で見せる
     function prReveal() {
       const q = pr.qs[pr.idx];
+      if (pr.mode.id === 'zu' && pr.level === 5) {
+        // ★5：仮分数の答えを見せて、帯分数へ すすむ（この問題は △）
+        pr.kariFailed = true;
+        prMarks('', '');
+        prToTai(`こたえは ${prMf(q.num, q.den)}（${prMf(1, q.den)} が ${q.num}こ分）。こんどは 帯分数に しよう`, 'show');
+        return;
+      }
       pr.results[pr.idx] = 'ng';
       pr.input = { num: String(q.num), den: String(q.den) };
       prMarks('', '');
@@ -3804,6 +4184,7 @@
       next.textContent = pr.idx === PR_TOTAL - 1 ? '結果を 見る ▶' : '次の 問題 ▶';
       document.getElementById('prHintMsg').innerHTML = '';
       prRenderSlots();
+      prRenderTai();
       prRenderProgress();
     }
 
