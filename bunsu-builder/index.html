@@ -3365,8 +3365,8 @@
       svg.innerHTML = '';
       svg.setAttribute('viewBox', L.vb);
       const tap = (g) => prZTap(g);
-      // ステップ1（分母を数える）は、色を うすくして「いくつに 分けて いるか」だけに 目が向くようにする
-      const C1 = z.step === 1 ? '#c7dcfb' : '#2563eb', C2 = z.step === 1 ? '#fddcbf' : '#f97316';
+      // ステップ1（分母を数える）は、色を ほぼ見えないくらい うすくして「いくつに 分けて いるか」だけに 目が向くようにする
+      const C1 = z.step === 1 ? '#eef4fe' : '#2563eb', C2 = z.step === 1 ? '#fef3e9' : '#f97316';
       if (qq.shape === 'circle') drawCircles(svg, qq.den, qq.num, L.count, L.r, L.cx, L.cy, C1, C2, tap);
       else if (qq.shape === 'tape') drawTapes(svg, qq.den, qq.num, L.count, L.startX, L.startY, L.unitW, L.h, L.gap, C1, C2, tap);
       else if (qq.shape === 'beaker') drawBeakers(svg, qq.den, qq.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, tap);
