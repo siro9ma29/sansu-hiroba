@@ -1119,6 +1119,10 @@
     .pr-quiz.zs1 #prSlotNum, .pr-quiz.zs1 .pr-tag.child { opacity: 0.25; }
     .pr-quiz.zu-step .pr-actions .pr-btn { padding: 16px 8px; font-size: 20px; }
     .zu-left { animation: zuBlink 1s ease-in-out infinite; }
+    /* 分母が きまったあと：図の上に「1/□」→「1/□ が ○こ」の ふきだし（タップした所に ついていく） */
+    .ub-bubble { transform-box: fill-box; transform-origin: 50% 100%; animation: ubPop 0.28s ease-out; }
+    @keyframes ubPop { 0% { transform: scale(0.6); opacity: 0.3; } 100% { transform: scale(1); opacity: 1; } }
+    .ub-blink { animation: zuBlink 0.9s ease-in-out infinite; }
     @keyframes zuBlink { 50% { opacity: 0.35; } }
     .zu-dot { color: #eab308; }
     .zu-hand { transition: transform 0.6s ease-out, opacity 0.6s ease-in; }
@@ -1817,16 +1821,16 @@
       return el;
     }
 
-    // 扇形パス生成（角度は12時方向を0度として時計回り）
+    // 扇形パス生成（角度は12時方向を0度として 反時計回り。1こめは 12時の 左がわ → 番号が 左から 右へ ならぶ）
     function describeSector(cx, cy, r, startAngleDeg, endAngleDeg) {
       const startRad = (startAngleDeg - 90) * Math.PI / 180;
       const endRad = (endAngleDeg - 90) * Math.PI / 180;
-      const x1 = cx + r * Math.cos(startRad);
+      const x1 = cx - r * Math.cos(startRad);
       const y1 = cy + r * Math.sin(startRad);
-      const x2 = cx + r * Math.cos(endRad);
+      const x2 = cx - r * Math.cos(endRad);
       const y2 = cy + r * Math.sin(endRad);
       const largeArc = (endAngleDeg - startAngleDeg) > 180 ? 1 : 0;
-      return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 1 ${x2} ${y2} Z`;
+      return `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${largeArc} 0 ${x2} ${y2} Z`;
     }
 
     /* =========================================================================
@@ -2043,7 +2047,7 @@
     }
 
     /* 番号は、どこを タップしても きまった じゅんに つく（先生モード・練習モード①で 共通）
-         円＝12時から 時計回り／テープ・数直線＝左から 右／ます＝下から 上。1こめが おわったら 2こめへ
+         円＝12時から 反時計回り（左から 右へ）／テープ・数直線＝左から 右／ます＝下から 上。1こめが おわったら 2こめへ
        ・まだ 番号の ない所を タップ → つぎの 番号を、きまった じゅんの つぎの 1こ分に つける
        ・さいごの 番号の 所を もう一度 タップ → とりけし
        taps は いつも [1, 2, 3, …] になる（g の じゅんが きまった じゅん） */
@@ -2275,6 +2279,75 @@
       state.coverMove = '';
     }
 
+    /* 分母が きまったあと（数える ステップ2）に、図の上で「1/□」に 目を向けさせる（先生モード・練習モード①で 共通）
+         ・まだ 数えていない：1こめの 1こ分を 点めつの わくで かこみ、ふきだし「1/□」
+         ・数えはじめたら：さいごに タップした 1こ分を わくで かこみ、ふきだし「1/□ が ○こ」
+       ふきだしは タップを じゃましない（pointer-events: none） */
+    function piecePathEl(q, L, g, attrs) {
+      const u = Math.floor((g - 1) / q.den), i = (g - 1) % q.den;
+      if (q.shape === 'circle') {
+        return createEl('path', Object.assign({ d: describeSector(L.cx[u], L.cy, L.r, (360 / q.den) * i, (360 / q.den) * (i + 1)) }, attrs));
+      }
+      if (q.shape === 'tape') {
+        const pw = L.unitW / q.den;
+        return createEl('rect', Object.assign({ x: L.startX + u * (L.unitW + L.gap) + i * pw, y: L.startY, width: pw, height: L.h }, attrs));
+      }
+      if (q.shape === 'beaker') {
+        const ph = L.h / q.den;
+        return createEl('rect', Object.assign({ x: L.xList[u], y: L.yTop + L.h - (i + 1) * ph, width: L.w, height: ph }, attrs));
+      }
+      const sw = L.unitW / q.den;  // 数直線：目もりと目もりの間
+      return createEl('rect', Object.assign({ x: L.startX + (g - 1) * sw, y: L.yLine - 16, width: sw, height: 32, rx: 8 }, attrs));
+    }
+    function drawUnitBubble(svg, q, L, taps) {
+      const n = taps.length;
+      const g = n ? taps[n - 1] : 1;
+      const OR = '#ea580c';
+      const grp = createEl('g', { 'pointer-events': 'none' });
+      // 1こ分を わくで かこむ
+      grp.appendChild(piecePathEl(q, L, g, { fill: 'none', stroke: '#ffffff', 'stroke-width': 12, 'stroke-linejoin': 'round' }));
+      grp.appendChild(piecePathEl(q, L, g, { fill: 'none', stroke: OR, 'stroke-width': 7, 'stroke-linejoin': 'round', class: n ? '' : 'ub-blink' }));
+
+      // ふきだしの 大きさと 場所：図の すぐ上に おき、しっぽで 1こ分を さす（図に かさならない）
+      //   図の上に 入らないときは、viewBox を 上に ひろげる（ひろげる はばは 図の形で きまるので、タップしても 図は うごかない）
+      const vb = L.vb.split(' ').map(Number);
+      const p = prPiecePos(q, L, g);
+      const top = q.shape === 'circle' ? L.cy - L.r : q.shape === 'tape' ? L.startY - 36 : q.shape === 'beaker' ? L.yTop : L.yLine - L.size * 1.4;
+      const fracW = q.den >= 10 ? 56 : 44;
+      const bw = n ? fracW + 188 : fracW + 28, bh = 96;
+      const by = top - 14 - bh;
+      if (by < vb[1] + 2) svg.setAttribute('viewBox', `${vb[0]} ${by - 4} ${vb[2]} ${vb[3] - (by - 4) + vb[1]}`);
+      const bx = Math.max(4, Math.min(vb[2] - bw - 4, p.x - bw / 2));
+      const b = createEl('g', { class: 'ub-bubble' });
+      // しっぽ（1こ分の 中心へ）
+      const tx = Math.max(bx + 18, Math.min(bx + bw - 18, p.x));
+      const ty = by + bh;
+      const tip = p.y - Math.min(14, p.fs * 0.5);
+      b.appendChild(createEl('path', { d: `M ${tx - 12} ${ty} L ${p.x} ${tip} L ${tx + 12} ${ty} Z`, fill: '#ffffff', stroke: OR, 'stroke-width': 4, 'stroke-linejoin': 'round' }));
+      b.appendChild(createEl('rect', { x: bx, y: by, width: bw, height: bh, rx: 18, fill: '#ffffff', stroke: OR, 'stroke-width': 4 }));
+      b.appendChild(createEl('rect', { x: tx - 10, y: by + bh - 5, width: 20, height: 4, fill: '#ffffff' }));  // しっぽの つなぎめ
+      // 1/□（たての 分数）
+      const fx = bx + 14 + fracW / 2;
+      const txt = (x, y, str, fs, fill) => {
+        const t = createEl('text', { x, y, 'text-anchor': 'middle', 'dominant-baseline': 'central', 'font-size': fs, 'font-weight': 900, fill });
+        t.textContent = str;
+        b.appendChild(t);
+      };
+      txt(fx, by + 25, '1', 32, '#c2410c');
+      b.appendChild(createEl('line', { x1: fx - fracW / 2 + 4, y1: by + 48, x2: fx + fracW / 2 - 4, y2: by + 48, stroke: '#c2410c', 'stroke-width': 4, 'stroke-linecap': 'round' }));
+      txt(fx, by + 72, String(q.den), 32, '#1d4ed8');
+      if (n) {
+        // が ○ こ
+        const x0 = bx + 14 + fracW;
+        txt(x0 + 30, by + bh / 2, 'が', 30, '#334155');
+        b.appendChild(createEl('rect', { x: x0 + 54, y: by + 18, width: 66, height: 60, rx: 10, fill: '#fff7ed', stroke: OR, 'stroke-width': 3 }));
+        txt(x0 + 87, by + bh / 2 + 1, String(n), 42, '#c2410c');
+        txt(x0 + 144, by + bh / 2, 'こ', 30, '#334155');
+      }
+      grp.appendChild(b);
+      svg.appendChild(grp);
+    }
+
     function drawCountMarks(svg) {
       const q = { shape: state.shape, den: state.den, num: state.num };
       const L = prLayout(q);
@@ -2303,6 +2376,8 @@
         t.textContent = i + 1;
         svg.appendChild(t);
       });
+      // 紙を とったあと（1/□ が いくつ分かを数える）：図の上に ふきだし
+      if (state.count && state.count.step === 2) drawUnitBubble(svg, q, L, state.count.taps);
     }
 
     /* =========================================================================
@@ -2358,14 +2433,14 @@
               fill: '#fde047'
             }));
             // トッピング（サラミ＆バジル）
-            const tx1 = cx + r * 0.50 * Math.cos(midRad);
+            const tx1 = cx - r * 0.50 * Math.cos(midRad);
             const ty1 = cy + r * 0.50 * Math.sin(midRad);
             pizzaSlice.appendChild(createEl('circle', {
               cx: tx1, cy: ty1, r: Math.max(5, r * 0.10 - den * 0.4),
               fill: '#b91c1c'
             }));
             if (den <= 7) {
-              const tx2 = cx + r * 0.28 * Math.cos(midRad + 0.15);
+              const tx2 = cx - r * 0.28 * Math.cos(midRad + 0.15);
               const ty2 = cy + r * 0.28 * Math.sin(midRad + 0.15);
               pizzaSlice.appendChild(createEl('circle', {
                 cx: tx2, cy: ty2, r: Math.max(4, r * 0.06),
@@ -3324,7 +3399,7 @@
       if (q.shape === 'circle') {
         const ang = ((360 / q.den) * (i + 0.5) - 90) * Math.PI / 180;
         const rr = L.r * 0.62;
-        return { x: L.cx[u] + rr * Math.cos(ang), y: L.cy + rr * Math.sin(ang), fs: q.den >= 7 ? 24 : 30 };
+        return { x: L.cx[u] - rr * Math.cos(ang), y: L.cy + rr * Math.sin(ang), fs: q.den >= 7 ? 24 : 30 };  // 反時計回り（describeSector と同じ）
       }
       if (q.shape === 'tape') {
         const pw = L.unitW / q.den;
@@ -3502,6 +3577,9 @@
           }));
         }
       }
+
+      // ステップ2（1/□ が いくつ分か）：図の上に ふきだし
+      if (z.step === 2) drawUnitBubble(svg, qq, L, z.taps);
 
       if (z.hand === 'on') prZDrawHand(svg, qq, L);
 
