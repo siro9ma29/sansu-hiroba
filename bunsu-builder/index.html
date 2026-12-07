@@ -1739,7 +1739,7 @@
       hideStage: false,    // 図かくしカーテン
       coverOver1: false,   // 1を こえる分を 紙で かくす（1つで見る・1より大きいときだけ）
       coverMove: '',       // 紙の うごき（'in' | 'out' | ''）
-      taps: [],            // 図を タップした じゅん（1, 2, 3 … と番号をつける。分数は かわらない）
+      taps: [],            // 図に つけた 番号（いつも [1, 2, 3, …]。きまった じゅんに つく。分数は かわらない）
       tapsKey: '',
       count: null,         // 紙で かくしたあとに 数える（{ step: 1|2, taps, denN, key }）。数えている間は、タップしても分数は変わらない
       // 「？」でかくせるもの。はじめは全部かくしておく（答えが見えないようにするため）
@@ -1875,12 +1875,7 @@
       if (!c) return;
       const max = c.step === 1 ? state.den : state.num;
       if (g > max) return;  // ステップ1は 1のまとまりだけ／ステップ2は 色の ついた ところ（数直線は ●まで）だけ
-      const at = c.taps.indexOf(g);
-      if (at >= 0) {
-        if (at === c.taps.length - 1) c.taps.pop();
-      } else {
-        c.taps.push(g);
-      }
+      seqTap(c.taps, g);
       renderAll();
     }
 
@@ -1995,15 +1990,25 @@
       renderAll();
     }
 
-    // 図の 1こ分を タップすると、タップした じゅんに「1」「2」… と番号がつく（練習モードと同じ）
-    // さいごに 数えた所を もう一度 おすと とりけし。分数は かわらない
-    function freeTap(g) {
-      const at = state.taps.indexOf(g);
-      if (at >= 0) {
-        if (at === state.taps.length - 1) state.taps.pop();
-      } else {
-        state.taps.push(g);
+    /* 番号は、どこを タップしても きまった じゅんに つく（先生モード・練習モード①で 共通）
+         円＝12時から 時計回り／テープ・数直線＝左から 右／ます＝下から 上。1こめが おわったら 2こめへ
+       ・まだ 番号の ない所を タップ → つぎの 番号を、きまった じゅんの つぎの 1こ分に つける
+       ・さいごの 番号の 所を もう一度 タップ → とりけし
+       taps は いつも [1, 2, 3, …] になる（g の じゅんが きまった じゅん） */
+    function seqTap(taps, g) {
+      const k = taps.length;
+      if (g <= k) {
+        if (g === k) taps.pop();
+        return;
       }
+      taps.push(k + 1);
+    }
+
+    // 図の 1こ分を タップすると「1」「2」… と番号がつく（練習モードと同じ）。分数は かわらない
+    function freeTap(g) {
+      const L = prLayout({ shape: state.shape, den: state.den, num: state.num });
+      if (g > state.den * L.count) return;
+      seqTap(state.taps, g);
       renderAll();
     }
     function clearTaps() {
@@ -3460,12 +3465,7 @@
         prSetFb(q.shape === 'numberline' ? '0から ●までを 数えよう' : '色の ついた ところを 数えよう', 'info');
         return;
       }
-      const at = z.taps.indexOf(g);
-      if (at >= 0) {
-        if (at === z.taps.length - 1) z.taps.pop();  // さいごに数えた ところを もう一度 おすと とりけし
-      } else {
-        z.taps.push(g);
-      }
+      seqTap(z.taps, g);  // きまった じゅんに 番号を つける（さいごの 番号を もう一度 おすと とりけし）
       prSetFb('', '');
       prMarks('', '');
       prZDraw();
