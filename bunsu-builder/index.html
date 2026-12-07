@@ -3385,6 +3385,11 @@
           const rem = q.num % q.den, pcs = [];
           if (pr.hint >= 2) for (let i = 1; i <= rem; i++) pcs.push(i);
           prDrawUnits(svg, q, L, { units: Math.floor(q.num / q.den), dim: pr.hint >= 2, pieces: pcs });
+          // 1の まとまりの あと（ヒント2）：のこりの 1こめを かこんで ふきだし「1/□」。答えを見せたあとは「1/□ が ○こ」
+          if (pr.hint >= 2 && rem) {
+            const base = Math.floor(q.num / q.den) * q.den;
+            drawUnitBubble(svg, q, L, pr.locked ? pcs.map(i => base + i) : [], base + 1);
+          }
         }
         document.getElementById('prHintMsg').innerHTML = pr.hint >= 1 && !pr.locked ? prTHintText(q) : '';
         return;
