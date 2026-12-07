@@ -189,7 +189,7 @@
       padding: 12px 24px;
       position: relative;
     }
-    /* 先生モード：紙で かくしたあとに 数える（図の下に「○こに 分けた　○こぶん」） */
+    /* 先生モード：紙で かくしたあとに 数える（図の下に「1を ○こに 分けた」→「1/□ が ○こ」） */
     .t-zcount {
       display: none;
       flex: 0 0 auto; margin-top: 6px;
@@ -1122,7 +1122,7 @@
     @keyframes zuBlink { 50% { opacity: 0.35; } }
     .zu-dot { color: #eab308; }
     .zu-hand { transition: transform 0.6s ease-out, opacity 0.6s ease-in; }
-    /* 図の下：「○こに 分けた　○こぶん」（タップするごとに数がふえる） */
+    /* 図の下：「1を ○こに 分けた」→「1/□ が ○こ」（タップするごとに数がふえる） */
     .pr-zcount { display: none; }
     .pr-quiz.zu-step .pr-zcount {
       display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap;
@@ -1534,7 +1534,7 @@
     <!-- 1つで見るモード -->
     <div class="single-view" id="singleView">
       <svg id="singleSvg" viewBox="0 0 960 340" preserveAspectRatio="xMidYMid meet"></svg>
-      <!-- 紙で かくしたあと：「○こに 分けた　○こぶん」（練習モード①と同じ。タップするごとに数がふえる） -->
+      <!-- 紙で かくしたあと：「1を ○こに 分けた」→「1/□ が ○こ」（練習モード①と同じ。タップするごとに数がふえる） -->
       <div class="t-zcount" id="tZCount"></div>
       <button class="t-clear" id="tClearTaps" onclick="clearTaps()">↺ 番号を けす</button>
     </div>
@@ -1942,15 +1942,16 @@
         : (isLine ? '目もりの間をタップすると、番号がつきます' : '図をタップすると、番号がつきます');
       if (!c) { el.innerHTML = ''; el.dataset.n = ''; return; }
       const box = (n, cls) => `<span class="zc-n ${cls}${n ? '' : ' empty'}">${n || ''}</span>`;
-      const denN = c.step === 1 ? c.taps.length : c.denN;
-      let html = box(denN, 'den') + 'こに 分けた';
-      if (c.step === 2) html += '<span class="zc-gap"></span>' + box(c.taps.length, 'num') + 'こぶん';
+      // ステップ1「1を ○こに 分けた」→ ステップ2「1/□ が ○こ」（単位分数の いくつ分。1つだけ出す）
+      let html = c.step === 1
+        ? '1を ' + box(c.taps.length, 'den') + 'こに 分けた'
+        : prMf(1, state.den) + ' が ' + box(c.taps.length, 'num') + 'こ';
       html += '<button class="zc-stop" onclick="stopCount()">✕ やめる</button>';
       const prev = el.dataset.n || '';
       el.innerHTML = html;
       const now = c.step + ':' + c.taps.length;
       if (prev && prev !== now && c.taps.length) {
-        const b = el.querySelectorAll('.zc-n')[c.step - 1];
+        const b = el.querySelector('.zc-n');
         if (b) b.classList.add('zc-bump');
       }
       el.dataset.n = now;
@@ -3533,7 +3534,7 @@
       prRenderSlots();
     }
 
-    // 図の下に「○こに 分けた」、ステップ2では つづけて「○こぶん」を出す（タップするごとに数がふえる）
+    // 図の下に、ステップ1は「1を ○こに 分けた」、ステップ2は「1/□ が ○こ」を出す（タップするごとに数がふえる）
     function prZCount() {
       const q = pr.qs[pr.idx], z = pr.z, el = document.getElementById('prZCount');
       const box = (n, cls) => `<span class="zc-n ${cls}${n ? '' : ' empty'}">${n || ''}</span>`;
@@ -3547,10 +3548,11 @@
           + prMf(1, q.den) + 'が ' + box(z.taps.length, 'num') + 'こ';
         bumpAt = z.step - 3;
       } else {
-        const denN = z.step === 1 ? z.taps.length : q.den;
-        html = box(denN, 'den') + 'こに 分けた';
-        if (z.step === 2) html += '<span class="zc-gap"></span>' + box(z.taps.length, 'num') + 'こぶん';
-        bumpAt = z.step - 1;
+        // ステップ1「1を ○こに 分けた」→ ステップ2「1/□ が ○こ」（単位分数の いくつ分。1つだけ出す）
+        html = z.step === 1
+          ? '1を ' + box(z.taps.length, 'den') + 'こに 分けた'
+          : prMf(1, q.den) + ' が ' + box(z.taps.length, 'num') + 'こ';
+        bumpAt = 0;
       }
       el.innerHTML = html;
       const now = z.step + ':' + z.taps.length;
@@ -3617,7 +3619,7 @@
       if (z.taps.length === want) {
         if (z.step === 1) {
           prMarks('', 'ok');
-          prSetFb(`○ ${q.den}こに 分けて いるね。分母は ${q.den}`, 'ok');
+          prSetFb(`○ 1を ${q.den}こに 分けた 1こ分は ${prMf(1, q.den)}`, 'ok');
           z.busy = true;
           const toStep2 = () => {
             if (pr.z !== z) return;
