@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>三角形ピラミッド</title>
+<meta name="claude:search" content="正三角形の板をドラッグしてピラミッドに並べ、小学6年算数の学習アプリ。下向きの場所には板が自動で回転して入り、どの段からでも敷き詰められる。置いた板はタップで補色に変わり、段の数と板の数の関係を考えるのに使う。タブレット向けの教具。">
+<style>
+:root{
+  --bg:#fff8ec; --ink:#3a2e22; --accent:#e8743b; --tile:#f6c879; --tileLine:#a86f3c;
+  --tile2:#8fcbe6; --tile2Line:#3f7f9e; --card:#ffffff; --muted:#9a8a78;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+  font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Yu Gothic UI","Meiryo",sans-serif;
+  -webkit-user-select:none;user-select:none;overscroll-behavior:none;-webkit-touch-callout:none}
+body{touch-action:manipulation}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+
+.app{display:grid;height:100vh;height:100dvh;padding:10px;gap:10px;
+  grid-template-columns:1fr minmax(320px,33%);grid-template-rows:auto 1fr;}
+header{grid-column:1/-1;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0;white-space:nowrap}
+.msg{flex:1;min-width:240px;font-size:21px;font-weight:bold;background:var(--card);
+  border-radius:14px;padding:8px 14px;box-shadow:0 2px 0 #ead9c2}
+.msg.good{background:#fff1c9}
+.rowsCtl{display:flex;align-items:center;gap:6px;font-size:18px}
+.rowsCtl b{font-size:24px;min-width:2.2em;text-align:center}
+.btn{border:none;border-radius:12px;padding:10px 14px;font-size:18px;font-weight:bold;
+  background:#f1e3cf;box-shadow:0 3px 0 #d8c3a5}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #d8c3a5}
+.btn.main{background:var(--accent);color:#fff;box-shadow:0 3px 0 #b5531f}
+.btn:disabled{opacity:.4}
+.btn.sq{width:48px;height:48px;padding:0;font-size:26px}
+
+#stage{position:relative;background:var(--card);border-radius:18px;box-shadow:0 2px 0 #ead9c2;min-height:0;min-width:0}
+#pyr{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);overflow:visible}
+
+.side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
+.card{background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 #ead9c2}
+.card h2{font-size:17px;margin:0 0 6px;color:var(--muted)}
+
+.tray{display:flex;align-items:center;gap:12px;touch-action:none;cursor:grab;
+  border:3px dashed #e9b98f;background:#fffaf2}
+.tray svg{width:130px;height:120px;flex:none}
+.tray .ttl{font-size:20px;font-weight:bold;line-height:1.4}
+.tray .ttl small{display:block;font-size:15px;color:var(--muted);font-weight:normal}
+.tray.off{opacity:.4;cursor:default}
+
+.ops{display:flex;gap:8px;flex-wrap:wrap}
+.ops .btn{flex:1;font-size:16px;padding:10px 8px;white-space:nowrap}
+.tgs{display:flex;gap:8px;flex-wrap:wrap}
+.tg{border:2px solid #d8c3a5;background:#fff;border-radius:999px;padding:6px 12px;font-size:16px;font-weight:bold}
+.tg[aria-pressed="true"]{background:#ffe2c7;border-color:var(--accent);color:#8a3a10}
+
+table{border-collapse:collapse;width:100%;font-size:18px;table-layout:fixed}
+th,td{border:2px solid #555;padding:5px 2px;text-align:center;height:38px}
+th{background:#f7efe2;font-size:14px;width:5.6em;text-align:left;padding-left:6px}
+td.y{font-weight:bold;color:#c3561d}
+td.pop{animation:pop .5s}
+tr.diff td{border:none;color:#2a7fa8;font-weight:bold;height:30px}
+tr.diff th{border:none;background:none;color:#2a7fa8}
+@keyframes pop{0%{background:#ffd98a;transform:scale(1.3)}100%{background:transparent;transform:scale(1)}}
+
+
+/* SVG */
+.slot{fill:none;stroke:#d9c9b5;stroke-width:2;stroke-dasharray:7 6}
+.slot.active{fill:#fff4dc;stroke:var(--accent);stroke-width:3;animation:blink 1.4s ease-in-out infinite}
+.slot.target{fill:#ffd27a;animation:none}
+.slot.filled{display:none}
+@keyframes blink{50%{fill:#ffe7bb}}
+.tile polygon{fill:var(--tile);stroke:var(--tileLine);stroke-width:3;stroke-linejoin:round}
+.tile{cursor:pointer}
+.tile polygon{transition:fill .2s}
+/* タップで補色（色相を180°回した色） */
+.tile.alt polygon{fill:#79a7f6;stroke:#3a64b0}
+.num{font-size:30px;font-weight:bold;fill:#5a3a1a;text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.hideNums .num{display:none}
+.lab{font-size:34px;font-weight:bold;fill:#bbb}
+.lab.now{fill:#888}
+.lab.done{fill:var(--accent)}
+.lab .sub{font-size:22px;fill:#2a7fa8}
+.rl{font-size:24px;fill:var(--muted);text-anchor:end}
+.rl.done{fill:var(--accent);font-weight:bold}
+.labPop{animation:lp .6s}
+@keyframes lp{0%{opacity:0}100%{opacity:1}}
+
+.ghost{position:fixed;pointer-events:none;z-index:50;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
+.ghost.back{transition:left .25s,top .25s,opacity .25s;opacity:0}
+
+@media (orientation:portrait){
+  .app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+  .side{display:grid;grid-template-columns:1fr 1fr;max-height:44vh;align-content:start}
+  .side .wide{grid-column:1/-1}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>△ 三角形ピラミッド</h1>
+    <div class="msg" id="msg" aria-live="polite"></div>
+    <div class="rowsCtl">
+      <button class="btn sq" id="rowsMinus" aria-label="段をへらす">−</button>
+      <b id="rowsVal">6段</b>
+      <button class="btn sq" id="rowsPlus" aria-label="段をふやす">＋</button>
+    </div>
+    <button class="btn" id="resetBtn">はじめから</button>
+  </header>
+
+  <div id="stage"><svg id="pyr" xmlns="http://www.w3.org/2000/svg"></svg></div>
+
+  <div class="side">
+    <div class="card tray" id="tray">
+      <svg viewBox="-70 -80 140 130" aria-hidden="true">
+        <polygon points="-38,-52 12,35 -88,35" transform="translate(28,-6)" fill="#f9dca6" stroke="#c99a6a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="0,-58 50,29 -50,29" transform="translate(6,0)" fill="#f8d08e" stroke="#b9875a" stroke-width="3" stroke-linejoin="round"/>
+        <polygon points="0,-58 50,29 -50,29" fill="#f6c879" stroke="#a86f3c" stroke-width="3" stroke-linejoin="round" transform="translate(0,8)"/>
+      </svg>
+      <div class="ttl">正三角形の板<small>さわって、ピラミッドへ<br>ドラッグしよう</small></div>
+    </div>
+
+    <div class="card ops">
+      <button class="btn" id="undoBtn">↩ 1まい もどす</button>
+      <button class="btn" id="oneBtn">1まい おく</button>
+      <button class="btn" id="rowBtn">1段 うめる</button>
+    </div>
+
+    <div class="card wide">
+      <div class="tgs">
+        <button class="tg" id="tgSound" aria-pressed="true">音</button>
+      </div>
+    </div>
+
+
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var NS = 'http://www.w3.org/2000/svg';
+var S = 100, H = S*Math.sqrt(3)/2, PAD = 24, LM = 120, LAB = 230;
+var KEY = 'sankaku-pyramid_settings';
+var MIN_ROWS = 3, MAX_ROWS = 8;
+
+var settings = {rows:6, sound:true};
+try{ var sv = JSON.parse(localStorage.getItem(KEY) || 'null'); if(sv) for(var k in settings) if(k in sv) settings[k] = sv[k]; }catch(e){}
+settings.rows = Math.min(MAX_ROWS, Math.max(MIN_ROWS, settings.rows|0 || 6));
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(settings)); }catch(e){} }
+
+var svg = $('pyr'), stage = $('stage'), tray = $('tray');
+var slotsG, tilesG, labsG;
+var filled = {}, history = [], doneRows = {}, busy = false, dragging = null, target = null;
+
+/* ---------- 音 ---------- */
+var ac = null;
+function beep(f, d, vol){
+  if(!settings.sound) return;
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    var o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+    o.frequency.value = f; g.gain.setValueAtTime(vol || 0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + (d || 0.1));
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + (d || 0.1));
+  }catch(e){}
+}
+function chime(){ beep(660,.15); setTimeout(function(){beep(880,.2)},120); setTimeout(function(){beep(1100,.3)},260); }
+
+/* ---------- 形と位置 ---------- */
+function el(name, attrs){ var e = document.createElementNS(NS, name); for(var a in attrs) e.setAttribute(a, attrs[a]); return e; }
+function slotCount(r){ return 2*r - 1; }
+function slotInfo(r, t){
+  var left = (settings.rows - r) * S / 2, down = t % 2 === 1;
+  return { cx: left + (t+1)*S/2, cy: (r-1)*H + (down ? H/3 : 2*H/3), down: down };
+}
+function triPts(cx, cy, down){
+  if(!down) return cx+','+(cy-2*H/3)+' '+(cx+S/2)+','+(cy+H/3)+' '+(cx-S/2)+','+(cy+H/3);
+  return cx+','+(cy+2*H/3)+' '+(cx-S/2)+','+(cy-H/3)+' '+(cx+S/2)+','+(cy-H/3);
+}
+function rowCount(r){ var c=0; for(var t=0;t<slotCount(r);t++) if(filled[r+'-'+t]) c++; return c; }
+function rowDone(r){ return rowCount(r) === slotCount(r); }
+function allDone(){ for(var r=1;r<=settings.rows;r++) if(!rowDone(r)) return false; return true; }
+function firstOpenRow(){ for(var r=1;r<=settings.rows;r++) if(!rowDone(r)) return r; return 0; }
+function toSvg(x, y){
+  var p = svg.createSVGPoint(); p.x = x; p.y = y;
+  return p.matrixTransform(svg.getScreenCTM().inverse());
+}
+
+/* ---------- ピラミッドを作る ---------- */
+function build(){
+  var N = settings.rows;
+  svg.setAttribute('viewBox', (-LM)+' '+(-PAD)+' '+(N*S+LM+PAD)+' '+(N*H+PAD*2));
+  svg.innerHTML = '';
+  slotsG = el('g', {}); tilesG = el('g', {}); labsG = el('g', {});
+  svg.appendChild(slotsG); svg.appendChild(tilesG); svg.appendChild(labsG);
+  for(var r=1;r<=N;r++){
+    for(var t=0;t<slotCount(r);t++){
+      var s = slotInfo(r,t);
+      slotsG.appendChild(el('polygon', {'class':'slot', id:'s'+r+'-'+t, points:triPts(s.cx,s.cy,s.down)}));
+    }
+    var rl = el('text', {'class':'rl', id:'rl'+r, x:N*S/2 - r*S/2 - 16, y:(r-0.5)*H + 9});
+    rl.textContent = r + '段め'; labsG.appendChild(rl);
+  }
+  filled = {}; history = []; doneRows = {}; target = null;
+  $('rowsVal').textContent = N + '段';
+  applyToggles(); updateAll(); defaultMsg();
+}
+
+/* ---------- 表示の更新 ---------- */
+function setMsg(t, good){ var m=$('msg'); m.textContent = t; m.className = 'msg' + (good ? ' good' : ''); }
+function defaultMsg(){
+  if(allDone()){ setMsg(settings.rows + '段めまで できた！ 段の数と 板の数の きまりを 見つけよう。', true); return; }
+  var side = window.matchMedia('(orientation:portrait)').matches ? '下' : '右';
+  setMsg(side + 'の三角形を ピラミッドの点線へ ドラッグしよう。');
+}
+function updateAll(){
+  var N = settings.rows;
+  for(var r=1;r<=N;r++){
+    for(var t=0;t<slotCount(r);t++){
+      var s = $('s'+r+'-'+t), cls = 'slot';
+      if(filled[r+'-'+t]) cls += ' filled';
+      if(target && target.r===r && target.t===t) cls += ' target';
+      s.setAttribute('class', cls);
+    }
+    $('rl'+r).setAttribute('class', 'rl' + (rowDone(r) ? ' done' : ''));
+  }
+  var off = busy || allDone();
+  tray.classList.toggle('off', off);
+  $('oneBtn').disabled = off; $('rowBtn').disabled = off;
+  $('undoBtn').disabled = busy || history.length === 0;
+  $('rowsMinus').disabled = busy || settings.rows <= MIN_ROWS;
+  $('rowsPlus').disabled = busy || settings.rows >= MAX_ROWS;
+}
+
+/* ---------- 板を置く（自動で回転） ---------- */
+function place(r, t, from, dur){
+  var key = r+'-'+t; if(filled[key]) return;
+  dur = dur || 380;
+  var s = slotInfo(r,t);
+  var g = el('g', {'class':'tile' + (s.down ? ' down' : '')});
+  var inner = el('g', {});
+  inner.appendChild(el('polygon', {points:triPts(0,0,false)}));
+  g.appendChild(inner);
+  tilesG.appendChild(g);
+  g.addEventListener('click', function(){
+    g.classList.toggle('alt');
+    beep(g.classList.contains('alt') ? 760 : 600, .06);
+  });
+  filled[key] = {g:g}; history.push(key);
+  updateAll();
+  beep(520, .07);
+
+  var x0 = from.x, y0 = from.y, rot = s.down ? 180 : 0, t0 = null;
+  function frame(ts){
+    if(t0 === null) t0 = ts;
+    var p = Math.min(1, (ts - t0) / dur), e = 1 - Math.pow(1-p, 3);
+    var x = x0 + (s.cx - x0)*e, y = y0 + (s.cy - y0)*e;
+    var sc = 1 + 0.12*Math.sin(Math.PI*p);
+    g.setAttribute('transform', 'translate('+x+' '+y+')');
+    inner.setAttribute('transform', 'rotate('+(rot*e)+') scale('+sc+')');
+    if(p < 1) requestAnimationFrame(frame);
+    else afterPlace(r);
+  }
+  g.setAttribute('transform', 'translate('+x0+' '+y0+')');
+  requestAnimationFrame(frame);
+}
+function afterPlace(r){
+  if(rowDone(r) && !doneRows[r]){
+    doneRows[r] = true;
+    var rl = $('rl'+r); rl.classList.remove('labPop'); void rl.getBBox(); rl.classList.add('labPop');
+    chime();
+    if(allDone()){
+      setMsg(settings.rows + '段めまで できた！ 段の数と 板の数の きまりを 見つけよう。', true);
+    }else{
+      setMsg(r + '段め かんせい！', true);
+    }
+  }
+  if(!busy) updateAll();
+}
+function nearestEmpty(p){
+  var best = null, bd = Infinity;
+  for(var r=1;r<=settings.rows;r++){
+    for(var t=0;t<slotCount(r);t++){
+      if(filled[r+'-'+t]) continue;
+      var s = slotInfo(r,t), d = (s.cx-p.x)*(s.cx-p.x) + (s.cy-p.y)*(s.cy-p.y);
+      if(d < bd){ bd = d; best = {r:r, t:t}; }
+    }
+  }
+  return best;
+}
+function firstEmpty(r){ for(var t=0;t<slotCount(r);t++) if(!filled[r+'-'+t]) return {r:r,t:t}; return null; }
+function trayPoint(){
+  var b = tray.querySelector('svg').getBoundingClientRect();
+  return toSvg(b.left + b.width/2, b.top + b.height*0.6);
+}
+
+/* ---------- ドラッグ ---------- */
+function ghostSvg(w, h){
+  return '<svg width="'+w+'" height="'+h+'" viewBox="'+(-S/2-3)+' '+(-2*H/3-3)+' '+(S+6)+' '+(H+6)+'"><polygon points="'+triPts(0,0,false)+'" fill="#f6c879" stroke="#a86f3c" stroke-width="3" stroke-linejoin="round"/></svg>';
+}
+tray.addEventListener('pointerdown', function(e){
+  if(busy || dragging || allDone()) return;
+  e.preventDefault();
+  try{ tray.setPointerCapture(e.pointerId); }catch(err){}
+  var sc = svg.getScreenCTM().a, w = (S+6)*sc, h = (H+6)*sc;
+  var gh = document.createElement('div'); gh.className = 'ghost';
+  gh.innerHTML = ghostSvg(w, h); document.body.appendChild(gh);
+  dragging = {id:e.pointerId, gh:gh, w:w, h:h, off: e.pointerType === 'touch' ? -45 : 0, cx:0, cy:0};
+  beep(400, .05);
+  moveGhost(e);
+});
+function moveGhost(e){
+  var d = dragging; if(!d || e.pointerId !== d.id) return;
+  d.cx = e.clientX; d.cy = e.clientY + d.off;
+  d.gh.style.left = (d.cx - d.w/2) + 'px';
+  d.gh.style.top = (d.cy - d.h*2/3) + 'px';
+  var b = stage.getBoundingClientRect(), nt = null;
+  if(d.cx >= b.left && d.cx <= b.right && d.cy >= b.top && d.cy <= b.bottom){
+    nt = nearestEmpty(toSvg(d.cx, d.cy));
+  }
+  if(JSON.stringify(nt) !== JSON.stringify(target)){ target = nt; updateAll(); }
+}
+tray.addEventListener('pointermove', moveGhost);
+function endDrag(e, cancel){
+  var d = dragging; if(!d || e.pointerId !== d.id) return;
+  dragging = null;
+  var tg = target; target = null;
+  if(!cancel && tg){
+    d.gh.remove();
+    place(tg.r, tg.t, toSvg(d.cx, d.cy));
+  }else{
+    var b = tray.querySelector('svg').getBoundingClientRect();
+    d.gh.classList.add('back');
+    d.gh.style.left = (b.left + b.width/2 - d.w/2) + 'px';
+    d.gh.style.top = (b.top + b.height/2 - d.h*2/3) + 'px';
+    setTimeout(function(){ d.gh.remove(); }, 280);
+    updateAll();
+    if(!cancel) setMsg('ピラミッドの 点線のところまで もっていこう。');
+  }
+}
+tray.addEventListener('pointerup', function(e){ endDrag(e, false); });
+tray.addEventListener('pointercancel', function(e){ endDrag(e, true); });
+
+/* ---------- ボタン ---------- */
+$('oneBtn').addEventListener('click', function(){
+  var r = firstOpenRow(); if(busy || !r) return;
+  var tg = firstEmpty(r); place(tg.r, tg.t, trayPoint());
+});
+$('rowBtn').addEventListener('click', function(){
+  var r = firstOpenRow(); if(busy || !r) return;
+  busy = true; updateAll();
+  (function step(){
+    var tg = firstEmpty(r);
+    if(!tg){ busy = false; updateAll(); return; }
+    place(tg.r, tg.t, trayPoint(), 320);
+    setTimeout(step, 200);
+  })();
+});
+$('undoBtn').addEventListener('click', function(){
+  if(busy || !history.length) return;
+  var key = history.pop(), f = filled[key];
+  if(f && f.g) f.g.remove();
+  delete filled[key];
+  delete doneRows[+key.split('-')[0]];
+  beep(300, .06);
+  updateAll(); defaultMsg();
+});
+$('resetBtn').addEventListener('click', function(){ if(!busy){ build(); } });
+$('rowsMinus').addEventListener('click', function(){ if(busy) return; settings.rows = Math.max(MIN_ROWS, settings.rows-1); save(); build(); });
+$('rowsPlus').addEventListener('click', function(){ if(busy) return; settings.rows = Math.min(MAX_ROWS, settings.rows+1); save(); build(); });
+
+function applyToggles(){
+  $('tgSound').setAttribute('aria-pressed', settings.sound);
+}
+[['tgSound','sound']].forEach(function(p){
+  $(p[0]).addEventListener('click', function(){
+    settings[p[1]] = !settings[p[1]]; save(); applyToggles(); updateAll();
+  });
+});
+
+window.addEventListener('resize', function(){ if(!busy) defaultMsg(); });
+build();
+})();
+</script>
+</body>
+</html>
