@@ -2406,6 +2406,8 @@
       });
       // 紙を とったあと（1/□ が いくつ分かを数える）：図の上に ふきだし
       if (state.count && state.count.step === 2) drawUnitBubble(svg, q, L, state.count.taps);
+      // 紙なしで 番号を つけるとき（分子を 数える）も、練習モードと 同じく「1/□ が ○こ」の ふきだし
+      else if (!state.count && state.taps.length) drawUnitBubble(svg, q, L, state.taps);
     }
 
     /* =========================================================================
