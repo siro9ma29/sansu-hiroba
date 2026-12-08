@@ -81,6 +81,27 @@
   .diff button small{display:block;font-size:10px;font-weight:700;opacity:.9}
   .diff .easy{background:#7CB342}.diff .normal{background:#00B0FF}.diff .hard{background:#FF5252}
   .box .sub{background:#C8956A;font-size:16px;margin-top:8px}
+  /* 1000まで バー */
+  #goalBar{width:var(--fw);display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:0 3px 0 rgba(74,52,38,.15)}
+  #goalBar .glbl{font-size:12px;font-weight:900;white-space:nowrap}
+  .gtrack{position:relative;flex:1;height:30px;margin:0 15px}
+  .gline{position:absolute;left:0;right:0;top:50%;height:8px;margin-top:-4px;border-radius:4px;background:#EEE2D4}
+  .gfill{position:absolute;left:0;top:50%;height:8px;margin-top:-4px;border-radius:4px;width:0;background:linear-gradient(90deg,#FFB74D,#FF7A00);transition:width .5s}
+  .gstep{position:absolute;top:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#B9A58F;background:#F6EEE4;border:2px solid #E6D6C3}
+  .gstep.s4{font-size:9px}
+  .gstep.on{color:#fff;border-color:rgba(0,0,0,.15)}
+  .gstep.dark{color:#4A3426}
+  .gstep.pop{animation:gpop .6s}
+  @keyframes gpop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
+  /* はじめての数の お祝い */
+  #celebOv{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(255,248,236,.55)}
+  #celebOv.hidden{display:none}
+  #celebBall{width:130px;height:130px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:52px;font-weight:900;color:#fff;box-shadow:0 6px 0 rgba(0,0,0,.18),inset -10px -12px 0 rgba(0,0,0,.12);animation:cpop .5s}
+  #celebBall.dark{color:#4A3426}
+  #celebBall.s4{font-size:40px}
+  #celebTxt{font-size:30px;font-weight:900;color:var(--ink);text-shadow:0 0 6px #fff,0 0 6px #fff;animation:cpop .5s}
+  #celebSub{font-size:17px;font-weight:900;color:var(--accent);background:#fff;border-radius:999px;padding:4px 14px;box-shadow:0 3px 0 rgba(74,52,38,.15)}
+  @keyframes cpop{0%{transform:scale(.3)}70%{transform:scale(1.15)}100%{transform:scale(1)}}
   .newrec{color:#E040FB;font-weight:900;animation:blink .8s infinite alternate}
   @keyframes blink{from{opacity:.4}to{opacity:1}}
 </style>
@@ -95,8 +116,19 @@
     <div class="card" id="nextCard"><span class="lbl">NEXT</span><canvas id="nextCanvas" width="104" height="104"></canvas></div>
   </header>
 
+  <div id="goalBar">
+    <span class="glbl">1000まで</span>
+    <div class="gtrack"><div class="gline"></div><div class="gfill" id="gFill"></div><div id="gSteps"></div></div>
+  </div>
+
   <div id="fieldWrap">
     <canvas id="field"></canvas>
+
+    <div id="celebOv" class="hidden">
+      <div id="celebBall"></div>
+      <div id="celebTxt"></div>
+      <div id="celebSub"></div>
+    </div>
 
     <div class="overlay" id="startOv">
       <div class="box">
@@ -117,6 +149,7 @@
       <div class="box">
         <h2>がったいのルール</h2>
         <div class="flow" id="flowRule"></div>
+        <p style="font-size:14px;margin:6px 0"><b>れんさ：</b>がったいして できた ボールが、すぐに また がったいすると「2れんさ」。とくてんが 2ばいに なるよ（3れんさなら 3ばい）</p>
         <p style="font-size:12px;opacity:.75">PC：マウスでうごかしてクリック／スマホ：ゆびでうごかしてはなす</p>
         <button id="ruleClose">とじる</button>
       </div>
@@ -128,6 +161,7 @@
         <div class="big" id="resScore">0</div>
         <div id="resNew" class="newrec" style="display:none">ハイスコア こうしん！</div>
         <div class="resRow"><span>いちばん大きい数</span><strong id="resMax">-</strong></div>
+        <div class="resRow"><span>いちばん ながい れんさ</span><strong id="resChain">-</strong></div>
         <div class="resRow"><span>このゲームで解いた計算</span><strong id="resGame">0問</strong></div>
         <div class="resRow"><span>今日解いた計算</span><strong id="resToday">0問</strong></div>
         <button id="againBtn">もういちど</button>
@@ -183,6 +217,11 @@ const DEFS = [
 ];
 const DEF = Object.fromEntries(DEFS.map(d => [d.v, d]));
 const DROPPABLE = [1,2,3,4];
+const GOALS = [5,10,50,100,500,1000];       // 1000まで バーの目じるし
+const CELEB = new Set([10,50,100,500,1000]); // はじめて作ったら お祝いする数
+const CELEB_MS = 1500;                       // お祝いで止める時間(ms)
+const CHAIN_MS = 1200;                       // れんさになる時間(ms)：できた玉がこの間に また合体したら れんさ
+const CHAIN_MAX = 5;                         // れんさの ばいりつの上限
 const TENS = new Set([10,20,30,40]);
 const HUNDREDS = new Set([100,200,300,400]);
 
@@ -246,6 +285,7 @@ const sfx = {
   },
   big(){ [523,659,784,1047,1319].forEach((f,i)=>tone(f,0.25,{type:'triangle',vol:0.18,delay:i*0.09})); },
   shake(){ tone(140, 0.35, {type:'sawtooth', vol:0.08, to:90}); },
+  chain(n){ const f = 660 * Math.pow(2, Math.min(n,6)/6); tone(f, 0.12, {type:'square', vol:0.08, delay:0.12}); tone(f*1.26, 0.18, {type:'square', vol:0.08, delay:0.22}); },
   warn(){ tone(880, 0.08, {type:'square', vol:0.06}); },
   over(){ [440,370,311,262].forEach((f,i)=>tone(f,0.3,{type:'sawtooth',vol:0.1,delay:i*0.18})); }
 };
@@ -253,6 +293,7 @@ const sfx = {
 /* ===== 状態 ===== */
 let engine, balls = [], mergeQueue = [], particles = [], popups = [];
 let score, solvedGame, maxValue, shakesLeft;
+let simTime = 0, maxChain = 0, celebrated = new Set(), celebUntil = 0, celebQueue = [];
 let current, next, canDrop, gameOver, started = false;
 let pointerX = W/2, dragging = false;
 let overTime = 0, lastWarnSec = -1;
@@ -310,8 +351,10 @@ function newGame(){
   score = 0; solvedGame = 0; maxValue = 0; shakesLeft = DIFFS[diff].shakes;
   bag = []; recent = []; current = null; current = randDrop(); next = randDrop();
   canDrop = true; gameOver = false; overTime = 0; lastWarnSec = -1;
+  simTime = 0; maxChain = 0; celebrated = new Set(); celebUntil = 0; celebQueue = [];
+  $('celebOv').classList.add('hidden');
   $('score').textContent = 0;
-  updateShakeBtn(); drawNext();
+  updateShakeBtn(); drawNext(); updateGoal(false);
   $('resultOv').classList.add('hidden');
 }
 
@@ -323,11 +366,59 @@ function makeBall(v, x, y){
     restitution: 0.15, friction: 0.35, frictionStatic: 0.5, frictionAir: 0.008, density: 0.0012
   });
   b.isBall = true; b.val = v; b.def = d; b.born = performance.now(); b.merging = false;
+  b.bornSim = simTime; b.chain = 0;
   Composite.add(engine.world, b);
   balls.push(b);
-  if (v > maxValue) maxValue = v;
+  if (v > maxValue){ maxValue = v; updateGoal(true); }
   return b;
 }
+
+/* ===== 1000まで バー ===== */
+function buildGoalBar(){
+  $('gSteps').innerHTML = GOALS.map((v, i) =>
+    `<div class="gstep${String(v).length >= 4 ? ' s4' : ''}" id="gs${v}" style="left:${i/(GOALS.length-1)*100}%">${v}</div>`).join('');
+}
+function goalPct(v){
+  if (v >= GOALS[GOALS.length-1]) return 100;
+  let i = -1;
+  while (i + 1 < GOALS.length && GOALS[i+1] <= v) i++;
+  if (i < 0) return 0;
+  const frac = (v - GOALS[i]) / (GOALS[i+1] - GOALS[i]);   // 20は 10と50の あいだの 1/4
+  return (i + frac) / (GOALS.length-1) * 100;
+}
+function updateGoal(anim){
+  $('gFill').style.width = goalPct(maxValue) + '%';
+  for (const v of GOALS){
+    const el = $('gs' + v), d = DEF[v], on = maxValue >= v;
+    if (on && !el.classList.contains('on') && anim){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    el.classList.toggle('on', on);
+    el.classList.toggle('dark', on && !!d.dark);
+    el.style.background = on ? (d.rainbow ? 'linear-gradient(90deg,#FF5252,#FFD600,#00B0FF,#E040FB)' : d.c) : '';
+  }
+}
+
+/* ===== はじめての数の お祝い ===== */
+function celebrate(v){
+  const d = DEF[v], el = $('celebBall');
+  el.textContent = v;
+  el.className = (d.dark ? 'dark ' : '') + (String(v).length >= 4 ? 's4' : '');
+  el.style.background = d.rainbow ? 'conic-gradient(#FF5252,#FFAB00,#FFD600,#7CB342,#00B0FF,#7C4DFF,#E040FB,#FF5252)' : d.c;
+  $('celebTxt').textContent = v >= 1000 ? '1000が できた！' : `はじめての ${v}！`;
+  const nx = GOALS.find(g => g > v);
+  $('celebSub').textContent = nx ? `つぎは ${nx} を めざそう` : 'すごい！ おめでとう！';
+  const ov = $('celebOv');
+  ov.classList.add('hidden'); void ov.offsetWidth; ov.classList.remove('hidden');
+  ['celebBall','celebTxt'].forEach(id => { const e = $(id); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
+  celebUntil = performance.now() + CELEB_MS;
+  if (v < 1000) [659,784,1047].forEach((f,i)=>tone(f,0.22,{type:'triangle',vol:0.16,delay:i*0.1}));
+}
+function isPaused(now){ return celebUntil > now; }
+function endCeleb(){
+  celebUntil = 0;
+  if (celebQueue.length) celebrate(celebQueue.shift());
+  else $('celebOv').classList.add('hidden');
+}
+$('celebOv').addEventListener('pointerdown', () => { if (celebUntil) endCeleb(); });   // タッチで先へ
 function removeBall(b){
   Composite.remove(engine.world, b);
   const i = balls.indexOf(b); if (i >= 0) balls.splice(i, 1);
@@ -351,18 +442,30 @@ function processMerges(){
     const x = (a.position.x + b.position.x)/2, y = (a.position.y + b.position.y)/2;
     const vx = (a.velocity.x + b.velocity.x)/2, vy = (a.velocity.y + b.velocity.y)/2;
     const lo = Math.min(a.val, b.val), hi = Math.max(a.val, b.val);
+    // れんさ：合体でできた玉が CHAIN_MS 以内に また合体したら、つながる
+    const ch = o => (o.chain > 0 && simTime - o.bornSim <= CHAIN_MS) ? o.chain : 0;
+    const chain = Math.max(ch(a), ch(b)) + 1;
     removeBall(a); removeBall(b);
     const nb = makeBall(v, x, y);
+    nb.chain = chain;
     Body.setVelocity(nb, { x: vx*0.4, y: Math.min(vy*0.4, 0) - 1 });
 
-    score += v; solvedGame++; addDaily(1);
+    const mult = Math.min(chain, CHAIN_MAX);
+    const pts = v * mult;
+    if (chain > maxChain) maxChain = chain;
+    score += pts; solvedGame++; addDaily(1);
     $('score').textContent = score;
     const level = DEFS.findIndex(d => d.v === v);
-    burst(x, y, DEF[v], v >= 1000 ? 70 : 16 + level*2);
-    popups.push({ x, y: y - DEF[v].r*0.3, text: `${lo}+${hi}=${v}`, sub: `+${v}!`, t: 0, color: DEF[v].rainbow ? '#E040FB' : DEF[v].c });
+    burst(x, y, DEF[v], v >= 1000 ? 70 : 16 + level*2 + (chain >= 2 ? 12 : 0));
+    popups.push({ x, y: y - DEF[v].r*0.3, text: `${lo}+${hi}=${v}`,
+      sub: chain >= 2 ? `${chain}れんさ！ +${pts}` : `+${v}!`, t: 0,
+      color: chain >= 2 ? '#E040FB' : (DEF[v].rainbow ? '#E040FB' : DEF[v].c), big: chain >= 2 });
     if (v >= 1000){ sfx.big(); wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); }
     else sfx.merge(level);
+    if (chain >= 2) sfx.chain(chain);
+    if (CELEB.has(v) && !celebrated.has(v)){ celebrated.add(v); celebQueue.push(v); }
   }
+  if (celebQueue.length && !celebUntil) celebrate(celebQueue.shift());
 }
 
 /* ===== パーティクル ===== */
@@ -400,7 +503,7 @@ canvas.addEventListener('pointerup', e => {
 canvas.addEventListener('pointercancel', () => { dragging = false; });
 
 function drop(){
-  if (!started || gameOver || !canDrop) return;
+  if (!started || gameOver || !canDrop || isPaused(performance.now())) return;
   const d = DEF[current];
   const x = Math.max(d.r, Math.min(W - d.r, pointerX));
   makeBall(current, x, DROP_Y);
@@ -463,6 +566,7 @@ function endGame(){
   $('resScore').textContent = score + ' 点';
   $('resNew').style.display = isNew ? 'block' : 'none';
   $('resMax').textContent = maxValue || '-';
+  $('resChain').textContent = maxChain >= 2 ? maxChain + 'れんさ' : '-';
   $('resGame').textContent = solvedGame + '問';
   $('resToday').textContent = getDaily() + '問';
   setTimeout(() => $('resultOv').classList.remove('hidden'), 700);
@@ -470,7 +574,7 @@ function endGame(){
 
 /* ===== 描画 ===== */
 function fitCanvas(){
-  const availH = window.innerHeight - 150;
+  const availH = window.innerHeight - 196;   // ヘッダー・1000まで バー・ボタンの分
   const fw = Math.max(240, Math.min(window.innerWidth - 24, availH / 1.5, 440));
   document.documentElement.style.setProperty('--fw', fw + 'px');
   const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
@@ -606,7 +710,7 @@ function render(t){
     ctx.font = `900 ${Math.round(24*pop)}px "Hiragino Maru Gothic ProN",sans-serif`;
     ctx.lineWidth = 6; ctx.strokeStyle = '#FFFFFF'; ctx.strokeText(p.text, p.x, y);
     ctx.fillStyle = '#4A3426'; ctx.fillText(p.text, p.x, y);
-    ctx.font = `900 ${Math.round(20*pop)}px "Hiragino Maru Gothic ProN",sans-serif`;
+    ctx.font = `900 ${Math.round((p.big ? 26 : 20)*pop)}px "Hiragino Maru Gothic ProN",sans-serif`;
     ctx.strokeText(p.sub, p.x, y + 24);
     ctx.fillStyle = p.color; ctx.fillText(p.sub, p.x, y + 24);
     ctx.restore();
@@ -636,12 +740,15 @@ const STEP = 1000/60;
 let last = performance.now(), acc = 0;
 function loop(t){
   const dt = Math.min(t - last, 50); last = t;
-  if (started && engine && !gameOver){
+  if (celebUntil && t >= celebUntil) endCeleb();
+  if (started && engine && !gameOver && !isPaused(t)){
     acc += dt;
     while (acc >= STEP){
       Engine.update(engine, STEP);
+      simTime += STEP;
       processMerges();
       acc -= STEP;
+      if (isPaused(performance.now())){ acc = 0; break; }   // お祝いが始まったら止める
     }
     checkDeadLine(dt);
   }
@@ -649,6 +756,7 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 
+buildGoalBar(); maxValue = 0; updateGoal(false);
 fitCanvas();
 diff = store.get('kazuSuika_diff', 'normal'); if (!DIFFS[diff]) diff = 'normal'; loadHigh();
 current = randDrop(); next = randDrop(); drawNext();
