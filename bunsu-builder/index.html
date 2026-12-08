@@ -2327,6 +2327,15 @@
       return createEl('rect', Object.assign({ x: L.startX + (g - 1) * sw, y: L.yLine - 16, width: sw, height: 32, rx: 8 }, attrs));
     }
     //   taps：数えた ピースの番号（図ぜんたいの 1, 2, 3 …）／firstG：まだ 数えていないときに かこむ ピース（①★5の ステップ4は のこりの 1こめ）
+    // ふきだしを 入れる 場所を 図の上に とる（たかさは 図の形だけで きまる）。ふきだしの y を かえす
+    //   先生モードは ふきだしが なくても いつも とっておく（ふきだしの あるなしで 図の大きさが かわらないように）
+    function reserveBubbleSpace(svg, q, L) {
+      const vb = L.vb.split(' ').map(Number);
+      const top = q.shape === 'circle' ? L.cy - L.r : q.shape === 'tape' ? L.startY - 36 : q.shape === 'beaker' ? L.yTop : L.yLine - L.size * 1.4;
+      const by = top - 14 - 96;
+      if (by < vb[1] + 2) svg.setAttribute('viewBox', `${vb[0]} ${by - 4} ${vb[2]} ${vb[3] - (by - 4) + vb[1]}`);
+      return by;
+    }
     function drawUnitBubble(svg, q, L, taps, firstG) {
       const n = taps.length;
       const g = n ? taps[n - 1] : (firstG || 1);
@@ -2340,11 +2349,9 @@
       //   図の上に 入らないときは、viewBox を 上に ひろげる（ひろげる はばは 図の形で きまるので、タップしても 図は うごかない）
       const vb = L.vb.split(' ').map(Number);
       const p = prPiecePos(q, L, g);
-      const top = q.shape === 'circle' ? L.cy - L.r : q.shape === 'tape' ? L.startY - 36 : q.shape === 'beaker' ? L.yTop : L.yLine - L.size * 1.4;
       const fracW = q.den >= 10 ? 56 : 44;
       const bw = n ? fracW + 188 : fracW + 28, bh = 96;
-      const by = top - 14 - bh;
-      if (by < vb[1] + 2) svg.setAttribute('viewBox', `${vb[0]} ${by - 4} ${vb[2]} ${vb[3] - (by - 4) + vb[1]}`);
+      const by = reserveBubbleSpace(svg, q, L);
       const bx = Math.max(4, Math.min(vb[2] - bw - 4, p.x - bw / 2));
       const b = createEl('g', { class: 'ub-bubble' });
       // しっぽ（1こ分の 中心へ）。中は ぬらず 線だけにして、しっぽが 通る所の 番号も 見えるようにする
@@ -2392,6 +2399,7 @@
           svg.appendChild(r);
         }
       }
+      reserveBubbleSpace(svg, q, L);  // ふきだしの あるなしで 図の大きさを かえない
       const taps = state.count ? state.count.taps : state.taps;
       taps.forEach((g, i) => {
         const p = prPiecePos(q, L, g);
