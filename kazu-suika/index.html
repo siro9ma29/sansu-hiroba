@@ -79,6 +79,7 @@
   .box p{font-size:14px;line-height:1.6}
   .flow{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;text-align:left;margin:10px 0;font-size:14px;align-items:center}
   .flow b{font-size:15px;white-space:nowrap}
+  .flow .pr{white-space:nowrap}
   .chip{display:inline-block;min-width:26px;padding:1px 6px;border-radius:999px;color:#fff;font-weight:900;text-align:center;font-size:13px;margin:1px}
   .big{font-size:40px;font-weight:900;color:var(--accent);line-height:1.2}
   .resRow{display:flex;justify-content:space-between;padding:6px 4px;border-bottom:1px dashed #E6CFB5;font-size:16px}
@@ -89,6 +90,13 @@
   .diff button small{display:block;font-size:10px;font-weight:700;opacity:.9}
   .diff .easy{background:#7CB342}.diff .normal{background:#00B0FF}.diff .hard{background:#FF5252}
   .box .sub{background:#C8956A;font-size:16px;margin-top:8px}
+  /* モードえらび */
+  .modes{display:flex;flex-direction:column;gap:10px;margin-top:10px}
+  .modes button{margin-top:0;text-align:left;padding:12px 14px;line-height:1.35;font-size:20px}
+  .modes button small{display:block;font-size:13px;font-weight:700;opacity:.95}
+  .modes .m5{background:#FF7A00}.modes .m10{background:#00B0FF}
+  .hidden{display:none !important}
+  #gCount{font-size:13px;font-weight:900;white-space:nowrap;background:#FFF1DC;border-radius:999px;padding:2px 8px}
   /* 1000まで バー */
   #goalBar{width:var(--fw);display:flex;align-items:center;gap:8px;background:var(--panel);border-radius:14px;padding:6px 10px;box-shadow:0 3px 0 rgba(74,52,38,.15)}
   #goalBar .glbl{font-size:12px;font-weight:900;white-space:nowrap}
@@ -99,7 +107,7 @@
   .gstep.s4{font-size:9px}
   .gstep.on{color:#fff;border-color:rgba(0,0,0,.15)}
   .gstep.dark{color:#4A3426}
-  .gstep.pop{animation:gpop .6s}
+  .gstep.pop,#gCount.pop{animation:gpop .6s}
   @keyframes gpop{0%{transform:scale(1)}40%{transform:scale(1.5)}100%{transform:scale(1)}}
   /* はじめての数の お祝い */
   #celebOv{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px;background:rgba(255,248,236,.55)}
@@ -125,8 +133,9 @@
   </header>
 
   <div id="goalBar">
-    <span class="glbl">1000まで</span>
+    <span class="glbl" id="gLbl">1000まで</span>
     <div class="gtrack"><div class="gline"></div><div class="gfill" id="gFill"></div><div id="gSteps"></div></div>
+    <span id="gCount" class="hidden">100が 0こ</span>
   </div>
 
   <div id="fieldWrap">
@@ -141,14 +150,24 @@
     <div class="overlay" id="startOv">
       <div class="box">
         <h1>かずスイカ</h1>
-        <p>たして ちょうどの数 になる ボールを<br>くっつけて、<b>1000</b> をめざそう！</p>
-        <div class="flow" id="flowStart"></div>
-        <p style="font-size:12px;opacity:.75">赤い線より上に3秒いるとゲームオーバー</p>
-        <p style="font-weight:900;margin-top:4px">むずかしさを えらんでスタート！</p>
-        <div class="diff">
-          <button class="easy" data-diff="easy">かんたん<small>あいての数が出やすい<br>ゆらす3回</small></button>
-          <button class="normal" data-diff="normal">ふつう<small>1〜4がかたよらない<br>ゆらす2回</small></button>
-          <button class="hard" data-diff="hard">むずかしい<small>完全ランダム<br>ゆらす1回</small></button>
+        <div id="modePick">
+          <p style="font-weight:900">あそびかたを えらんでね</p>
+          <div class="modes">
+            <button class="m5" data-mode="five">5と 10<small>1〜4を おとして、5・10…1000 を つくる</small></button>
+            <button class="m10" data-mode="ten">10の まとまり<small>1〜9を おとして、10・20…100 を つくる</small></button>
+          </div>
+        </div>
+        <div id="diffPick" class="hidden">
+          <p id="startLead"></p>
+          <div class="flow" id="flowStart"></div>
+          <p style="font-size:12px;opacity:.75">赤い線より上に3秒いるとゲームオーバー</p>
+          <p style="font-weight:900;margin-top:4px">むずかしさを えらんでスタート！</p>
+          <div class="diff">
+            <button class="easy" data-diff="easy">かんたん<small>あいての数が出やすい<br>ゆらす3回</small></button>
+            <button class="normal" data-diff="normal">ふつう<small><span class="rangeTxt">1〜4</span>がかたよらない<br>ゆらす2回</small></button>
+            <button class="hard" data-diff="hard">むずかしい<small>完全ランダム<br>ゆらす1回</small></button>
+          </div>
+          <button id="modeBack" class="sub">あそびかたを えらびなおす</button>
         </div>
       </div>
     </div>
@@ -169,6 +188,7 @@
         <div class="big" id="resScore">0</div>
         <div id="resNew" class="newrec" style="display:none">ハイスコア こうしん！</div>
         <div class="resRow"><span>いちばん大きい数</span><strong id="resMax">-</strong></div>
+        <div class="resRow hidden" id="resHundRow"><span>100が できた かず</span><strong id="resHund">0こ</strong></div>
         <div class="resRow"><span>いちばん ながい れんさ</span><strong id="resChain">-</strong></div>
         <div class="resRow"><span>このゲームで解いた計算</span><strong id="resGame">0問</strong></div>
         <div class="resRow"><span>今日解いた計算</span><strong id="resToday">0問</strong></div>
@@ -204,8 +224,11 @@ const DIFFS = {
 };
 let diff = 'normal';
 
-/* ボール定義（10〜50, 100〜500 の間に「つなぎ」の数を追加） */
-const DEFS = [
+/* ===== モード =====
+   five：1〜4を落とす。5→10→（何十）50→100→（何百）500→1000（もとのゲーム）
+   ten ：1〜9を落とす。たして10→（何十）100。100は花火で消えて「100が ○こ」 */
+/* 5と10 のボール（10〜50, 100〜500 の間に「つなぎ」の数を追加） */
+const DEFS5 = [
   { v:1,    r:18, c:'#FF5252' },
   { v:2,    r:22, c:'#FF7A00' },
   { v:3,    r:26, c:'#FFD600', dark:true },
@@ -223,10 +246,42 @@ const DEFS = [
   { v:500,  r:80, c:'#FFAB00', dark:true },
   { v:1000, r:96, c:'#E040FB', rainbow:true },
 ];
-const DEF = Object.fromEntries(DEFS.map(d => [d.v, d]));
-const DROPPABLE = [1,2,3,4];
-const GOALS = [5,10,50,100,500,1000];       // 1000まで バーの目じるし
-const CELEB = new Set([10,50,100,500,1000]); // はじめて作ったら お祝いする数
+/* 10の まとまり のボール（1〜9は小さめ。9しゅるい あるので 場が うまりにくいように） */
+const DEFS10 = [
+  { v:1,   r:17, c:'#FF5252' },
+  { v:2,   r:19, c:'#FF7A00' },
+  { v:3,   r:21, c:'#FFD600', dark:true },
+  { v:4,   r:23, c:'#7CB342' },
+  { v:5,   r:25, c:'#2E7D32' },
+  { v:6,   r:27, c:'#F06292' },
+  { v:7,   r:29, c:'#8D6E63' },
+  { v:8,   r:31, c:'#26C6DA', dark:true },
+  { v:9,   r:33, c:'#7E57C2' },
+  { v:10,  r:40, c:'#00B0FF' },
+  { v:20,  r:43, c:'#00897B' },
+  { v:30,  r:46, c:'#3949AB' },
+  { v:40,  r:49, c:'#2979FF' },
+  { v:50,  r:52, c:'#C0CA33', dark:true },
+  { v:60,  r:55, c:'#AB47BC' },
+  { v:70,  r:58, c:'#D81B60' },
+  { v:80,  r:61, c:'#6D4C41' },
+  { v:90,  r:64, c:'#FFAB00', dark:true },
+  { v:100, r:76, c:'#E040FB', rainbow:true },
+];
+const MODES = {
+  five: { label:'5と10', defs:DEFS5, drop:[1,2,3,4], sum:5, top:1000, vanish:false,
+          goals:[5,10,50,100,500,1000], celeb:[10,50,100,500,1000], hiKey:'kazuSuika_high_' },
+  ten:  { label:'10', defs:DEFS10, drop:[1,2,3,4,5,6,7,8,9], sum:10, top:100, vanish:true,
+          goals:[10,20,50,100], celeb:[10,50,100], hiKey:'kazuSuika_high_ten_' },
+};
+let mode = 'five', M = MODES.five;
+let DEFS, DEF, DROPPABLE, GOALS, CELEB;
+function applyMode(m){
+  mode = MODES[m] ? m : 'five'; M = MODES[mode];
+  DEFS = M.defs; DEF = Object.fromEntries(DEFS.map(d => [d.v, d]));
+  DROPPABLE = M.drop; GOALS = M.goals; CELEB = new Set(M.celeb);
+}
+applyMode('five');
 const CELEB_MS = 1500;                       // お祝いで止める時間(ms)
 const CHAIN_MS = 1200;                       // れんさになる時間(ms)：できた玉がこの間に また合体したら れんさ
 const CHAIN_MAX = 5;                         // れんさの ばいりつの上限
@@ -235,6 +290,13 @@ const HUNDREDS = new Set([100,200,300,400]);
 
 /* 合成ルール：結果の数を返す（合体しないなら null） */
 function mergeResult(a, b){
+  if (mode === 'ten'){
+    if (a < 10 && b < 10) return (a + b === 10) ? 10 : null;      // 1+9, 2+8, 3+7, 4+6, 5+5
+    if (a % 10 === 0 && b % 10 === 0 && a < 100 && b < 100){       // 何十+何十 → 100まで
+      const s = a + b; return s <= 100 ? s : null;
+    }
+    return null;
+  }
   if (a < 5 && b < 5) return (a + b === 5) ? 5 : null;         // 1+4, 2+3
   if (a === 5 && b === 5) return 10;                            // 5+5
   if (TENS.has(a) && TENS.has(b)) { const s=a+b; return s<=50 ? s : null; }       // 10〜40 → 50まで
@@ -301,42 +363,44 @@ const sfx = {
 /* ===== 状態 ===== */
 let engine, balls = [], mergeQueue = [], particles = [], popups = [];
 let score, solvedGame, maxValue, shakesLeft;
+let hundreds = 0;   // 10の まとまり：100が できた かず
 let simTime = 0, maxChain = 0, celebrated = new Set(), celebUntil = 0, celebQueue = [];
 let current, next, canDrop, gameOver, started = false;
 let pointerX = W/2, dragging = false;
 let overTime = 0, lastWarnSec = -1;
 let high = 0;
 function loadHigh(){
-  high = store.get('kazuSuika_high_' + diff, 0);
+  high = store.get(M.hiKey + diff, 0);
   $('high').textContent = high;
-  $('diffLbl').textContent = '（' + DIFFS[diff].label + '）';
+  $('diffLbl').textContent = '（' + (mode === 'ten' ? '10・' : '') + DIFFS[diff].label + '）';
 }
 
 /* 次の玉の決め方（難易度で変わる） */
 let bag = [], recent = [];
 function randDrop(){
-  if (diff === 'hard') return DROPPABLE[Math.floor(Math.random()*4)];
+  const N = DROPPABLE.length, T = M.sum;   // T：あいてと たして できる数（5 か 10）
+  if (diff === 'hard') return DROPPABLE[Math.floor(Math.random()*N)];
   if (diff === 'normal'){
-    // 袋方式：1〜4を1つずつ袋に入れて、ぜんぶ出たら入れなおす
+    // 袋方式：落とせる数を1つずつ袋に入れて、ぜんぶ出たら入れなおす
     if (!bag.length){ bag = DROPPABLE.slice(); for (let i=bag.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [bag[i],bag[j]]=[bag[j],bag[i]]; } }
     return bag.pop();
   }
-  // かんたん：表面に見えている数（と今もっている玉）の「5の相手」が出やすい
+  // かんたん：表面に見えている数（と今もっている玉）の「あいて」（5 か 10 になる数）が出やすい
   // 下にうもれて届かない玉は数えない（うもれた玉の相手ばかり出るのをふせぐ）
-  const cnt = {1:0,2:0,3:0,4:0};
+  const cnt = {}; DROPPABLE.forEach(v => cnt[v] = 0);
   for (const b of balls){
-    if (b.val >= 5) continue;
+    if (b.val >= T) continue;
     const covered = balls.some(o => o !== b &&
       o.position.y < b.position.y - b.def.r * 0.3 &&
       Math.abs(o.position.x - b.position.x) < (o.def.r + b.def.r) * 0.85);
     if (!covered) cnt[b.val]++;
   }
   if (current) cnt[current] += 2;   // 次に落とす玉の相手は特に出やすく
-  const w = DROPPABLE.map(v => 1 + 2 * Math.min(cnt[5 - v], 2));
-  let pick = 4;
+  const w = DROPPABLE.map(v => 1 + 2 * Math.min(cnt[T - v], 2));
+  let pick = DROPPABLE[N-1];
   for (let tries = 0; tries < 5; tries++){
     let r = Math.random() * w.reduce((a,c)=>a+c, 0);
-    for (let i=0; i<4; i++){ r -= w[i]; if (r < 0){ pick = DROPPABLE[i]; break; } }
+    for (let i=0; i<N; i++){ r -= w[i]; if (r < 0){ pick = DROPPABLE[i]; break; } }
     if (!(recent.length >= 2 && recent[0] === pick && recent[1] === pick)) break;  // 同じ数の3連続はさける
   }
   recent = [pick].concat(recent).slice(0, 2);
@@ -356,7 +420,7 @@ function newGame(){
   Events.on(engine, 'collisionActive', onCollision);
 
   balls = []; mergeQueue = []; particles = []; popups = [];
-  score = 0; solvedGame = 0; maxValue = 0; shakesLeft = DIFFS[diff].shakes;
+  score = 0; solvedGame = 0; maxValue = 0; hundreds = 0; updateHund(false); shakesLeft = DIFFS[diff].shakes;
   bag = []; recent = []; current = null; current = randDrop(); next = randDrop();
   canDrop = true; gameOver = false; overTime = 0; lastWarnSec = -1;
   simTime = 0; maxChain = 0; celebrated = new Set(); celebUntil = 0; celebQueue = [];
@@ -383,6 +447,8 @@ function makeBall(v, x, y){
 
 /* ===== 1000まで バー ===== */
 function buildGoalBar(){
+  $('gLbl').textContent = M.top + 'まで';
+  $('gCount').classList.toggle('hidden', !M.vanish);
   $('gSteps').innerHTML = GOALS.map((v, i) =>
     `<div class="gstep${String(v).length >= 4 ? ' s4' : ''}" id="gs${v}" style="left:${i/(GOALS.length-1)*100}%">${v}</div>`).join('');
 }
@@ -405,20 +471,27 @@ function updateGoal(anim){
   }
 }
 
+function updateHund(anim){
+  const el = $('gCount');
+  el.textContent = `100が ${hundreds}こ`;
+  if (anim){ el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+}
+
 /* ===== はじめての数の お祝い ===== */
 function celebrate(v){
   const d = DEF[v], el = $('celebBall');
   el.textContent = v;
   el.className = (d.dark ? 'dark ' : '') + (String(v).length >= 4 ? 's4' : '');
   el.style.background = d.rainbow ? 'conic-gradient(#FF5252,#FFAB00,#FFD600,#7CB342,#00B0FF,#7C4DFF,#E040FB,#FF5252)' : d.c;
-  $('celebTxt').textContent = v >= 1000 ? '1000が できた！' : `はじめての ${v}！`;
+  $('celebTxt').textContent = v >= M.top ? `${v}が できた！` : `はじめての ${v}！`;
   const nx = GOALS.find(g => g > v);
-  $('celebSub').textContent = nx ? `つぎは ${nx} を めざそう` : 'すごい！ おめでとう！';
+  $('celebSub').textContent = nx ? `つぎは ${nx} を めざそう`
+    : M.vanish ? '100は きえるよ。どんどん つくろう！' : 'すごい！ おめでとう！';
   const ov = $('celebOv');
   ov.classList.add('hidden'); void ov.offsetWidth; ov.classList.remove('hidden');
   ['celebBall','celebTxt'].forEach(id => { const e = $(id); e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; });
   celebUntil = performance.now() + CELEB_MS;
-  if (v < 1000) [659,784,1047].forEach((f,i)=>tone(f,0.22,{type:'triangle',vol:0.16,delay:i*0.1}));
+  if (v < M.top) [659,784,1047].forEach((f,i)=>tone(f,0.22,{type:'triangle',vol:0.16,delay:i*0.1}));
 }
 function isPaused(now){ return celebUntil > now; }
 function endCeleb(){
@@ -454,9 +527,17 @@ function processMerges(){
     const ch = o => (o.chain > 0 && simTime - o.bornSim <= CHAIN_MS) ? o.chain : 0;
     const chain = Math.max(ch(a), ch(b)) + 1;
     removeBall(a); removeBall(b);
-    const nb = makeBall(v, x, y);
-    nb.chain = chain;
-    Body.setVelocity(nb, { x: vx*0.4, y: Math.min(vy*0.4, 0) - 1 });
+    const isTop = v >= M.top;
+    if (isTop && M.vanish){
+      // 10の まとまり：100は 花火を出して消え、「100が ○こ」に数える
+      hundreds++; updateHund(true);
+      if (v > maxValue){ maxValue = v; updateGoal(true); }
+      burst(x, y, DEF[v], 50); burst(x, y - 40, DEF[v], 30);
+    } else {
+      const nb = makeBall(v, x, y);
+      nb.chain = chain;
+      Body.setVelocity(nb, { x: vx*0.4, y: Math.min(vy*0.4, 0) - 1 });
+    }
 
     const mult = Math.min(chain, CHAIN_MAX);
     const pts = v * mult;
@@ -464,11 +545,11 @@ function processMerges(){
     score += pts; solvedGame++; addDaily(1);
     $('score').textContent = score;
     const level = DEFS.findIndex(d => d.v === v);
-    burst(x, y, DEF[v], v >= 1000 ? 70 : 16 + level*2 + (chain >= 2 ? 12 : 0));
+    burst(x, y, DEF[v], isTop ? 70 : 16 + level*2 + (chain >= 2 ? 12 : 0));
     popups.push({ x, y: y - DEF[v].r*0.3, text: `${lo}+${hi}=${v}`,
-      sub: chain >= 2 ? `${chain}れんさ！ +${pts}` : `+${v}!`, t: 0,
+      sub: chain >= 2 ? `${chain}れんさ！ +${pts}` : (isTop && M.vanish ? `100が ${hundreds}こ！` : `+${v}!`), t: 0,
       color: chain >= 2 ? '#E040FB' : (DEF[v].rainbow ? '#E040FB' : DEF[v].c), big: chain >= 2 });
-    if (v >= 1000){ sfx.big(); wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); }
+    if (isTop){ sfx.big(); wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake'); }
     else sfx.merge(level);
     if (chain >= 2) sfx.chain(chain);
     if (CELEB.has(v) && !celebrated.has(v)){ celebrated.add(v); celebQueue.push(v); }
@@ -544,8 +625,22 @@ document.querySelectorAll('.diff button').forEach(btn => btn.addEventListener('c
   ensureAudio(); diff = btn.dataset.diff; store.set('kazuSuika_diff', diff); loadHigh();
   started = true; $('startOv').classList.add('hidden'); newGame();
 }));
+/* スタート画面：あそびかた → むずかしさ */
+function showModePick(){
+  $('modePick').classList.remove('hidden'); $('diffPick').classList.add('hidden');
+}
+function pickMode(m){
+  applyMode(m); store.set('kazuSuika_mode', mode);
+  buildGoalBar(); maxValue = 0; updateGoal(false); hundreds = 0; updateHund(false);
+  setFlow(); loadHigh();
+  balls = []; current = null; bag = []; recent = []; current = randDrop(); next = randDrop(); drawNext();
+  $('modePick').classList.add('hidden'); $('diffPick').classList.remove('hidden');
+}
+document.querySelectorAll('.modes button').forEach(btn => btn.addEventListener('click', () => { ensureAudio(); pickMode(btn.dataset.mode); }));
+$('modeBack').addEventListener('click', showModePick);
 $('changeDiffBtn').addEventListener('click', () => {
   $('resultOv').classList.add('hidden'); started = false; $('startOv').classList.remove('hidden');
+  $('modePick').classList.add('hidden'); $('diffPick').classList.remove('hidden');
 });
 $('ruleBtn').addEventListener('click', () => $('ruleOv').classList.remove('hidden'));
 $('ruleClose').addEventListener('click', () => $('ruleOv').classList.add('hidden'));
@@ -570,10 +665,12 @@ function endGame(){
   gameOver = true;
   sfx.over();
   let isNew = false;
-  if (score > high){ high = score; store.set('kazuSuika_high_' + diff, high); $('high').textContent = high; isNew = true; }
+  if (score > high){ high = score; store.set(M.hiKey + diff, high); $('high').textContent = high; isNew = true; }
   $('resScore').textContent = score + ' 点';
   $('resNew').style.display = isNew ? 'block' : 'none';
   $('resMax').textContent = maxValue || '-';
+  $('resHundRow').classList.toggle('hidden', !M.vanish);
+  $('resHund').textContent = hundreds + 'こ';
   $('resChain').textContent = maxChain >= 2 ? maxChain + 'れんさ' : '-';
   $('resGame').textContent = solvedGame + '問';
   $('resToday').textContent = getDaily() + '問';
@@ -726,12 +823,12 @@ function render(t){
 }
 
 /* ===== ルール表示 ===== */
-function chip(v){
-  const d = DEF[v];
+function chip(v, defs){
+  const d = defs ? defs.find(x => x.v === v) : DEF[v];
   const bg = d.rainbow ? 'linear-gradient(90deg,#FF5252,#FFD600,#00B0FF,#E040FB)' : d.c;
   return `<span class="chip" style="background:${bg};${d.dark?'color:#4A3426':''}">${v}</span>`;
 }
-const FLOW = [
+const FLOW5 = [
   ['5をつくる',   `${chip(1)}+${chip(4)}　${chip(2)}+${chip(3)}`],
   ['10をつくる',  `${chip(5)}+${chip(5)}`],
   ['50をつくる',  `${chip(10)}+${chip(10)}=${chip(20)}　${chip(20)}+${chip(30)}=${chip(50)} など<br><small>たして50までになる組み合わせ</small>`],
@@ -739,9 +836,22 @@ const FLOW = [
   ['500をつくる', `${chip(100)}+${chip(100)}=${chip(200)}　${chip(200)}+${chip(300)}=${chip(500)} など<br><small>たして500までになる組み合わせ</small>`],
   ['1000！',     `${chip(500)}+${chip(500)}=${chip(1000)}`],
 ];
-const flowHTML = FLOW.map(([a,b]) => `<b>${a}</b><span>${b}</span>`).join('');
-$('flowStart').innerHTML = flowHTML;
-$('flowRule').innerHTML = flowHTML;
+const c10 = v => chip(v, DEFS10);
+const FLOW10 = [
+  ['10をつくる',  [[1,9],[2,8],[3,7],[4,6],[5,5]].map(([x,y]) => `<span class="pr">${c10(x)}+${c10(y)}</span>`).join('　')],
+  ['なん十をつくる', `<span class="pr">${c10(10)}+${c10(10)}=${c10(20)}</span>　<span class="pr">${c10(20)}+${c10(30)}=${c10(50)}</span> など<br><small>たして100までになる組み合わせ</small>`],
+  ['100！',      `<span class="pr">${c10(30)}+${c10(70)}=${c10(100)}</span> など<br><small>100は はなびに なって きえるよ。「100が ○こ」</small>`],
+];
+function setFlow(){
+  const f = mode === 'ten' ? FLOW10 : FLOW5;
+  const html = f.map(([a,b]) => `<b>${a}</b><span>${b}</span>`).join('');
+  $('flowStart').innerHTML = html;
+  $('flowRule').innerHTML = html;
+  $('startLead').innerHTML = mode === 'ten'
+    ? 'たして <b>10</b> になる ボールを くっつけよう。<br>10が できたら、<b>100</b> をめざそう！'
+    : 'たして ちょうどの数 になる ボールを<br>くっつけて、<b>1000</b> をめざそう！';
+  document.querySelectorAll('.rangeTxt').forEach(e => e.textContent = mode === 'ten' ? '1〜9' : '1〜4');
+}
 
 /* ===== メインループ ===== */
 const STEP = 1000/60;
@@ -764,7 +874,8 @@ function loop(t){
   requestAnimationFrame(loop);
 }
 
-buildGoalBar(); maxValue = 0; updateGoal(false);
+applyMode(store.get('kazuSuika_mode', 'five'));
+buildGoalBar(); maxValue = 0; updateGoal(false); setFlow();
 fitCanvas();
 diff = store.get('kazuSuika_diff', 'normal'); if (!DIFFS[diff]) diff = 'normal'; loadHigh();
 current = randDrop(); next = randDrop(); drawNext();
