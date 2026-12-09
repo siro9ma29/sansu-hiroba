@@ -5464,6 +5464,7 @@
     /* =========================================================================
        🗼 分数の とう（きょうの ①〜④の 🌸が 4つ そろった日だけ 入れる）
        ・1階 4問（①〜④が 1問ずつ。じゅんばんは まぜる）。スモールステップ・ヒント・式の作業は なしで、答えだけ 入れる
+       ・③④も 分母と 分子を 入れる（分母は はじめから 入れておかない。2026-12-09）
        ・上の階ほど 1問の 時間が みじかく なり、数も 大きく なる（1〜3階／4〜6階／7階から の 3だん）
        ・1回 まちがえたら（時間ぎれも）おわり。正しい答えを 見せてから けっかへ
        ・つぎの日は、また 🌸を 4つ そろえてから 入る（毎日 ①〜④に 取り組む ねらいは そのまま）
@@ -5564,7 +5565,8 @@
       const q = tw.q = twMakeQ(tw.order[tw.i], tw.f);
       tw.input = {};
       tw.locked = false;
-      tw.slots = q.kind === 'zu' ? ['den', 'num'] : q.kind === 'toMixed' ? ['whole', 'num'] : q.kind === 'toImproper' ? ['num'] : [];
+      // 分母 → 分子 の じゅんに 入れる（①と 同じ）。③は 整数が さき
+      tw.slots = q.kind === 'zu' || q.kind === 'toImproper' ? ['den', 'num'] : q.kind === 'toMixed' ? ['whole', 'den', 'num'] : [];
       tw.slot = tw.slots[0] || '';
       twFb('', '');
       document.getElementById('twNote').textContent = '';
@@ -5623,8 +5625,8 @@
     // 正しい答え（まちがえたときに 見せる）
     function twAnswer(q) {
       if (q.kind === 'zu') return { den: q.den, num: q.num };
-      if (q.kind === 'toMixed') return { whole: Math.floor(q.num / q.den), num: q.num % q.den || '' };
-      if (q.kind === 'toImproper') return { num: q.den * q.whole + q.num };
+      if (q.kind === 'toMixed') { const R = q.num % q.den; return { whole: Math.floor(q.num / q.den), den: R ? q.den : '', num: R || '' }; }
+      if (q.kind === 'toImproper') return { den: q.den, num: q.den * q.whole + q.num };
       return { type: q.type };
     }
 
@@ -5636,16 +5638,13 @@
         const cls = show ? ' ' + show.cls : (tw.slot === k && !tw.locked ? ' active' : '');
         return `<div class="tw-slot${cls}" onclick="twSelect('${k}')">${v[k] === undefined ? '' : v[k]}</div>`;
       };
-      const fixed = d => `<div class="tw-slot fixed">${d}</div>`;
       let h;
-      if (q.kind === 'zu') {
+      if (q.kind === 'zu' || q.kind === 'toImproper') {
         h = `<div class="tw-form"><div class="tw-labs"><span>分子</span><span>分母</span></div>
           <div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${slot('den')}</div></div>`;
       } else if (q.kind === 'toMixed') {
         h = `<div class="tw-form"><div class="tw-w">${slot('whole')}整数</div>
-          <div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${fixed(q.den)}</div></div>`;
-      } else {
-        h = `<div class="tw-form"><div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${fixed(q.den)}</div></div>`;
+          <div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${slot('den')}</div></div>`;
       }
       document.getElementById('twAns').innerHTML = h;
     }
@@ -5738,8 +5737,9 @@
     function twCheck() {
       if (tw.locked || !tw.live) return;
       const q = tw.q, v = tw.input;
-      // 空いている わくは、まちがいに しないで 知らせる（③の 分子は、整数だけの 答えも あるので 空けてよい）
-      const need = q.kind === 'toMixed' ? ['whole'] : tw.slots;
+      // 空いている わくは、まちがいに しないで 知らせる
+      // ③は 整数だけの 答えも あるので、分子と 分母を 両方 空けるのは よい（かたほうだけ 空いていたら 知らせる）
+      const need = q.kind === 'toMixed' && !v.num && !v.den ? ['whole'] : tw.slots;
       const empty = need.find(k => !v[k]);
       if (empty) {
         tw.slot = empty;
@@ -5749,10 +5749,10 @@
       }
       let ok;
       if (q.kind === 'zu') ok = Number(v.den) === q.den && Number(v.num) === q.num;
-      else if (q.kind === 'toImproper') ok = Number(v.num) === q.den * q.whole + q.num;
+      else if (q.kind === 'toImproper') ok = Number(v.den) === q.den && Number(v.num) === q.den * q.whole + q.num;
       else {
         const W = Math.floor(q.num / q.den), R = q.num % q.den;
-        ok = Number(v.whole) === W && (R ? Number(v.num) === R : !v.num);
+        ok = Number(v.whole) === W && (R ? Number(v.den) === q.den && Number(v.num) === R : !v.num && !v.den);
       }
       if (ok) twHit(); else twMiss('ng');
     }
