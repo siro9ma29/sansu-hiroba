@@ -34,7 +34,7 @@ h1{font-size:24px;margin:0;white-space:nowrap}
 .btn.sq{width:48px;height:48px;padding:0;font-size:26px}
 
 #stage{position:relative;background:var(--card);border-radius:18px;box-shadow:0 2px 0 #ead9c2;min-height:0;min-width:0}
-#pyr{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);overflow:visible}
+#pyr{position:absolute;inset:8px;width:calc(100% - 16px);height:calc(100% - 16px);overflow:visible;touch-action:none}
 
 .side{display:flex;flex-direction:column;gap:10px;min-height:0;overflow:auto}
 .card{background:var(--card);border-radius:16px;padding:10px 12px;box-shadow:0 2px 0 #ead9c2}
@@ -46,6 +46,7 @@ h1{font-size:24px;margin:0;white-space:nowrap}
 .tray .ttl{font-size:20px;font-weight:bold;line-height:1.4}
 .tray .ttl small{display:block;font-size:15px;color:var(--muted);font-weight:normal}
 .tray.off{opacity:.4;cursor:default}
+.tray.drop{opacity:1;border-color:var(--accent);background:#ffe9d2}
 
 .ops{display:flex;gap:8px;flex-wrap:wrap}
 .ops .btn{flex:1;font-size:16px;padding:10px 8px;white-space:nowrap}
@@ -87,6 +88,7 @@ tr.diff th{border:none;background:none;color:#2a7fa8}
 
 .ghost{position:fixed;pointer-events:none;z-index:50;filter:drop-shadow(0 6px 6px rgba(0,0,0,.25))}
 .ghost.back{transition:left .25s,top .25s,opacity .25s;opacity:0}
+.ghost.out{opacity:.55}
 
 @media (orientation:portrait){
   .app{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
@@ -226,10 +228,10 @@ function updateAll(){
     }
     $('rl'+r).setAttribute('class', 'rl' + (rowDone(r) ? ' done' : ''));
   }
-  var off = busy || allDone();
+  var off = busy || allDone() || !!(tileDrag && tileDrag.moved);
   tray.classList.toggle('off', off);
   $('oneBtn').disabled = off; $('rowBtn').disabled = off;
-  $('undoBtn').disabled = busy || history.length === 0;
+  $('undoBtn').disabled = busy || off && !allDone() || history.length === 0;
   $('rowsMinus').disabled = busy || settings.rows <= MIN_ROWS;
   $('rowsPlus').disabled = busy || settings.rows >= MAX_ROWS;
 }
@@ -244,10 +246,8 @@ function place(r, t, from, dur){
   inner.appendChild(el('polygon', {points:triPts(0,0,false)}));
   g.appendChild(inner);
   tilesG.appendChild(g);
-  g.addEventListener('click', function(){
-    g.classList.toggle('alt');
-    beep(g.classList.contains('alt') ? 760 : 600, .06);
-  });
+  g._key = key; g._anim = true;
+  g.addEventListener('pointerdown', function(e){ tileDown(e, g); });
   filled[key] = {g:g}; history.push(key);
   updateAll();
   beep(520, .07);
@@ -261,7 +261,7 @@ function place(r, t, from, dur){
     g.setAttribute('transform', 'translate('+x+' '+y+')');
     inner.setAttribute('transform', 'rotate('+(rot*e)+') scale('+sc+')');
     if(p < 1) requestAnimationFrame(frame);
-    else afterPlace(r);
+    else{ g._anim = false; afterPlace(r); }
   }
   g.setAttribute('transform', 'translate('+x0+' '+y0+')');
   requestAnimationFrame(frame);
@@ -297,11 +297,12 @@ function trayPoint(){
 }
 
 /* ---------- ドラッグ ---------- */
-function ghostSvg(w, h){
-  return '<svg width="'+w+'" height="'+h+'" viewBox="'+(-S/2-3)+' '+(-2*H/3-3)+' '+(S+6)+' '+(H+6)+'"><polygon points="'+triPts(0,0,false)+'" fill="#f6c879" stroke="#a86f3c" stroke-width="3" stroke-linejoin="round"/></svg>';
+function ghostSvg(w, h, down, alt){
+  var top = down ? -H/3-3 : -2*H/3-3;
+  return '<svg width="'+w+'" height="'+h+'" viewBox="'+(-S/2-3)+' '+top+' '+(S+6)+' '+(H+6)+'"><polygon points="'+triPts(0,0,!!down)+'" fill="'+(alt?'#79a7f6':'#f6c879')+'" stroke="'+(alt?'#3a64b0':'#a86f3c')+'" stroke-width="3" stroke-linejoin="round"/></svg>';
 }
 tray.addEventListener('pointerdown', function(e){
-  if(busy || dragging || allDone()) return;
+  if(busy || dragging || tileDrag || allDone()) return;
   e.preventDefault();
   try{ tray.setPointerCapture(e.pointerId); }catch(err){}
   var sc = svg.getScreenCTM().a, w = (S+6)*sc, h = (H+6)*sc;
@@ -343,6 +344,109 @@ function endDrag(e, cancel){
 tray.addEventListener('pointerup', function(e){ endDrag(e, false); });
 tray.addEventListener('pointercancel', function(e){ endDrag(e, true); });
 
+/* ---------- 置いた板：タップで色、ドラッグで移動・はずす ---------- */
+var tileDrag = null;
+function inPyramid(p){
+  var N = settings.rows, m = S*0.3;
+  if(p.y < -m || p.y > N*H + m) return false;
+  var y = Math.max(0, Math.min(N*H, p.y));
+  return Math.abs(p.x - N*S/2) <= (y/H)*S/2 + m;
+}
+function tileDown(e, g){
+  if(busy || dragging || tileDrag || g._anim) return;
+  e.preventDefault(); e.stopPropagation();
+  tileDrag = {id:e.pointerId, g:g, x0:e.clientX, y0:e.clientY, moved:false, out:false};
+}
+function startTileDrag(d, e){
+  var key = d.g._key, s = slotInfo(+key.split('-')[0], +key.split('-')[1]);
+  var m = svg.getScreenCTM(), c = svg.createSVGPoint(); c.x = s.cx; c.y = s.cy; c = c.matrixTransform(m);
+  d.key = key; d.down = s.down; d.moved = true;
+  d.ox = c.x - d.x0; d.oy = c.y - d.y0;
+  var sc = m.a; d.w = (S+6)*sc; d.h = (H+6)*sc;
+  d.gh = document.createElement('div'); d.gh.className = 'ghost';
+  d.gh.innerHTML = ghostSvg(d.w, d.h, s.down, d.g.classList.contains('alt'));
+  document.body.appendChild(d.gh);
+  d.g.style.visibility = 'hidden';
+  delete filled[key];
+  beep(400, .05);
+  updateAll();
+}
+function moveTile(e){
+  var d = tileDrag;
+  d.cx = e.clientX + d.ox; d.cy = e.clientY + d.oy;
+  d.gh.style.left = (d.cx - d.w/2) + 'px';
+  d.gh.style.top = (d.cy - (d.down ? d.h/3 : d.h*2/3)) + 'px';
+  var b = stage.getBoundingClientRect(), nt = null, out = true;
+  if(d.cx >= b.left && d.cx <= b.right && d.cy >= b.top && d.cy <= b.bottom){
+    var p = toSvg(d.cx, d.cy);
+    if(inPyramid(p)){ out = false; nt = nearestEmpty(p); }
+  }
+  if(out !== d.out){
+    d.out = out;
+    d.gh.classList.toggle('out', out);
+    tray.classList.toggle('drop', out);
+    if(out) setMsg('ここで はなすと、板が ピラミッドから はずれるよ。');
+    else setMsg('はなした ところの 点線に うつるよ。');
+  }
+  if(JSON.stringify(nt) !== JSON.stringify(target)){ target = nt; updateAll(); }
+}
+window.addEventListener('pointermove', function(e){
+  var d = tileDrag; if(!d || e.pointerId !== d.id) return;
+  if(!d.moved){
+    if(Math.abs(e.clientX - d.x0) + Math.abs(e.clientY - d.y0) < 10) return;
+    startTileDrag(d, e);
+  }
+  moveTile(e);
+});
+function endTile(e, cancel){
+  var d = tileDrag; if(!d || e.pointerId !== d.id) return;
+  tileDrag = null;
+  var g = d.g;
+  if(!d.moved){
+    if(cancel) return;
+    g.classList.toggle('alt');
+    beep(g.classList.contains('alt') ? 760 : 600, .06);
+    return;
+  }
+  var tg = target; target = null;
+  tray.classList.remove('drop');
+  var oldKey = d.key, oldRow = +oldKey.split('-')[0];
+  if(cancel || (!d.out && (!tg || tg.r+'-'+tg.t === oldKey))){
+    // もとの場所にもどす
+    filled[oldKey] = {g:g}; g.style.visibility = '';
+    d.gh.remove(); updateAll(); defaultMsg();
+    return;
+  }
+  delete doneRows[oldRow];
+  if(!d.out){
+    // 別の空きへうつす
+    var newKey = tg.r+'-'+tg.t, s = slotInfo(tg.r, tg.t);
+    g._key = newKey; filled[newKey] = {g:g};
+    for(var i=0;i<history.length;i++) if(history[i] === oldKey) history[i] = newKey;
+    g.setAttribute('class', 'tile' + (s.down ? ' down' : '') + (g.classList.contains('alt') ? ' alt' : ''));
+    g.setAttribute('transform', 'translate('+s.cx+' '+s.cy+')');
+    g.firstChild.setAttribute('transform', 'rotate('+(s.down ? 180 : 0)+')');
+    g.style.visibility = '';
+    d.gh.remove();
+    beep(520, .07);
+    defaultMsg(); updateAll(); afterPlace(tg.r);
+    return;
+  }
+  // ピラミッドの外：はずす
+  g.remove();
+  history = history.filter(function(k){ return k !== oldKey; });
+  var b = tray.querySelector('svg').getBoundingClientRect();
+  d.gh.classList.add('back');
+  d.gh.style.left = (b.left + b.width/2 - d.w/2) + 'px';
+  d.gh.style.top = (b.top + b.height/2 - d.h/2) + 'px';
+  setTimeout(function(){ d.gh.remove(); }, 280);
+  beep(300, .08);
+  updateAll();
+  setMsg('板を 1まい はずしたよ。');
+}
+window.addEventListener('pointerup', function(e){ endTile(e, false); });
+window.addEventListener('pointercancel', function(e){ endTile(e, true); });
+
 /* ---------- ボタン ---------- */
 $('oneBtn').addEventListener('click', function(){
   var r = firstOpenRow(); if(busy || !r) return;
@@ -359,7 +463,7 @@ $('rowBtn').addEventListener('click', function(){
   })();
 });
 $('undoBtn').addEventListener('click', function(){
-  if(busy || !history.length) return;
+  if(busy || tileDrag || !history.length) return;
   var key = history.pop(), f = filled[key];
   if(f && f.g) f.g.remove();
   delete filled[key];
