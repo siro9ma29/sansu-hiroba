@@ -1476,6 +1476,118 @@
       .pr-key { height: 48px; }
       .pr-menu { grid-template-columns: minmax(240px, 420px); }
     }
+    /* 🗼 分数の とう（きょうの 🌸が 4つ そろった日だけ 入れる） */
+    .pr-tarrow { align-self: center; font-size: 20px; color: #cbd5e1; }
+    .pr-tbox.tw-gate { width: 108px; appearance: none; font-family: inherit; cursor: default; padding: 0; }
+    .pr-tbox.tw-gate small { font-size: 12px; font-weight: 800; }
+    .pr-tbox.tw-gate.open {
+      border: 3px solid #8b5cf6; background: #f5f3ff; color: #5b21b6; cursor: pointer;
+      box-shadow: 0 4px 0 #8b5cf6; animation: twGlow 1.8s ease-in-out infinite; touch-action: manipulation;
+    }
+    .pr-tbox.tw-gate.open:active { transform: translateY(3px); box-shadow: 0 1px 0 #8b5cf6; }
+    @keyframes twGlow { 0%, 100% { background: #f5f3ff; } 50% { background: #ddd6fe; } }
+    .pr-tower {
+      flex: 1; min-height: 0; display: none; position: relative;
+      grid-template-columns: 92px 1fr 330px; gap: 12px; padding: 10px 14px;
+      background: var(--tw-sky, #e0f2fe); transition: background 0.8s;
+    }
+    .pr-tower.show { display: grid; }
+    .tw-side { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; min-height: 0; overflow: hidden; padding-bottom: 8px; }
+    .tw-flag { font-size: 26px; line-height: 1; }
+    .tw-fl {
+      width: 76px; height: 40px; flex: none; border-radius: 10px 10px 3px 3px;
+      background: rgba(255, 255, 255, 0.75); border: 2px solid #c4b5fd; color: #5b21b6;
+      display: flex; align-items: center; justify-content: center; gap: 1px; font-size: 18px; font-weight: 900;
+    }
+    .tw-fl small { font-size: 12px; }
+    .tw-fl.done { background: #bbf7d0; border-color: #16a34a; color: #166534; }
+    .tw-fl.now { background: #fde68a; border-color: #f59e0b; color: #92400e; transform: scale(1.08); box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35); }
+    .tw-left { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
+    .tw-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
+    .tw-left .pr-svgwrap { border-color: #c4b5fd; }
+    #prTower .pr-bigfrac { display: flex; flex: 1; min-height: 0; background: #ffffff; border: 2px solid #c4b5fd; border-radius: 16px; gap: 18px; }
+    .tw-eq { font-size: 64px; font-weight: 900; color: var(--text-sub); }
+    .tw-head { background: #ffffff; border: 2px solid #c4b5fd; border-radius: 14px; padding: 8px 12px; display: flex; flex-direction: column; gap: 7px; }
+    .tw-floorname { display: flex; justify-content: space-between; align-items: baseline; font-size: 22px; font-weight: 900; color: #5b21b6; }
+    .tw-floorname small { font-size: 15px; color: var(--text-sub); }
+    .tw-dots { display: flex; gap: 8px; }
+    .tw-dot {
+      width: 32px; height: 32px; border-radius: 50%; border: 2px solid #cbd5e1; background: #ffffff;
+      display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 900;
+    }
+    .tw-dot.ok { background: #facc15; border-color: #ca8a04; }
+    .tw-dot.now { border: 3px solid #8b5cf6; }
+    .tw-dot.ng { background: #bae6fd; border-color: #0284c7; color: #075985; }
+    .tw-timer { height: 14px; border-radius: 7px; background: #e2e8f0; overflow: hidden; }
+    .tw-tbar { height: 100%; width: 100%; background: #22c55e; border-radius: 7px; }
+    .tw-tbar.warn { background: #f97316; }
+    .tw-ansbox {
+      background: #ffffff; border: 2px solid #c4b5fd; border-radius: 16px; padding: 10px;
+      display: flex; align-items: center; justify-content: center; min-height: 160px;
+    }
+    .tw-form { display: flex; align-items: center; gap: 12px; }
+    .tw-frac { display: flex; flex-direction: column; align-items: center; gap: 5px; }
+    .tw-labs { display: flex; flex-direction: column; justify-content: space-between; height: 140px; padding: 14px 0; font-size: 14px; font-weight: 800; color: var(--text-sub); }
+    .tw-bar { width: 100px; height: 6px; border-radius: 3px; background: var(--text-main); }
+    .tw-w { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 14px; font-weight: 800; color: var(--text-sub); }
+    .tw-slot {
+      width: 100px; height: 62px; border: 3px dashed #94a3b8; border-radius: 12px; background: #f8fafc;
+      font-size: 42px; font-weight: 900; color: var(--text-main);
+      display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: manipulation;
+    }
+    .tw-slot.active { border-style: solid; border-color: #8b5cf6; background: #f5f3ff; box-shadow: 0 0 0 4px #ddd6fe; }
+    .tw-slot.fixed { border-style: solid; border-color: #e2e8f0; background: #f1f5f9; color: #475569; cursor: default; }
+    .tw-slot.ok { border-style: solid; border-color: #16a34a; background: #dcfce7; color: #15803d; }
+    .tw-slot.ans { border-style: solid; border-color: #0284c7; background: #e0f2fe; color: #075985; }
+    .tw-note { font-size: 15px; font-weight: 800; color: #b45309; text-align: center; }
+    .tw-fb { min-height: 40px; background: #ffffff; border-radius: 12px; padding: 6px 12px; text-align: center; font-size: 22px; font-weight: 900; }
+    .tw-fb:empty { background: transparent; }
+    .tw-fb.ok { color: #16a34a; }
+    .tw-fb.ng { color: #0369a1; }
+    .tw-fb.info { color: #b45309; }
+    .tw-choices { display: flex; flex-direction: column; gap: 14px; }
+    .tw-btn { width: 100%; padding: 14px; font-size: 22px; }
+    .pr-btn.tw-purple { background: #8b5cf6; border-color: #6d28d9; color: #ffffff; box-shadow: 0 4px 0 #6d28d9; }
+    .pr-btn.tw-purple:active { box-shadow: none; }
+    .tw-ov {
+      position: absolute; inset: 0; z-index: 5; display: none; align-items: center; justify-content: center;
+      background: rgba(30, 27, 75, 0.45);
+    }
+    .tw-ov.show { display: flex; }
+    .tw-card {
+      background: #ffffff; border: 4px solid #8b5cf6; border-radius: 22px; padding: 22px 34px;
+      display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center;
+      font-weight: 900; max-width: 92%; animation: prPop 0.5s ease-out;
+    }
+    .tw-card .tw-big { font-size: 32px; color: #5b21b6; }
+    .tw-card .tw-big b { font-size: 56px; color: #b45309; }
+    .tw-card .tw-rec { font-size: 22px; color: #be185d; }
+    .tw-pop { font-size: 40px; color: #5b21b6; background: #ffffff; border: 4px solid #f59e0b; border-radius: 22px; padding: 18px 36px; font-weight: 900; text-align: center; animation: prPop 0.5s ease-out; }
+    .tw-pop small { display: block; font-size: 20px; color: var(--text-sub); }
+    @media (max-height: 780px) and (min-width: 701px) {
+      .tw-fl { height: 34px; font-size: 16px; }
+      .tw-slot { height: 54px; font-size: 36px; }
+      .tw-labs { height: 124px; }
+      .tw-ansbox { min-height: 140px; padding: 8px; }
+      .tw-right { gap: 8px; }
+      .tw-btn { padding: 10px; }
+      .tw-choices { gap: 10px; }
+    }
+    @media (max-height: 660px) and (min-width: 701px) {
+      .tw-fl { height: 30px; }
+      .tw-dot { width: 26px; height: 26px; font-size: 13px; }
+      .tw-head { padding: 6px 10px; gap: 5px; }
+      .tw-floorname { font-size: 19px; }
+    }
+    @media (max-width: 900px) and (min-width: 701px) {
+      .pr-tower { grid-template-columns: 70px 1fr 290px; gap: 10px; }
+      .tw-fl { width: 62px; font-size: 15px; }
+    }
+    @media (max-width: 700px) {
+      .pr-tower.show { display: flex; flex-direction: column; overflow: auto; }
+      .tw-side { display: none; }
+      .tw-left .pr-svgwrap { min-height: 220px; }
+    }
     /* 練習モード：たての長さが足りないタブレット（ツールバーで画面がせまいとき）でも、スライドせずに全部見えるようにつめる */
     .pr-left, .pr-right { min-width: 0; }
     @media (max-height: 780px) and (min-width: 701px) {
@@ -1763,7 +1875,7 @@
     <!-- ★をえらぶ -->
     <section class="pr-screen" id="prLevel">
       <div class="pr-h" id="prLevelTitle"></div>
-      <div class="pr-sub">★を えらんでね（10問）　8問 できたら きょうの 🌸</div>
+      <div class="pr-sub">★を えらんでね（5問）　4問 できたら きょうの 🌸</div>
       <div class="pr-levels" id="prLevels"></div>
     </section>
 
@@ -1827,6 +1939,33 @@
         </div>
         <button class="pr-btn primary pr-next" id="prNextBtn" style="display:none" onclick="prNext()">次の 問題 ▶</button>
       </div>
+    </section>
+
+    <!-- 🗼 分数の とう（きょうの 🌸が 4つ そろった日だけ） -->
+    <section class="pr-tower" id="prTower">
+      <div class="tw-side" id="twStack"></div>
+      <div class="tw-left">
+        <div class="pr-q" id="twQ"></div>
+        <div class="pr-svgwrap stage-semi" id="twFig">
+          <svg id="twSvg" viewBox="0 0 960 330" preserveAspectRatio="xMidYMid meet"></svg>
+        </div>
+        <div class="pr-bigfrac" id="twBig"></div>
+        <div class="tw-fb" id="twFb"></div>
+      </div>
+      <div class="tw-right">
+        <div class="tw-head">
+          <div class="tw-floorname" id="twFloor"></div>
+          <div class="tw-dots" id="twDots"></div>
+          <div class="tw-timer"><div class="tw-tbar" id="twTBar"></div></div>
+        </div>
+        <div class="tw-ansbox" id="twAns"></div>
+        <div class="tw-note" id="twNote"></div>
+        <div class="pr-keypad" id="twKeypad"></div>
+        <div class="tw-choices" id="twChoices"></div>
+        <button class="pr-btn primary tw-btn" id="twCheckBtn" onclick="twCheck()">こたえる</button>
+        <button class="pr-btn tw-purple tw-btn" id="twEndBtn" style="display:none" onclick="twEnd()">けっかを 見る ▶</button>
+      </div>
+      <div class="tw-ov" id="twOv"></div>
     </section>
 
     <!-- 結果 -->
@@ -3088,8 +3227,8 @@
        ・記録は localStorage「bunsu-builder_practice」に、練習×★ごとに保存
        ========================================================================= */
     const PR_KEY = 'bunsu-builder_practice';
-    const PR_TOTAL = 10;  // 1回の問題数
-    const PR_PASS = 8;    // 🌸スタンプがもらえる正解数
+    const PR_TOTAL = 5;   // 1回の問題数（2026-12-09 に 10問から 5問へ）
+    const PR_PASS = 4;    // 🌸スタンプがもらえる正解数（5問中4問）
     const KARI = '<ruby>仮<rt>か</rt></ruby>';  // 「仮」は5年の漢字なのでルビをつける
     const PR_MODES = [
       { id: 'zu', no: '①', title: '図を見て 分数を 答えよう', ready: true,
@@ -3122,14 +3261,16 @@
     function prSave(data) {
       try { localStorage.setItem(PR_KEY, JSON.stringify(data)); } catch (e) { /* 保存できなくても続ける */ }
     }
+    // 記録は いまの 問題数（of）で とったものだけ つかう（10問の ころの「さいこう ○/10」は 出さない）
     function prRecord(modeId, level) {
       const d = prLoad();
-      return (d[modeId] && d[modeId][level]) || { best: 0, stamp: false, plays: 0 };
+      const r = d[modeId] && d[modeId][level];
+      return r && r.of === PR_TOTAL ? r : { best: 0, stamp: false, plays: 0, of: PR_TOTAL };
     }
 
     /* ---- きょうの 🌸（8日間の 授業で、毎日 ①〜④の ぜんぶに 取り組むための しくみ） ----
        ・🌸は その日だけ。つぎの日は また 4つとも 空になる（いちど とると「できた」気に なるのを ふせぐ）
-       ・どの★でも 8問 できたら、その練習に きょうの 🌸。やったけれど とどかなかったら ✏️
+       ・どの★でも 5問中4問 できたら、その練習に きょうの 🌸。やったけれど とどかなかったら ✏️
        ・下の 8日の カードは、練習した日だけ 1つずつ すすむ（授業の ない日は とばす）
        ・記録は localStorage「bunsu-builder_days」：{ 'YYYY-MM-DD': { zu: { lv, pass }, ... } } */
     const PR_DAY_KEY = 'bunsu-builder_days';
@@ -3173,9 +3314,9 @@
         const c = prDayCount(log[k] || {});
         days += `<div class="pr-day${c === 4 ? ' full' : ''}${k === today ? ' now' : ''}">${offset + i + 1}日目<b>${c === 4 ? '🌸' : c + '/4'}</b></div>`;
       }
-      const msg = n === 4 ? 'ぜんぶ できた！ また あした！' : `あと ${4 - n}つ`;
+      const msg = n === 4 ? 'ぜんぶ できた！ 🗼 とうに ちょうせん できるよ' : `あと ${4 - n}つ`;
       return `<div class="pr-today-h">きょうの 🌸<small>${msg}</small></div>
-        <div class="pr-today-row">${boxes}</div>
+        <div class="pr-today-row">${boxes}<span class="pr-tarrow">▶</span>${twGateHtml(n === 4)}</div>
         <div class="pr-days">${days}</div>`;
     }
 
@@ -3190,7 +3331,8 @@
 
     function prShow(name) {
       pr.screen = name;
-      const ids = { home: 'prHome', level: 'prLevel', quiz: 'prQuiz', result: 'prResult' };
+      const ids = { home: 'prHome', level: 'prLevel', quiz: 'prQuiz', result: 'prResult', tower: 'prTower' };
+      if (name !== 'tower') twClear();  // とうを はなれたら 時間を とめる
       Object.keys(ids).forEach(k => document.getElementById(ids[k]).classList.toggle('show', k === name));
 
       const back = document.getElementById('prBackBtn');
@@ -3201,7 +3343,8 @@
       back.style.visibility = name === 'home' ? 'hidden' : 'visible';
       // 子ども用の入口（?mode=renshu）から開いたときは、先生モードへのボタンを出さない
       document.getElementById('prTeacherBtn').style.display = (name === 'home' && !pr.fromUrl) ? '' : 'none';
-      document.getElementById('prTitle').innerHTML = (name === 'home' || !pr.mode)
+      document.getElementById('prTitle').innerHTML = name === 'tower' ? '🗼 分数の とう'
+        : (name === 'home' || !pr.mode)
         ? '分数の 練習'
         : pr.mode.no + ' ' + pr.mode.title + (name === 'level' ? '' : '　' + '★'.repeat(pr.level));
 
@@ -3210,7 +3353,8 @@
     }
 
     function prBack() {
-      if (pr.screen === 'quiz') {
+      if (pr.screen === 'tower' && !tw.live) { prShow('home'); return; }
+      if (pr.screen === 'quiz' || pr.screen === 'tower') {
         // 問題のとちゅうは、まちがって押してもやめないように2回押しにする
         const back = document.getElementById('prBackBtn');
         if (!pr.backTimer) {
@@ -3223,6 +3367,7 @@
           }, 2500);
           return;
         }
+        if (pr.screen === 'tower') { twStop('quit'); return; }
         prShow('level');
         return;
       }
@@ -3310,11 +3455,12 @@
     }
 
     // ② 分数の名前をえらぶ（分母は2〜8。図はなし。★は2つ）
-    //   ★1：真分数3・仮分数3・分子と分母が同じ仮分数1・帯分数3
-    //   ★2：分子と分母が同じ仮分数（3/3）や、答えが整数になる仮分数（6/3）、整数の部分が2の帯分数をふやす
+    //   5問：きまった4問 ＋ のこり1問を extra から えらぶ（3つの名前が かならず出る）
+    //   ★1：真分数・仮分数・分子と分母が同じ仮分数・帯分数 ＋ 1問
+    //   ★2：分子と分母が同じ仮分数（3/3）・答えが整数になる仮分数（6/3）・整数の部分が2の帯分数 ＋ 真分数 など
     const NAME_PLAN = {
-      1: ['shin', 'shin', 'shin', 'kari', 'kari', 'kari', 'kari1', 'tai', 'tai', 'tai'],
-      2: ['shin', 'shin', 'kari', 'kari', 'kari1', 'kari1', 'kariInt', 'tai', 'tai2', 'tai2']
+      1: { base: ['shin', 'kari', 'kari1', 'tai'], extra: ['shin', 'kari', 'tai'] },
+      2: { base: ['shin', 'kari1', 'kariInt', 'tai2'], extra: ['kari', 'tai'] }
     };
     function prMakeName(kind, level) {
       const maxWhole = 2;  // 3より小さい数まで
@@ -3331,7 +3477,7 @@
       return { type: 'tai', whole, num: prRand(1, den - 1), den };
     }
     function prMakeNameSet(level) {
-      const plan = NAME_PLAN[level].slice();
+      const plan = NAME_PLAN[level].base.concat([prPick(NAME_PLAN[level].extra)]);
       for (let i = plan.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [plan[i], plan[j]] = [plan[j], plan[i]];
@@ -3585,9 +3731,9 @@
        ・タップした ところに 1, 2, 3 … と番号がつき、数えた数がそのまま わくに入る
        ・1画面でやることは1つ。キーボード・ヒントボタンは出さない（★4は これまでの形）
        ========================================================================= */
-    // ★1〜★3の「タップして数える」は、はじめの3問だけ。4問目からは図を見て分数を答える
-    const PR_ZSTEP_COUNT = 3;
-    // ★5（帯分数でも 答えよう）も、はじめの3問は タップして数える（仮分数 → 帯分数）
+    // ★1〜★3の「タップして数える」は、はじめの2問だけ。3問目からは図を見て分数を答える（2026-12-09 に 3問から 2問へ）
+    const PR_ZSTEP_COUNT = 2;
+    // ★5（帯分数でも 答えよう）も、はじめの2問は タップして数える（仮分数 → 帯分数）
     function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level !== 4 && pr.idx < PR_ZSTEP_COUNT; }
 
     function prZMulti(q) { return q.num > q.den; }
@@ -3930,10 +4076,10 @@
 
     /* =========================================================================
        ① ★5：帯分数でも 答えよう（仮分数を答えてから、同じ図で帯分数にする）
-       ・はじめの3問：ステップ1・2（仮分数）のあと、
+       ・はじめの2問：ステップ1・2（仮分数）のあと、
            ステップ3：ぜんぶ 色が ついた「1」の まとまりを タップして数える → 整数
            ステップ4：のこりの 1/□ を タップして数える → 分子（分母は はじめから 入れておく）
-       ・4問目から：仮分数を テンキーで答えたら、整数と 分子を テンキーで入れる
+       ・3問目から：仮分数を テンキーで答えたら、整数と 分子を テンキーで入れる
        ・色：1の まとまり・整数＝緑、のこり・分子＝オレンジ
        ========================================================================= */
     function prMx(w, n, d) {
@@ -4031,7 +4177,7 @@
       prRenderTai();
     }
 
-    // 4問目から：仮分数が できたら（または 3回まちがえて 答えを見たら）帯分数へ
+    // 3問目から：仮分数が できたら（または 3回まちがえて 答えを見たら）帯分数へ
     function prToTai(msg, cls) {
       pr.kariClean = !pr.kariFailed && pr.tries === 0 && !pr.usedHint;
       pr.phase = 'tai';
@@ -4414,9 +4560,9 @@
       const data = prLoad();
       const mid = pr.mode.id;
       data[mid] = data[mid] || {};
-      const old = data[mid][pr.level] || { best: 0, stamp: false, plays: 0 };
+      const old = prRecord(mid, pr.level);
       const pass = correct >= PR_PASS;
-      const rec = { best: Math.max(old.best, correct), stamp: old.stamp || pass, plays: old.plays + 1 };
+      const rec = { best: Math.max(old.best, correct), stamp: old.stamp || pass, plays: old.plays + 1, of: PR_TOTAL };
       data[mid][pr.level] = rec;
       prSave(data);
 
@@ -4437,7 +4583,7 @@
       const n = prDayCount(log[today]);
 
       let stampText;
-      if (firstToday) stampText = n === 4 ? '🌸 きょうの 🌸が ぜんぶ そろった！' : '🌸 きょうの 🌸 ゲット！';
+      if (firstToday) stampText = n === 4 ? '🌸 きょうの 🌸が ぜんぶ そろった！ 🗼 分数の とうが ひらいたよ' : '🌸 きょうの 🌸 ゲット！';
       else if (pass) stampText = '🌸 きょうの 🌸（もう もっているよ）';
       else stampText = `あと ${PR_PASS - correct}問で きょうの 🌸`;
 
@@ -4477,9 +4623,9 @@
       return { den, whole, rem, num: whole * den + rem };
     }
     function prMakeMixedSet(level) {
-      // ★3は10問のうち2問を、答えが整数になる問題（6/3 など）にする
+      // ★3は5問のうち1問を、答えが整数になる問題（6/3 など）にする
       const plan = [];
-      for (let i = 0; i < PR_TOTAL; i++) plan.push(level === 3 && i < 2);
+      for (let i = 0; i < PR_TOTAL; i++) plan.push(level === 3 && i < 1);
       for (let i = plan.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [plan[i], plan[j]] = [plan[j], plan[i]];
@@ -5299,8 +5445,425 @@
     }
 
 
+    /* =========================================================================
+       🗼 分数の とう（きょうの ①〜④の 🌸が 4つ そろった日だけ 入れる）
+       ・1階 4問（①〜④が 1問ずつ。じゅんばんは まぜる）。スモールステップ・ヒント・式の作業は なしで、答えだけ 入れる
+       ・上の階ほど 1問の 時間が みじかく なり、数も 大きく なる（1〜3階／4〜6階／7階から の 3だん）
+       ・1回 まちがえたら（時間ぎれも）おわり。正しい答えを 見せてから けっかへ
+       ・つぎの日は、また 🌸を 4つ そろえてから 入る（毎日 ①〜④に 取り組む ねらいは そのまま）
+       ・記録は localStorage「bunsu-builder_tower」：{ best: のぼった 階の さいこう, date: その日, play: 回数 }
+       ========================================================================= */
+    const TW_KEY = 'bunsu-builder_tower';
+    const TW_PER = 4;  // 1階の 問題数
+    // 1問の 時間（びょう）：s0＝1階 ／ step＝1階 のぼるごとに みじかく なる ／ min＝いちばん みじかい（仮の 数値）
+    const TW_TIME = {
+      zu:         { s0: 30, step: 2,   min: 12 },
+      name:       { s0: 12, step: 0.7, min: 5 },
+      toMixed:    { s0: 30, step: 2,   min: 10 },
+      toImproper: { s0: 30, step: 2,   min: 10 }
+    };
+    const TW_KINDS = ['zu', 'name', 'toMixed', 'toImproper'];
+    const tw = { live: false, f: 1, i: 0, order: [], q: null, input: {}, slots: [], slot: '', locked: false, t0: 0, limit: 0, timer: null, wait: null, res: [], reason: '' };
+
+    function twLoad() { try { return JSON.parse(localStorage.getItem(TW_KEY)) || {}; } catch (e) { return {}; } }
+    function twSave(d) { try { localStorage.setItem(TW_KEY, JSON.stringify(d)); } catch (e) { /* 保存できなくても続ける */ } }
+    function twIsOpen() { return prDayCount(prDayLoad()[prToday()] || {}) === PR_MODES.length; }
+    function twTier(f) { return f <= 3 ? 1 : f <= 6 ? 2 : 3; }
+    function twLimitMs(kind, f) { const t = TW_TIME[kind]; return Math.round(Math.max(t.min, t.s0 - (f - 1) * t.step) * 10) * 100; }
+
+    // きょうの カードの 右はしの 入口（🌸が 4つで ひらく）
+    function twGateHtml(open) {
+      const best = twLoad().best || 0;
+      const rec = best ? `<small>さいこう ${best}階</small>` : '';
+      return open
+        ? `<button class="pr-tbox tw-gate open" onclick="twOpen()"><span class="ic">🗼</span>とうへ${rec}</button>`
+        : `<button class="pr-tbox tw-gate" disabled><span class="ic">🔒</span>4つで ひらく${rec}</button>`;
+    }
+
+    /* ---- 問題づくり（階が 上がるほど 数が 大きく なる） ---- */
+    function twMakeQ(kind, f) {
+      const tier = twTier(f);
+      if (kind === 'zu') {
+        // 1〜3階：円・テープ・ます、分母2〜6、2こめまで ／ 4階から：数直線も、分母2〜8、3こめまで ／ 7階から：数直線は分母10まで
+        const shape = prPick(tier === 1 ? ['circle', 'tape', 'beaker'] : ['circle', 'tape', 'beaker', 'numberline']);
+        const den = prRand(2, tier === 1 ? 6 : (tier === 3 && shape === 'numberline') ? 10 : 8);
+        const units = tier === 1 ? 2 : 3;
+        let num;
+        if (Math.random() < 0.4) num = prRand(1, den - 1);
+        else do { num = prRand(den + 1, den * units - 1); } while (num % den === 0);
+        return { kind, shape, den, num };
+      }
+      if (kind === 'name') {
+        // 4階から：分子と分母が同じ・整数になる仮分数・整数が2の帯分数 も まぜる
+        const kinds = tier === 1 ? ['shin', 'kari', 'kari', 'tai'] : ['shin', 'kari', 'kari1', 'kariInt', 'tai', 'tai2'];
+        return Object.assign(prMakeName(prPick(kinds), 1), { kind });
+      }
+      const den = tier === 1 ? prRand(2, 5) : prRand(2, 8);
+      if (kind === 'toMixed') {
+        // 7階から：わりきれて 整数に なる 問題も まぜる
+        if (tier === 3 && Math.random() < 0.2) { const w = prRand(2, 3); return { kind, den, num: den * w }; }
+        const w = tier === 1 ? 1 : prRand(1, 3);
+        return { kind, den, num: den * w + prRand(1, den - 1) };
+      }
+      const whole = tier === 1 ? 1 : prRand(1, 3);
+      return { kind, den, whole, num: prRand(1, den - 1) };  // toImproper
+    }
+
+    /* ---- はじめる・おわる ---- */
+    function twOpen() {
+      if (!twIsOpen()) return;
+      prShow('tower');
+      twStart();
+    }
+    function twStart() {
+      twClear();
+      tw.live = true;
+      tw.f = 1;
+      tw.reason = '';
+      document.getElementById('twOv').className = 'tw-ov';
+      document.getElementById('twOv').innerHTML = '';
+      twNewFloor();
+    }
+    function twClear() {
+      clearInterval(tw.timer);
+      clearTimeout(tw.wait);
+      tw.timer = null;
+      tw.wait = null;
+    }
+    function twNewFloor() {
+      const o = TW_KINDS.slice();
+      for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+      tw.order = o;
+      tw.i = 0;
+      tw.res = [];
+      // のぼるほど 空の 色が かわる
+      const sky = tw.f <= 3 ? '#e0f2fe' : tw.f <= 6 ? '#ede9fe' : tw.f <= 9 ? '#fce7f3' : '#c7d2fe';
+      document.getElementById('prTower').style.setProperty('--tw-sky', sky);
+      twRenderStack();
+      twLoadQ();
+    }
+
+    /* ---- 1問 ---- */
+    function twLoadQ() {
+      const q = tw.q = twMakeQ(tw.order[tw.i], tw.f);
+      tw.input = {};
+      tw.locked = false;
+      tw.slots = q.kind === 'zu' ? ['den', 'num'] : q.kind === 'toMixed' ? ['whole', 'num'] : q.kind === 'toImproper' ? ['num'] : [];
+      tw.slot = tw.slots[0] || '';
+      twFb('', '');
+      document.getElementById('twNote').textContent = '';
+      document.getElementById('twEndBtn').style.display = 'none';
+      const isName = q.kind === 'name';
+      document.getElementById('twCheckBtn').style.display = isName ? 'none' : '';
+      document.getElementById('twKeypad').style.display = isName ? 'none' : '';
+      document.getElementById('twChoices').style.display = isName ? '' : 'none';
+      document.getElementById('twAns').style.display = isName ? 'none' : '';
+      document.getElementById('twFig').style.display = q.kind === 'zu' ? '' : 'none';
+      document.getElementById('twBig').style.display = q.kind === 'zu' ? 'none' : '';
+
+      const qt = document.getElementById('twQ');
+      const big = document.getElementById('twBig');
+      if (q.kind === 'zu') {
+        qt.innerHTML = (q.shape === 'numberline'
+          ? '<span class="pr-red">●</span>の 目もりが 表す 分数は？'
+          : '色の ついた ところは、何分の いくつ？')
+          + (q.num > q.den ? `<span class="pr-qsub">（${KARI}分数で 答えよう）</span>` : '');
+        twDrawZu(q);
+      } else if (isName) {
+        qt.innerHTML = 'この 分数の 名前は？';
+        big.innerHTML = '<div class="math-frac">' + (q.whole ? `<span class="math-whole">${q.whole}</span>` : '')
+          + buildFracHTML(q.num, q.den) + '</div>';
+        twRenderChoices();
+      } else if (q.kind === 'toMixed') {
+        qt.innerHTML = `${KARI}分数を 帯分数に しよう`;
+        big.innerHTML = '<div class="math-frac">' + buildFracHTML(q.num, q.den) + '</div><span class="tw-eq">＝</span>';
+        if (twTier(tw.f) === 3) document.getElementById('twNote').textContent = 'わりきれる ときは、整数だけ 入れよう';
+      } else {
+        qt.innerHTML = `帯分数を ${KARI}分数に しよう`;
+        big.innerHTML = `<div class="math-frac"><span class="math-whole">${q.whole}</span>${buildFracHTML(q.num, q.den)}</div><span class="tw-eq">＝</span>`;
+      }
+      twRenderAns();
+      twRenderHead();
+      // 時間を はかる
+      tw.limit = twLimitMs(q.kind, tw.f);
+      tw.t0 = performance.now();
+      twTick();
+      tw.timer = setInterval(twTick, 100);
+    }
+
+    function twDrawZu(q) {
+      const L = prLayout(q);
+      const svg = document.getElementById('twSvg');
+      svg.innerHTML = '';
+      svg.setAttribute('viewBox', L.vb);
+      const noop = () => {};
+      const C1 = '#2563eb', C2 = '#f97316';
+      if (q.shape === 'circle') drawCircles(svg, q.den, q.num, L.count, L.r, L.cx, L.cy, C1, C2, noop);
+      else if (q.shape === 'tape') drawTapes(svg, q.den, q.num, L.count, L.startX, L.startY, L.unitW, L.h, L.gap, C1, C2, noop);
+      else if (q.shape === 'beaker') drawBeakers(svg, q.den, q.num, L.count, L.xList, L.yTop, L.w, L.h, C1, C2, noop);
+      else drawNumberLine(svg, q.den, q.num, L.count, L.startX, L.unitW, L.yLine, L.size, C1, C2, noop);
+    }
+
+    // 正しい答え（まちがえたときに 見せる）
+    function twAnswer(q) {
+      if (q.kind === 'zu') return { den: q.den, num: q.num };
+      if (q.kind === 'toMixed') return { whole: Math.floor(q.num / q.den), num: q.num % q.den || '' };
+      if (q.kind === 'toImproper') return { num: q.den * q.whole + q.num };
+      return { type: q.type };
+    }
+
+    function twRenderAns(show) {
+      const q = tw.q;
+      if (q.kind === 'name') return;
+      const v = show ? show.vals : tw.input;
+      const slot = k => {
+        const cls = show ? ' ' + show.cls : (tw.slot === k && !tw.locked ? ' active' : '');
+        return `<div class="tw-slot${cls}" onclick="twSelect('${k}')">${v[k] === undefined ? '' : v[k]}</div>`;
+      };
+      const fixed = d => `<div class="tw-slot fixed">${d}</div>`;
+      let h;
+      if (q.kind === 'zu') {
+        h = `<div class="tw-form"><div class="tw-labs"><span>分子</span><span>分母</span></div>
+          <div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${slot('den')}</div></div>`;
+      } else if (q.kind === 'toMixed') {
+        h = `<div class="tw-form"><div class="tw-w">${slot('whole')}整数</div>
+          <div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${fixed(q.den)}</div></div>`;
+      } else {
+        h = `<div class="tw-form"><div class="tw-frac">${slot('num')}<div class="tw-bar"></div>${fixed(q.den)}</div></div>`;
+      }
+      document.getElementById('twAns').innerHTML = h;
+    }
+
+    function twRenderChoices(picked) {
+      const q = tw.q, box = document.getElementById('twChoices');
+      box.innerHTML = '';
+      NAME_ORDER.forEach(t => {
+        const b = document.createElement('button');
+        b.className = 'pr-choice';
+        let mk = '';
+        if (picked) {
+          b.disabled = true;
+          if (t === q.type) { b.classList.add('ok'); mk = '○'; }
+          else if (t === picked) { b.classList.add('ng'); mk = '×'; }
+        }
+        b.innerHTML = `<span class="mk">${mk}</span>${NAME_LABEL[t]}`;
+        b.onclick = () => twChoose(t);
+        box.appendChild(b);
+      });
+    }
+
+    function twRenderHead() {
+      document.getElementById('twFloor').innerHTML = `🗼 ${tw.f}階<small>1問 ${twLimitMs(tw.q.kind, tw.f) / 1000}びょう</small>`;
+      let d = '';
+      for (let i = 0; i < TW_PER; i++) {
+        const r = tw.res[i];
+        d += `<div class="tw-dot${r === 'ok' ? ' ok' : r === 'ng' ? ' ng' : i === tw.i ? ' now' : ''}">${r === 'ok' ? '○' : r === 'ng' ? '×' : ''}</div>`;
+      }
+      document.getElementById('twDots').innerHTML = d;
+    }
+
+    // 左の とう：いまの 階の 少し上まで 見せる。のぼった 階は 緑、いまの 階は 黄色、さいこうに 🏆
+    function twRenderStack() {
+      const best = twLoad().best || 0;
+      const top = Math.max(tw.f + 2, 7), bottom = Math.max(1, top - 9);
+      let h = '<div class="tw-flag">🚩</div>';
+      for (let f = top; f >= bottom; f--) {
+        const cls = f < tw.f ? ' done' : f === tw.f ? ' now' : '';
+        h += `<div class="tw-fl${cls}">${f === best ? '🏆' : ''}${f}<small>階</small></div>`;
+      }
+      document.getElementById('twStack').innerHTML = h;
+    }
+
+    function twTick() {
+      const left = tw.limit - (performance.now() - tw.t0);
+      const bar = document.getElementById('twTBar');
+      bar.style.width = Math.max(0, left / tw.limit * 100) + '%';
+      bar.classList.toggle('warn', left < tw.limit * 0.3);
+      if (left <= 0 && tw.live && !tw.locked) twMiss('time');
+    }
+
+    function twFb(html, cls) {
+      const el = document.getElementById('twFb');
+      el.innerHTML = html;
+      el.className = 'tw-fb' + (cls ? ' ' + cls : '');
+    }
+
+    /* ---- 入力 ---- */
+    function twSelect(k) {
+      if (tw.locked || !tw.slots.includes(k)) return;
+      tw.slot = k;
+      twRenderAns();
+    }
+    function twKey(k) {
+      if (tw.locked || !tw.live || !tw.slot) return;
+      const v = tw.input[tw.slot] || '';
+      if (k === 'del') {
+        if (v) tw.input[tw.slot] = v.slice(0, -1);
+        else {  // 空の ときは ひとつ前の わくへ もどる
+          const i = tw.slots.indexOf(tw.slot);
+          if (i > 0) tw.slot = tw.slots[i - 1];
+        }
+      } else {
+        if (v.length >= 2) return;
+        if (v === '' && k === '0') return;
+        tw.input[tw.slot] = v + k;
+        // これ以上 けたが ふえない わくは、つぎの 空いた わくへ すすむ（分母は 10まで あるので「1」の あとは まつ）
+        const full = tw.input[tw.slot].length >= 2 || tw.slot === 'whole' || (tw.slot === 'den' && k !== '1')
+          || (tw.q.kind === 'toMixed' && tw.slot === 'num');
+        if (full) {
+          const nx = tw.slots.find(s => s !== tw.slot && !tw.input[s]);
+          if (nx) tw.slot = nx;
+        }
+      }
+      twRenderAns();
+    }
+
+    /* ---- こたえあわせ ---- */
+    function twCheck() {
+      if (tw.locked || !tw.live) return;
+      const q = tw.q, v = tw.input;
+      // 空いている わくは、まちがいに しないで 知らせる（③の 分子は、整数だけの 答えも あるので 空けてよい）
+      const need = q.kind === 'toMixed' ? ['whole'] : tw.slots;
+      const empty = need.find(k => !v[k]);
+      if (empty) {
+        tw.slot = empty;
+        twRenderAns();
+        twFb('□に 数を 入れてね', 'info');
+        return;
+      }
+      let ok;
+      if (q.kind === 'zu') ok = Number(v.den) === q.den && Number(v.num) === q.num;
+      else if (q.kind === 'toImproper') ok = Number(v.num) === q.den * q.whole + q.num;
+      else {
+        const W = Math.floor(q.num / q.den), R = q.num % q.den;
+        ok = Number(v.whole) === W && (R ? Number(v.num) === R : !v.num);
+      }
+      if (ok) twHit(); else twMiss('ng');
+    }
+    function twChoose(t) {
+      if (tw.locked || !tw.live) return;
+      if (t === tw.q.type) { twRenderChoices(t); twHit(); }
+      else { twRenderChoices(t); twMiss('ng'); }
+    }
+
+    function twHit() {
+      clearInterval(tw.timer);
+      tw.timer = null;
+      tw.locked = true;
+      tw.res[tw.i] = 'ok';
+      if (tw.q.kind !== 'name') twRenderAns({ vals: tw.input, cls: 'ok' });
+      twFb('○ せいかい！', 'ok');
+      twRenderHead();
+      tw.wait = setTimeout(() => {
+        tw.i++;
+        if (tw.i < TW_PER) { twLoadQ(); return; }
+        // 1階 クリア
+        const ov = document.getElementById('twOv');
+        ov.innerHTML = `<div class="tw-pop">🎉 ${tw.f}階 クリア！<small>つぎは ${tw.f + 1}階。時間が 少し みじかく なるよ</small></div>`;
+        ov.className = 'tw-ov show';
+        tw.wait = setTimeout(() => {
+          ov.className = 'tw-ov';
+          ov.innerHTML = '';
+          tw.f++;
+          twNewFloor();
+        }, 1500);
+      }, 650);
+    }
+
+    // まちがい・時間ぎれ：正しい答えを 見せて、けっかへ（責めない 言い方で）
+    function twMiss(reason) {
+      clearInterval(tw.timer);
+      tw.timer = null;
+      tw.locked = true;
+      tw.reason = reason;
+      tw.res[tw.i] = 'ng';
+      const q = tw.q, a = twAnswer(q);
+      let ansText;
+      if (q.kind === 'name') {
+        if (reason === 'time') twRenderChoices('-');
+        ansText = NAME_LABEL[q.type];
+      } else {
+        twRenderAns({ vals: a, cls: 'ans' });
+        ansText = q.kind === 'zu' ? `${a.num}/${a.den}`
+          : q.kind === 'toImproper' ? `${a.num}/${q.den}`
+          : a.num === '' ? `${a.whole}` : `${a.whole}と${a.num}/${q.den}`;
+      }
+      twFb((reason === 'time' ? '⏰ 時間ぎれ。' : 'おしい！') + ` 答えは ${ansText}`, 'ng');
+      twRenderHead();
+      document.getElementById('twCheckBtn').style.display = 'none';
+      document.getElementById('twEndBtn').style.display = '';
+    }
+
+    // 「◀ もどる」を 2回 おして やめたとき
+    function twStop() {
+      if (!tw.live) { prShow('home'); return; }
+      twClear();
+      tw.locked = true;
+      tw.reason = 'quit';
+      twEnd();
+    }
+
+    function twEnd() {
+      twClear();
+      tw.live = false;
+      // 「やめる？」の 表示を もとに もどす
+      clearTimeout(pr.backTimer);
+      pr.backTimer = null;
+      const back = document.getElementById('prBackBtn');
+      back.textContent = '◀ もどる';
+      back.classList.remove('armed');
+      const cleared = tw.f - 1;
+      const d = twLoad();
+      const old = d.best || 0;
+      d.play = (d.play || 0) + 1;
+      const newBest = cleared > old;
+      if (newBest) { d.best = cleared; d.date = prToday(); }
+      twSave(d);
+      twRenderStack();
+      const big = cleared ? `🗼 <b>${cleared}</b>階まで のぼった！` : '🗼 1階は もう少し！';
+      const rec = newBest ? (old ? `👑 さいこう きろく！（これまで ${old}階）` : '🌟 はじめての きろく！')
+        : old ? `さいこう ${old}階` : '';
+      const ov = document.getElementById('twOv');
+      ov.innerHTML = `<div class="tw-card">
+          <div class="tw-big">${big}</div>
+          ${rec ? `<div class="tw-rec">${rec}</div>` : ''}
+          <div class="pr-sub">${tw.reason === 'quit' ? 'とちゅうで やめたよ' : 'また ちょうせん しよう'}</div>
+          <div class="pr-result-btns">
+            ${twIsOpen() ? '<button class="pr-btn tw-purple" onclick="twStart()">もう一度 のぼる</button>' : ''}
+            <button class="pr-btn" onclick="prShow('home')">練習の メニューへ</button>
+          </div>
+        </div>`;
+      ov.className = 'tw-ov show';
+    }
+
+    function twBuildKeypad() {
+      const box = document.getElementById('twKeypad');
+      ['7', '8', '9', '4', '5', '6', '1', '2', '3', '', '0', 'del'].forEach(k => {
+        const b = document.createElement('button');
+        b.className = 'pr-key' + (k === 'del' ? ' small' : '');
+        b.textContent = k === 'del' ? 'けす' : k;
+        if (!k) b.style.visibility = 'hidden';
+        else b.onclick = () => twKey(k);
+        box.appendChild(b);
+      });
+    }
+
     /* ---- PCのキーボードでも入力できるようにする ---- */
     document.addEventListener('keydown', (e) => {
+      if (document.body.classList.contains('practice-on') && pr.screen === 'tower') {
+        // 🗼 とう：数字・けす・Enter（②は 1・2・3）
+        if (!tw.live || tw.locked) return;
+        if (tw.q && tw.q.kind === 'name') { if (/^[1-3]$/.test(e.key)) twChoose(NAME_ORDER[Number(e.key) - 1]); return; }
+        if (/^[0-9]$/.test(e.key)) twKey(e.key);
+        else if (e.key === 'Backspace') { e.preventDefault(); twKey('del'); }
+        else if (e.key === 'Enter') { e.preventDefault(); twCheck(); }
+        else if (e.key === 'Tab') {
+          e.preventDefault();
+          const i = tw.slots.indexOf(tw.slot);
+          if (tw.slots.length) twSelect(tw.slots[(i + 1) % tw.slots.length]);
+        }
+        return;
+      }
       if (!document.body.classList.contains('practice-on') || pr.screen !== 'quiz') return;
       if (pr.mode && pr.mode.id === 'name') {
         // ②：1・2・3キーで 真分数・仮分数・帯分数 をえらぶ
@@ -5327,6 +5890,7 @@
       applyMasks();
       renderAll();
       prBuildKeypad();
+      twBuildKeypad();
       // 開いたら、練習モードのメニューからはじめる
       //   ?mode=renshu：子ども用の入口（「先生モードへ」ボタンを出さない）
       //   ?mode=sensei：先生モードから直接はじめる（教員アプリポータルなどから開くとき）
