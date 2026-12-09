@@ -3266,7 +3266,9 @@
       tries: 0, hint: 0, usedHint: false, locked: false,
       slot: 'den', input: { num: '', den: '' }, picked: {}, m: null,
       phase: 'kari', tai: { whole: '', num: '' }, kariClean: true, kariFailed: false,  // ①★5
-      fb: { html: '', cls: '' }, backTimer: null
+      fb: { html: '', cls: '' }, backTimer: null,
+      // ①：分子と 分母の 両方を まちがえたら、2問 つづけて できるまで「タップして 数える」問題に する
+      zHelp: { on: false, streak: 0 }, qStep: false, qHelp: false, prevStep: false
     };
 
     /* ---- 記録 ---- */
@@ -3533,12 +3535,19 @@
       pr.qs = prMakeSet(level);
       pr.idx = 0;
       pr.results = [];
+      pr.prevStep = false;
       prShow('quiz');
       prLoadQuestion();
     }
 
     function prLoadQuestion() {
       const q = pr.qs[pr.idx];
+      // ① この問題を「タップして 数える」形に するか（はじめの2問 ＋ 分子・分母を 両方 まちがえた あと）
+      const isZu = pr.mode.id === 'zu';
+      pr.qHelp = isZu && pr.zHelp.on;
+      pr.qStep = isZu && ((pr.level !== 4 && pr.idx < PR_ZSTEP_COUNT) || pr.qHelp);
+      const wasStep = pr.prevStep;
+      pr.prevStep = pr.qStep;
       pr.tries = 0;
       pr.hint = 0;
       pr.usedHint = false;
@@ -3598,7 +3607,7 @@
       if (isStep) {
         prZInit();
         prMarks('', '');
-        prSetFb('', '');
+        if (pr.qHelp) prSetFb('タップして 1つずつ 数えて みよう', 'info'); else prSetFb('', '');
         document.getElementById('prActions').style.display = 'flex';
         document.getElementById('prNextBtn').style.display = 'none';
         prZDraw();
@@ -3615,8 +3624,8 @@
 
       prMarks('', '');
       prSetFb('', '');
-      // ★1〜★3：数えるステップが終わって、はじめての「図を見て答える」問題
-      if (pr.mode.id === 'zu' && pr.level !== 4 && pr.idx === PR_ZSTEP_COUNT) {
+      // 数えるステップが終わって、はじめての「図を見て答える」問題
+      if (isZu && wasStep) {
         prSetFb('ここからは、図を 見て 分数を 答えよう', 'info');
       }
       document.getElementById('prActions').style.display = 'flex';
@@ -3750,7 +3759,17 @@
     // ★1〜★3の「タップして数える」は、はじめの2問だけ。3問目からは図を見て分数を答える（2026-12-09 に 3問から 2問へ）
     const PR_ZSTEP_COUNT = 2;
     // ★5（帯分数でも 答えよう）も、はじめの2問は タップして数える（仮分数 → 帯分数）
-    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.level !== 4 && pr.idx < PR_ZSTEP_COUNT; }
+    // ★4は ふだん ステップなし。分子・分母を 両方 まちがえた あとは、どの★でも 数える形に なる（prLoadQuestion で きめる）
+    function prZIsStep() { return pr.mode && pr.mode.id === 'zu' && pr.qStep; }
+
+    // 「タップして 数える」に かわった 問題が おわったとき：2問 つづけて できたら もとに もどす
+    function prZHelpDone(r) {
+      if (!pr.qHelp) return '';
+      pr.zHelp.streak = r === 'ng' ? 0 : pr.zHelp.streak + 1;
+      if (pr.zHelp.streak < 2) return '';
+      pr.zHelp = { on: false, streak: 0 };
+      return pr.idx < PR_TOTAL - 1 ? '<br>2問 つづけて できたね！ つぎは 図を 見て 答えよう' : '';
+    }
 
     function prZMulti(q) { return q.num > q.den; }
 
@@ -4055,17 +4074,18 @@
         }
         const r = z.revealed ? 'ng' : pr.tries === 0 ? 'great' : 'ok';
         pr.results[pr.idx] = r;
+        const back = prZHelpDone(r);
         if (z.step === 4) {
           prTMarks(r === 'ng' ? '' : 'ok', r === 'ng' ? '' : 'ok');
           const why = `1が ${whole}こと ${prMf(1, q.den)} が ${rem}こで ${prMx(whole, rem, q.den)}`;
-          prSetFb(r === 'great' ? '○ せいかい！ ' + why : r === 'ok' ? '○ できた！ ' + why : 'こたえは ' + why, r === 'ng' ? 'show' : 'ok');
+          prSetFb((r === 'great' ? '○ せいかい！ ' + why : r === 'ok' ? '○ できた！ ' + why : 'こたえは ' + why) + back, r === 'ng' ? 'show' : 'ok');
           prFinishQuestion();
           prZDraw();
           return;
         }
         prMarks(r === 'ng' ? '' : 'ok', '');
         const msg = `${prMf(1, q.den)} が ${q.num}こ分で ${prMf(q.num, q.den)}`;
-        prSetFb(r === 'great' ? '○ せいかい！ ' + msg : r === 'ok' ? '○ できた！ ' + msg : 'こたえは ' + msg, r === 'ng' ? 'show' : 'ok');
+        prSetFb((r === 'great' ? '○ せいかい！ ' + msg : r === 'ok' ? '○ できた！ ' + msg : 'こたえは ' + msg) + back, r === 'ng' ? 'show' : 'ok');
         prFinishQuestion();
         prZDraw();
         return;
@@ -4502,6 +4522,8 @@
       const okN = n === q.num;
       const okD = d === q.den;
       prMarks(okN ? 'ok' : 'ng', okD ? 'ok' : 'ng');
+      // 分子と 分母の 両方を まちがえたら、つぎの 問題から「タップして 数える」形に する
+      if (!okN && !okD && pr.mode.id === 'zu') pr.zHelp = { on: true, streak: 0 };
 
       if (okN && okD && pr.mode.id === 'zu' && pr.level === 5) {
         prToTai(`○ せいかい！ ${prMf(q.num, q.den)} だね。こんどは 帯分数に しよう`, 'ok');
