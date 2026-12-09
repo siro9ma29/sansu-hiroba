@@ -1476,6 +1476,20 @@
       .pr-key { height: 48px; }
       .pr-menu { grid-template-columns: minmax(240px, 420px); }
     }
+    /* 先生用テストモード（九九チャレンジと 同じ：バージョンの 文字を 3びょう いないに 5回 タッチ → パスワード） */
+    .pr-ver { font-size: 13px; font-weight: 800; color: #94a3b8; padding: 4px 8px; border: 2px solid transparent; border-radius: 8px; cursor: default; -webkit-user-select: none; user-select: none; }
+    .pr-ver.testing { color: #ffffff; background: #e03131; border-color: #e03131; }
+    .tm-ov { position: fixed; inset: 0; z-index: 300; background: rgba(15, 23, 42, 0.55); display: flex; align-items: center; justify-content: center; }
+    .tm-box { background: #ffffff; border-radius: 14px; padding: 14px 16px; width: min(92vw, 440px); max-height: 92vh; overflow: auto; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4); }
+    .tm-box h2 { margin: 0 0 6px; text-align: center; color: #c92a2a; font-size: 22px; }
+    .tm-box p { margin: 6px 0; font-size: 15px; line-height: 1.5; }
+    .tm-box input { font: inherit; font-size: 22px; width: 100%; box-sizing: border-box; padding: 8px; border: 2px solid #adb5bd; border-radius: 8px; text-align: center; letter-spacing: 0.3em; }
+    .tm-box button { font: inherit; font-size: 16px; font-weight: 800; border: none; border-radius: 8px; padding: 10px 8px; margin: 3px 0; width: 100%; cursor: pointer; background: #e7f5ff; color: #1864ab; }
+    .tm-box button.warn { background: #fff4e6; color: #d9480f; }
+    .tm-box button.back { background: #ebfbee; color: #2b8a3e; }
+    .tm-box button.close { background: #f1f3f5; color: #495057; }
+    .tm-box button:disabled { opacity: 0.4; cursor: default; }
+    .tm-msg { min-height: 22px; font-size: 15px; font-weight: 800; color: #2b8a3e; text-align: center; }
     /* 🗼 分数の とう（きょうの 🌸が 4つ そろった日だけ 入れる） */
     .pr-tarrow { align-self: center; font-size: 20px; color: #cbd5e1; }
     .pr-tbox.tw-gate { width: 108px; appearance: none; font-family: inherit; cursor: default; padding: 0; }
@@ -1862,6 +1876,7 @@
     <div class="pr-bar">
       <button class="pr-btn" id="prBackBtn" onclick="prBack()">◀ もどる</button>
       <div class="pr-title" id="prTitle">分数の 練習</div>
+      <span class="pr-ver" id="prVer">v1.0</span>
       <button class="pr-btn" id="prTeacherBtn" onclick="closePractice()">先生モードへ</button>
     </div>
 
@@ -3298,7 +3313,8 @@
       const n = prDayCount(day);
       const boxes = PR_MODES.map(m => {
         const st = day[m.id];
-        if (st && st.pass) return `<div class="pr-tbox done${m.id === newId ? ' new' : ''}"><span class="ic">🌸</span>${m.no} ${'★'.repeat(st.lv)}</div>`;
+        // ★が 4つ以上は わくに 入らないので「★5」のように 書く
+        if (st && st.pass) return `<div class="pr-tbox done${m.id === newId ? ' new' : ''}"><span class="ic">🌸</span>${m.no} ${st.lv >= 4 ? '★' + st.lv : '★'.repeat(st.lv)}</div>`;
         if (st) return `<div class="pr-tbox tried"><span class="ic">✏️</span>${m.no}</div>`;
         return `<div class="pr-tbox"><span class="ic">${m.no}</span>まだ</div>`;
       }).join('');
@@ -5848,6 +5864,129 @@
       });
     }
 
+    /* =========================================================================
+       先生用テストモード（動作確認用。九九チャレンジ v3.23 と 同じ しくみ）
+       ・練習の 画面の 右上の バージョン（v1.0）を 3びょう いないに 5回 タッチ → パスワード → テストメニュー
+       ・さいしょに データを かえる まえに、いまの 記録（bunsu-builder_ で はじまる キー ぜんぶ）を TM_BAK_KEY に 1回だけ 保存。
+         「もとの 記録に もどす」で その 時点に もどる。保存が ある あいだは バージョンが 赤く「🧪 テスト中」
+       ========================================================================= */
+    const TM_PASS = '9981';                       // パスワード（かえる ときは ここだけ）
+    const TM_BAK_KEY = 'bunsu-builder_testbak';
+    const TM_VER = 'v1.0';
+    function tmHasBak() { try { return localStorage.getItem(TM_BAK_KEY) !== null; } catch (e) { return false; } }
+    function tmBadge() {
+      const v = document.getElementById('prVer'), t = tmHasBak();
+      v.classList.toggle('testing', t);
+      v.textContent = t ? '🧪 テスト中' : TM_VER;
+    }
+    function tmKeys() {
+      const r = [];
+      try {
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i);
+          if (k && k.indexOf('bunsu-builder_') === 0 && k !== TM_BAK_KEY) r.push(k);
+        }
+      } catch (e) { /* 読めなくても続ける */ }
+      return r;
+    }
+    function tmBackup() {
+      if (tmHasBak()) return true;
+      try {
+        const o = {};
+        tmKeys().forEach(k => { o[k] = localStorage.getItem(k); });
+        localStorage.setItem(TM_BAK_KEY, JSON.stringify({ at: new Date().toLocaleString(), data: o }));
+        return true;
+      } catch (e) { return false; }
+    }
+    function tmRestore() {
+      try {
+        const b = JSON.parse(localStorage.getItem(TM_BAK_KEY) || 'null');
+        if (!b || !b.data) return false;
+        tmKeys().forEach(k => localStorage.removeItem(k));
+        Object.keys(b.data).forEach(k => localStorage.setItem(k, b.data[k]));
+        localStorage.removeItem(TM_BAK_KEY);
+        return true;
+      } catch (e) { return false; }
+    }
+    // きょうの ①〜④を ぜんぶ 🌸に（いちばん 上の ★で 合格した ことに する）→ 🗼 とうが ひらく
+    function tmAllDone() {
+      const log = prDayLoad(), today = prToday();
+      log[today] = log[today] || {};
+      PR_MODES.forEach(m => {
+        const top = m.levels.length, levels = [];
+        for (let lv = 1; lv <= top; lv++) levels.push(lv);
+        log[today][m.id] = { pass: true, lv: top, passLv: levels };
+      });
+      prDaySave(log);
+    }
+    function tmTodayClear() { const log = prDayLoad(); delete log[prToday()]; prDaySave(log); }
+    function tmTowerClear() { try { localStorage.removeItem(TW_KEY); } catch (e) { /* けせなくても続ける */ } }
+
+    function tmOverlay() {
+      const ov = document.createElement('div');
+      ov.className = 'tm-ov';
+      document.body.appendChild(ov);
+      return ov;
+    }
+    function tmRefresh() {
+      tmBadge();
+      if (pr.screen === 'home') prShow('home');
+      else if (pr.screen === 'level') prShow('level');
+    }
+    function tmOpen() {
+      if (document.querySelector('.tm-ov')) return;
+      const ov = tmOverlay();
+      ov.innerHTML = `<div class="tm-box"><h2>🔑 先生用</h2><p>パスワードを 入れてください</p>
+        <input type="password" inputmode="numeric" autocomplete="off" id="tmPw"><div class="tm-msg"></div>
+        <button type="button" id="tmOk">OK</button><button type="button" class="close" id="tmNo">とじる</button></div>`;
+      const pw = ov.querySelector('#tmPw'), msg = ov.querySelector('.tm-msg');
+      const ok = () => {
+        if (pw.value === TM_PASS) tmMenu(ov);
+        else { msg.textContent = 'ちがいます'; msg.style.color = '#c92a2a'; pw.value = ''; pw.focus(); }
+      };
+      ov.querySelector('#tmOk').addEventListener('click', ok);
+      pw.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') ok(); });
+      ov.querySelector('#tmNo').addEventListener('click', () => ov.remove());
+      setTimeout(() => pw.focus(), 50);
+    }
+    function tmMenu(ov) {
+      let bak = null;
+      try { bak = JSON.parse(localStorage.getItem(TM_BAK_KEY) || 'null'); } catch (e) { bak = null; }
+      ov.innerHTML = `<div class="tm-box"><h2>🧪 テストモード</h2>
+        <p>${bak ? '💾 ' + bak.at + ' の 記録を 保存 ずみ。<br>テストが おわったら「もとの 記録に もどす」を おしてください。'
+                 : 'データを かえる まえに、いまの 記録を 自動で 保存します。'}</p>
+        <button type="button" data-k="all">🌸 きょうの ①〜④を ぜんぶ 🌸に（🗼 分数の とうが ひらく）</button>
+        <button type="button" data-k="tower" class="warn">🗼 とうの さいこう 記録を けす</button>
+        <button type="button" data-k="today" class="warn">🔄 きょうの 🌸を まだ に もどす</button>
+        <div class="tm-msg"></div><hr>
+        <button type="button" data-k="back" class="back"${bak ? '' : ' disabled'}>↩️ もとの 記録に もどす（テスト おわり）</button>
+        <button type="button" data-k="close" class="close">とじる</button></div>`;
+      const msg = ov.querySelector('.tm-msg');
+      const run = (f, t) => {
+        if (!tmBackup()) { msg.textContent = '保存 できなかったので 中止しました'; return; }
+        f();
+        msg.textContent = '✅ ' + t;
+        ov.querySelector('[data-k="back"]').disabled = false;
+        tmRefresh();
+      };
+      ov.querySelector('[data-k="all"]').addEventListener('click', () => run(tmAllDone, 'きょうの ①〜④を ぜんぶ 🌸に しました'));
+      ov.querySelector('[data-k="tower"]').addEventListener('click', () => run(tmTowerClear, 'とうの 記録を けしました'));
+      ov.querySelector('[data-k="today"]').addEventListener('click', () => run(tmTodayClear, 'きょうの 🌸を まだ に もどしました'));
+      ov.querySelector('[data-k="back"]').addEventListener('click', () => {
+        msg.textContent = tmRestore() ? '↩️ もとの 記録に もどしました' : 'もどせませんでした';
+        tmRefresh();
+        setTimeout(() => ov.remove(), 700);
+      });
+      ov.querySelector('[data-k="close"]').addEventListener('click', () => { ov.remove(); tmRefresh(); });
+    }
+    let tmTaps = [];
+    function tmTap() {
+      const now = Date.now();
+      tmTaps = tmTaps.filter(t => now - t < 3000);
+      tmTaps.push(now);
+      if (tmTaps.length >= 5) { tmTaps = []; tmOpen(); }
+    }
+
     /* ---- PCのキーボードでも入力できるようにする ---- */
     document.addEventListener('keydown', (e) => {
       if (document.body.classList.contains('practice-on') && pr.screen === 'tower') {
@@ -5891,6 +6030,8 @@
       renderAll();
       prBuildKeypad();
       twBuildKeypad();
+      document.getElementById('prVer').addEventListener('click', tmTap);
+      tmBadge();
       // 開いたら、練習モードのメニューからはじめる
       //   ?mode=renshu：子ども用の入口（「先生モードへ」ボタンを出さない）
       //   ?mode=sensei：先生モードから直接はじめる（教員アプリポータルなどから開くとき）
