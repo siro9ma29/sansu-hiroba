@@ -914,6 +914,36 @@
     .pr-nostamp { color: #cbd5e1; }
     .pr-soon { font-size: 16px; letter-spacing: 0; color: var(--text-sub); font-weight: 800; }
 
+    /* きょうの カード（毎日 ①〜④の 4つに 🌸を あつめる）と、8日の カード */
+    .pr-today {
+      background: #ffffff; border: 3px solid #f472b6; border-radius: 18px;
+      padding: 10px 22px; display: flex; flex-direction: column; align-items: center; gap: 8px;
+    }
+    .pr-today-h { font-size: 24px; font-weight: 900; }
+    .pr-today-h small { font-size: 18px; color: #be185d; margin-left: 8px; }
+    .pr-today-row { display: flex; gap: 12px; }
+    .pr-tbox {
+      width: 74px; height: 74px; border-radius: 14px; border: 3px dashed #cbd5e1;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      font-size: 15px; font-weight: 900; color: var(--text-sub); background: #f8fafc;
+    }
+    .pr-tbox .ic { font-size: 30px; line-height: 1.1; }
+    .pr-tbox.done { border: 3px solid #f472b6; background: #fdf2f8; color: #be185d; }
+    .pr-tbox.tried { border-color: #fbbf24; background: #fffbeb; }
+    .pr-tbox.new { animation: prPop 0.6s ease-out; }
+    @keyframes prPop { 0% { transform: scale(0.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
+    .pr-days { display: flex; gap: 6px; align-items: center; font-size: 15px; font-weight: 800; color: var(--text-sub); }
+    .pr-day {
+      width: 40px; height: 40px; border-radius: 10px; border: 2px solid #e2e8f0; background: #ffffff;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
+      font-size: 12px; font-weight: 800; color: var(--text-sub);
+    }
+    .pr-day b { font-size: 18px; }
+    .pr-day.full { border-color: #f472b6; background: #fdf2f8; }
+    .pr-day.now { outline: 3px solid #0ea5e9; outline-offset: 1px; }
+    .pr-card .today { letter-spacing: 0; font-size: 18px; font-weight: 900; color: var(--text-sub); }
+    .pr-card .today.done { color: #be185d; }
+
     /* ★をえらぶ */
     .pr-levels { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; }
     .pr-level {
@@ -1725,7 +1755,7 @@
 
     <!-- ホーム：練習をえらぶ -->
     <section class="pr-screen" id="prHome">
-      <div class="pr-h">分数の 練習</div>
+      <div class="pr-today" id="prToday"></div>
       <div class="pr-sub">やりたい 練習を えらんでね</div>
       <div class="pr-menu" id="prMenu"></div>
     </section>
@@ -1733,7 +1763,7 @@
     <!-- ★をえらぶ -->
     <section class="pr-screen" id="prLevel">
       <div class="pr-h" id="prLevelTitle"></div>
-      <div class="pr-sub">★を えらんでね（10問）　8問 できたら 🌸スタンプ</div>
+      <div class="pr-sub">★を えらんでね（10問）　8問 できたら きょうの 🌸</div>
       <div class="pr-levels" id="prLevels"></div>
     </section>
 
@@ -3097,6 +3127,58 @@
       return (d[modeId] && d[modeId][level]) || { best: 0, stamp: false, plays: 0 };
     }
 
+    /* ---- きょうの 🌸（8日間の 授業で、毎日 ①〜④の ぜんぶに 取り組むための しくみ） ----
+       ・🌸は その日だけ。つぎの日は また 4つとも 空になる（いちど とると「できた」気に なるのを ふせぐ）
+       ・どの★でも 8問 できたら、その練習に きょうの 🌸。やったけれど とどかなかったら ✏️
+       ・下の 8日の カードは、練習した日だけ 1つずつ すすむ（授業の ない日は とばす）
+       ・記録は localStorage「bunsu-builder_days」：{ 'YYYY-MM-DD': { zu: { lv, pass }, ... } } */
+    const PR_DAY_KEY = 'bunsu-builder_days';
+    const PR_DAYS = 8;
+    function prToday() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function prDayLoad() {
+      try { return JSON.parse(localStorage.getItem(PR_DAY_KEY)) || {}; } catch (e) { return {}; }
+    }
+    function prDaySave(data) {
+      try { localStorage.setItem(PR_DAY_KEY, JSON.stringify(data)); } catch (e) { /* 保存できなくても続ける */ }
+    }
+    // きょうの 練習ごとの ようす：{ pass: true/false, lv: 合格した いちばん上の★ }
+    function prDayStatus(modeId) {
+      const day = prDayLoad()[prToday()] || {};
+      return day[modeId] || null;
+    }
+    function prDayCount(day) { return PR_MODES.filter(m => day[m.id] && day[m.id].pass).length; }
+
+    // きょうの カード（ホームと 結果の 画面で 使う）。newId の わくは ぽんと 出す
+    function prTodayHtml(newId) {
+      const log = prDayLoad(), today = prToday(), day = log[today] || {};
+      const n = prDayCount(day);
+      const boxes = PR_MODES.map(m => {
+        const st = day[m.id];
+        if (st && st.pass) return `<div class="pr-tbox done${m.id === newId ? ' new' : ''}"><span class="ic">🌸</span>${m.no} ${'★'.repeat(st.lv)}</div>`;
+        if (st) return `<div class="pr-tbox tried"><span class="ic">✏️</span>${m.no}</div>`;
+        return `<div class="pr-tbox"><span class="ic">${m.no}</span>まだ</div>`;
+      }).join('');
+      // 8日の カード：練習した日を じゅんに ならべる（きょうは まだ やっていなくても 1日として 見せる）
+      const dates = Object.keys(log).filter(k => log[k] && Object.keys(log[k]).length).sort();
+      if (!dates.includes(today)) dates.push(today);
+      const shown = dates.slice(-PR_DAYS);
+      const offset = dates.length - shown.length;
+      let days = '';
+      for (let i = 0; i < PR_DAYS; i++) {
+        const k = shown[i];
+        if (!k) { days += `<div class="pr-day">${offset + i + 1}日目<b>&nbsp;</b></div>`; continue; }
+        const c = prDayCount(log[k] || {});
+        days += `<div class="pr-day${c === 4 ? ' full' : ''}${k === today ? ' now' : ''}">${offset + i + 1}日目<b>${c === 4 ? '🌸' : c + '/4'}</b></div>`;
+      }
+      const msg = n === 4 ? 'ぜんぶ できた！ また あした！' : `あと ${4 - n}つ`;
+      return `<div class="pr-today-h">きょうの 🌸<small>${msg}</small></div>
+        <div class="pr-today-row">${boxes}</div>
+        <div class="pr-days">${days}</div>`;
+    }
+
     /* ---- 画面の切りかえ ---- */
     function openPractice() {
       document.body.classList.add('practice-on');
@@ -3151,15 +3233,17 @@
     function prRenderMenu() {
       const box = document.getElementById('prMenu');
       box.innerHTML = '';
+      document.getElementById('prToday').innerHTML = prTodayHtml();
       PR_MODES.forEach(m => {
         const b = document.createElement('button');
         b.className = 'pr-card';
         b.disabled = !m.ready;
         let stamps = '';
         if (m.ready) {
-          for (let lv = 1; lv <= m.levels.length; lv++) {
-            stamps += prRecord(m.id, lv).stamp ? '🌸' : '<span class="pr-nostamp">○</span>';
-          }
+          const st = prDayStatus(m.id);
+          stamps = st && st.pass ? `<span class="today done">きょう 🌸（${'★'.repeat(st.lv)}）</span>`
+            : st ? '<span class="today">きょう ✏️ もう少し</span>'
+            : '<span class="today">きょう まだ</span>';
         } else {
           stamps = '<span class="pr-soon">じゅんびちゅう</span>';
         }
@@ -3178,9 +3262,10 @@
         const rec = prRecord(m.id, lv);
         const b = document.createElement('button');
         b.className = 'pr-level';
-        const recText = rec.plays
-          ? `さいこう ${rec.best} / ${PR_TOTAL} ${rec.stamp ? '🌸' : ''}`
-          : 'まだ やっていないよ';
+        const day = prDayStatus(m.id);
+        const todayPass = day && day.passLv && day.passLv.includes(lv);
+        const recText = (rec.plays ? `さいこう ${rec.best} / ${PR_TOTAL}` : 'まだ やっていないよ')
+          + (todayPass ? '<br>きょう 🌸' : '');
         b.innerHTML = `<span class="stars">${'★'.repeat(lv)}</span>
           <span class="desc">${m.levels[lv - 1]}</span>
           <span class="desc2">${m.levelSub[lv - 1]}</span>
@@ -4335,10 +4420,26 @@
       data[mid][pr.level] = rec;
       prSave(data);
 
+      // きょうの 🌸
+      const log = prDayLoad(), today = prToday();
+      log[today] = log[today] || {};
+      const before = log[today][mid] || null;
+      const st = before || { pass: false, lv: 0, passLv: [] };
+      st.passLv = st.passLv || [];
+      if (pass) {
+        st.pass = true;
+        st.lv = Math.max(st.lv || 0, pr.level);
+        if (!st.passLv.includes(pr.level)) st.passLv.push(pr.level);
+      }
+      log[today][mid] = st;
+      prDaySave(log);
+      const firstToday = pass && !(before && before.pass);
+      const n = prDayCount(log[today]);
+
       let stampText;
-      if (pass && !old.stamp) stampText = '🌸 スタンプ ゲット！';
-      else if (pass) stampText = '🌸 スタンプ（もう もっているよ）';
-      else stampText = `あと ${PR_PASS - correct}こで 🌸スタンプ！`;
+      if (firstToday) stampText = n === 4 ? '🌸 きょうの 🌸が ぜんぶ そろった！' : '🌸 きょうの 🌸 ゲット！';
+      else if (pass) stampText = '🌸 きょうの 🌸（もう もっているよ）';
+      else stampText = `あと ${PR_PASS - correct}問で きょうの 🌸`;
 
       let bestText;
       if (old.plays === 0) bestText = '🌟 はじめての きろく！';
@@ -4349,16 +4450,15 @@
         `<div class="pr-dot ${r}">${r === 'great' ? '◎' : r === 'ok' ? '○' : '△'}</div>`).join('');
 
       document.getElementById('prResult').innerHTML = `
-        <div class="pr-h">${'★'.repeat(pr.level)} おわり！</div>
-        <div class="pr-big">せいかい <b>${correct}</b> / ${PR_TOTAL}</div>
+        <div class="pr-h">${'★'.repeat(pr.level)} おわり！　せいかい <b>${correct}</b> / ${PR_TOTAL}</div>
         <div class="pr-progress">${dots}</div>
-        <div class="pr-sub">◎ 1回で せいかい：${great}こ　○ ヒントで せいかい：${correct - great}こ</div>
+        <div class="pr-sub">◎ 1回で せいかい：${great}こ　○ ヒントで せいかい：${correct - great}こ　／　${bestText}</div>
         <div class="pr-stamp">${stampText}</div>
-        <div class="pr-sub">${bestText}</div>
+        <div class="pr-today">${prTodayHtml(firstToday ? mid : null)}</div>
         <div class="pr-result-btns">
           <button class="pr-btn primary" onclick="prStart(${pr.level})">もう一度</button>
           <button class="pr-btn" onclick="prShow('level')">★を えらぶ</button>
-          <button class="pr-btn" onclick="prShow('home')">はじめに もどる</button>
+          <button class="pr-btn" onclick="prShow('home')">ほかの 練習へ</button>
         </div>`;
       prShow('result');
     }
