@@ -1508,6 +1508,14 @@
     }
     .tw-fl small { font-size: 12px; }
     .tw-fl.done { background: #bbf7d0; border-color: #16a34a; color: #166534; }
+    .tw-fl.gate { border: 3px solid #b45309; }
+    .tw-fl.gate:not(.done):not(.now) { background: #fff7ed; color: #b45309; }
+    .tw-gtag { display: inline-block; margin-right: 8px; padding: 0 10px; border-radius: 999px; background: #b45309; color: #ffffff; font-size: 0.8em; vertical-align: middle; }
+    .tw-pop.gate { border-color: #b45309; background: #fff7ed; color: #b45309; }
+    .tw-card .tw-title { font-size: 20px; color: #b45309; }
+    .tw-card .tw-title.new { font-size: 26px; animation: prPop 0.6s ease-out; }
+    #prTower.gate2 .pr-svgwrap { flex: 1.2; }
+    #prTower.gate2 .pr-bigfrac { flex: 1; }
     .tw-fl.now { background: #fde68a; border-color: #f59e0b; color: #92400e; transform: scale(1.08); box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.35); }
     .tw-left { display: flex; flex-direction: column; gap: 8px; min-height: 0; min-width: 0; }
     .tw-right { display: flex; flex-direction: column; gap: 10px; min-height: 0; min-width: 0; }
@@ -5484,6 +5492,9 @@
        ・③④も 分母と 分子を 入れる（分母は はじめから 入れておかない。2026-12-09）
        ・上の階ほど 1問の 時間が みじかく なり、数も 大きく なる（1〜3階／4〜6階／7階から の 3だん）
        ・1回 まちがえたら（時間ぎれも）おわり。正しい答えを 見せてから けっかへ
+       ・🚪 関門（2026-12-10）：5階ごと（5・10・15…階）。上限は なし。2だん問題 2問（図を 見て 仮分数 → その 仮分数を 帯分数）。
+           時間は だんごとに はかる（1だんめ＝①、2だんめ＝③の 時間）。まちがえたら ふつうと 同じく おわり（ふくしゅうは まちがえた だんの 種類）。
+           こえると しょうごう（TW_TITLES）が かわり、空の 色も 5階ずつ かわる。とうの 関門の 階は 🚪 で 見せる
        ・記録は localStorage「bunsu-builder_tower」：{ best: のぼった 階の さいこう, date: その日, play: 回数,
            warm: ウォーミングアップを すませた 日, review: { kind: ふくしゅうする 練習, lv: ★ } }
        ========================================================================= */
@@ -5497,6 +5508,11 @@
       toImproper: { s0: 30, step: 2,   min: 10 }
     };
     const TW_KINDS = ['zu', 'name', 'toMixed', 'toImproper'];
+    // 🚪 関門：5階ごと（5・10・15…階）。2だん問題（図を 見て 仮分数 → その 仮分数を 帯分数）を TW_GATE_PER 問
+    const TW_GATE = 5, TW_GATE_PER = 2;
+    // 関門を こえるごとに かわる しょうごう（さいごの ものは そのあとも ずっと 同じ）
+    const TW_TITLES = ['分数みならい', '分数名人', '分数の 達人', '分数はかせ', '分数の 王さま', 'でんせつの 分数王'];
+    let tmFloor = 0;  // 先生用テストモード：つぎの とうを この 階から はじめる（1回だけ）
     const tw = { warm: false, miss: [], live: false, f: 1, i: 0, order: [], q: null, input: {}, slots: [], slot: '', locked: false, t0: 0, limit: 0, timer: null, wait: null, res: [], reason: '' };
 
     function twLoad() { try { return JSON.parse(localStorage.getItem(TW_KEY)) || {}; } catch (e) { return {}; } }
@@ -5528,6 +5544,13 @@
       return { kind: q.kind, lv };
     }
     function twTier(f) { return f <= 3 ? 1 : f <= 6 ? 2 : 3; }
+    function twIsGate(f) { return !tw.warm && f % TW_GATE === 0; }
+    function twPer() { return twIsGate(tw.f) ? TW_GATE_PER : TW_PER; }
+    // のぼった 階から しょうごうを きめる（5階 未満は なし）
+    function twTitle(floors) {
+      const n = Math.floor((floors || 0) / TW_GATE);
+      return n ? TW_TITLES[Math.min(n, TW_TITLES.length) - 1] : '';
+    }
     function twLimitMs(kind, f) { const t = TW_TIME[kind]; return Math.round(Math.max(t.min, t.s0 - (f - 1) * t.step) * 10) * 100; }
 
     // きょうの カードの 右はしの 入口（twState で かわる）
@@ -5544,6 +5567,15 @@
     /* ---- 問題づくり（階が 上がるほど 数が 大きく なる） ---- */
     function twMakeQ(kind, f) {
       const tier = twTier(f);
+      if (kind === 'gate') {
+        // 🚪 関門の 1だんめ：1より 大きい（整数に ならない）分数の 図。2だんめで 帯分数に する
+        const shape = prPick(tier === 1 ? ['circle', 'tape', 'beaker'] : ['circle', 'tape', 'beaker', 'numberline']);
+        const den = prRand(2, tier === 1 ? 6 : (tier === 3 && shape === 'numberline') ? 10 : 8);
+        const units = tier === 1 ? 2 : 3;
+        let num;
+        do { num = prRand(den + 1, den * units - 1); } while (num % den === 0);
+        return { kind: 'zu', gate: 1, shape, den, num };
+      }
       if (kind === 'zu') {
         // 1〜3階：円・テープ・ます、分母2〜6、2こめまで ／ 4階から：数直線も、分母2〜8、3こめまで ／ 7階から：数直線は分母10まで
         const shape = prPick(tier === 1 ? ['circle', 'tape', 'beaker'] : ['circle', 'tape', 'beaker', 'numberline']);
@@ -5581,7 +5613,8 @@
       twClear();
       tw.warm = false;
       tw.live = true;
-      tw.f = 1;
+      tw.f = tmFloor || 1;
+      tmFloor = 0;
       tw.reason = '';
       document.getElementById('twOv').className = 'tw-ov';
       document.getElementById('twOv').innerHTML = '';
@@ -5610,19 +5643,21 @@
     function twNewFloor() {
       const o = TW_KINDS.slice();
       for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
-      tw.order = o;
+      tw.order = twIsGate(tw.f) ? Array(TW_GATE_PER).fill('gate') : o;
       tw.i = 0;
       tw.res = [];
-      // のぼるほど 空の 色が かわる
-      const sky = tw.f <= 3 ? '#e0f2fe' : tw.f <= 6 ? '#ede9fe' : tw.f <= 9 ? '#fce7f3' : '#c7d2fe';
+      // 関門を こえるごとに 空の 色が かわる（5階ずつ）
+      const SKY = ['#e0f2fe', '#ede9fe', '#fce7f3', '#dcfce7', '#fef3c7', '#c7d2fe'];
+      const sky = SKY[Math.floor((tw.f - 1) / TW_GATE) % SKY.length];
       document.getElementById('prTower').style.setProperty('--tw-sky', sky);
       twRenderStack();
       twLoadQ();
     }
 
     /* ---- 1問 ---- */
-    function twLoadQ() {
-      const q = tw.q = twMakeQ(tw.order[tw.i], tw.f);
+    // next：関門の 2だんめ（1だんめと 同じ 分数を 帯分数に する）
+    function twLoadQ(next) {
+      const q = tw.q = next || twMakeQ(tw.order[tw.i], tw.f);
       tw.input = {};
       tw.locked = false;
       // 分母 → 分子 の じゅんに 入れる（①と 同じ）。③は 整数が さき
@@ -5636,13 +5671,18 @@
       document.getElementById('twKeypad').style.display = isName ? 'none' : '';
       document.getElementById('twChoices').style.display = isName ? '' : 'none';
       document.getElementById('twAns').style.display = isName ? 'none' : '';
-      document.getElementById('twFig').style.display = q.kind === 'zu' ? '' : 'none';
+      document.getElementById('twFig').style.display = q.kind === 'zu' || q.gate ? '' : 'none';
       document.getElementById('twBig').style.display = q.kind === 'zu' ? 'none' : '';
+      document.getElementById('prTower').classList.toggle('gate2', q.gate === 2);
 
       const qt = document.getElementById('twQ');
       const big = document.getElementById('twBig');
-      if (q.kind === 'zu') {
-        qt.innerHTML = (q.shape === 'numberline'
+      if (q.gate === 2) {
+        qt.innerHTML = `<span class="tw-gtag">🚪 2だんめ</span>その ${KARI}分数を 帯分数に しよう`;
+        big.innerHTML = '<div class="math-frac">' + buildFracHTML(q.num, q.den) + '</div><span class="tw-eq">＝</span>';
+        twDrawZu(q);
+      } else if (q.kind === 'zu') {
+        qt.innerHTML = (q.gate ? '<span class="tw-gtag">🚪 1だんめ</span>' : '') + (q.shape === 'numberline'
           ? '<span class="pr-red">●</span>の 目もりが 表す 分数は？'
           : '色の ついた ところは、何分の いくつ？')
           + (q.num > q.den ? `<span class="pr-qsub">（${KARI}分数で 答えよう）</span>` : '');
@@ -5655,7 +5695,7 @@
       } else if (q.kind === 'toMixed') {
         qt.innerHTML = `${KARI}分数を 帯分数に しよう`;
         big.innerHTML = '<div class="math-frac">' + buildFracHTML(q.num, q.den) + '</div><span class="tw-eq">＝</span>';
-        if (twTier(tw.f) === 3) document.getElementById('twNote').textContent = 'わりきれる ときは、整数だけ 入れよう';
+        if (twTier(tw.f) === 3 && !q.gate) document.getElementById('twNote').textContent = 'わりきれる ときは、整数だけ 入れよう';
       } else {
         qt.innerHTML = `帯分数を ${KARI}分数に しよう`;
         big.innerHTML = `<div class="math-frac"><span class="math-whole">${q.whole}</span>${buildFracHTML(q.num, q.den)}</div><span class="tw-eq">＝</span>`;
@@ -5732,9 +5772,9 @@
 
     function twRenderHead() {
       document.getElementById('twFloor').innerHTML = tw.warm ? '🔥 ウォーミングアップ'
-        : `🗼 ${tw.f}階<small>1問 ${twLimitMs(tw.q.kind, tw.f) / 1000}びょう</small>`;
+        : `${twIsGate(tw.f) ? '🚪' : '🗼'} ${tw.f}階${twIsGate(tw.f) ? ' 関門' : ''}<small>1問 ${twLimitMs(tw.q.kind, tw.f) / 1000}びょう</small>`;
       let d = '';
-      for (let i = 0; i < TW_PER; i++) {
+      for (let i = 0; i < twPer(); i++) {
         const r = tw.res[i];
         d += `<div class="tw-dot${r === 'ok' ? ' ok' : r === 'ng' ? ' ng' : i === tw.i ? ' now' : ''}">${r === 'ok' ? '○' : r === 'ng' ? '×' : ''}</div>`;
       }
@@ -5747,8 +5787,8 @@
       const top = Math.max(tw.f + 2, 7), bottom = Math.max(1, top - 9);
       let h = '<div class="tw-flag">🚩</div>';
       for (let f = top; f >= bottom; f--) {
-        const cls = f < tw.f ? ' done' : f === tw.f ? ' now' : '';
-        h += `<div class="tw-fl${cls}">${f === best ? '🏆' : ''}${f}<small>階</small></div>`;
+        const cls = (f < tw.f ? ' done' : f === tw.f ? ' now' : '') + (f % TW_GATE === 0 ? ' gate' : '');
+        h += `<div class="tw-fl${cls}">${f === best ? '🏆' : f % TW_GATE === 0 ? '🚪' : ''}${f}<small>階</small></div>`;
       }
       document.getElementById('twStack').innerHTML = h;
     }
@@ -5830,24 +5870,35 @@
       clearInterval(tw.timer);
       tw.timer = null;
       tw.locked = true;
+      const q = tw.q;
+      if (q.gate === 1) {
+        // 関門の 1だんめ：○を 出して、同じ 分数で 2だんめへ（●は 2だんめが できたら つける）
+        twRenderAns({ vals: tw.input, cls: 'ok' });
+        twFb('○ せいかい！ つぎは 帯分数に', 'ok');
+        tw.wait = setTimeout(() => twLoadQ({ kind: 'toMixed', gate: 2, shape: q.shape, den: q.den, num: q.num }), 900);
+        return;
+      }
       tw.res[tw.i] = 'ok';
-      if (tw.q.kind !== 'name') twRenderAns({ vals: tw.input, cls: 'ok' });
+      if (q.kind !== 'name') twRenderAns({ vals: tw.input, cls: 'ok' });
       twFb('○ せいかい！', 'ok');
       twRenderHead();
       tw.wait = setTimeout(() => {
         tw.i++;
-        if (tw.i < TW_PER) { twLoadQ(); return; }
+        if (tw.i < twPer()) { twLoadQ(); return; }
         if (tw.warm) { twWarmEnd(); return; }
-        // 1階 クリア
+        // 1階 クリア（関門の 階は とくべつな 画面）
+        const gate = twIsGate(tw.f);
         const ov = document.getElementById('twOv');
-        ov.innerHTML = `<div class="tw-pop">🎉 ${tw.f}階 クリア！<small>つぎは ${tw.f + 1}階。時間が 少し みじかく なるよ</small></div>`;
+        ov.innerHTML = gate
+          ? `<div class="tw-pop gate">🚪 ${tw.f}階の 関門 とっぱ！<small>しょうごう「${twTitle(tw.f)}」</small></div>`
+          : `<div class="tw-pop">🎉 ${tw.f}階 クリア！<small>つぎは ${tw.f + 1}階。${twIsGate(tw.f + 1) ? '🚪 関門だよ' : '時間が 少し みじかく なるよ'}</small></div>`;
         ov.className = 'tw-ov show';
         tw.wait = setTimeout(() => {
           ov.className = 'tw-ov';
           ov.innerHTML = '';
           tw.f++;
           twNewFloor();
-        }, 1500);
+        }, gate ? 2800 : 1500);
       }, 650);
     }
 
@@ -5989,10 +6040,16 @@
       const big = cleared ? `🗼 <b>${cleared}</b>階まで のぼった！` : '🗼 1階は もう少し！';
       const rec = newBest ? (old ? `👑 さいこう きろく！（これまで ${old}階）` : '🌟 はじめての きろく！')
         : old ? `さいこう ${old}階` : '';
+      // しょうごう：あたらしく もらったときは 大きく、それ いがいは いまの しょうごうを 出す
+      const ttl = twTitle(d.best), ttlNew = newBest && ttl && ttl !== twTitle(old);
+      const ttlHtml = ttlNew ? `<div class="tw-title new">🎖 あたらしい しょうごう「${ttl}」</div>`
+        : ttl ? `<div class="tw-title">🎖 しょうごう「${ttl}」</div>`
+        : `<div class="tw-title">5階の 🚪 関門を こえると しょうごうが もらえるよ</div>`;
       const ov = document.getElementById('twOv');
       ov.innerHTML = `<div class="tw-card">
           <div class="tw-big">${big}</div>
           ${rec ? `<div class="tw-rec">${rec}</div>` : ''}
+          ${ttlHtml}
           <div class="pr-sub">${tw.reason === 'quit' ? 'とちゅうで やめたよ'
             : d.review ? `🔧 ${twModeOf(d.review.kind).no}を 3問 ふくしゅう したら、また のぼれるよ` : 'また ちょうせん しよう'}</div>
           <div class="pr-result-btns">
@@ -6108,6 +6165,7 @@
         <p>${bak ? '💾 ' + bak.at + ' の 記録を 保存 ずみ。<br>テストが おわったら「もとの 記録に もどす」を おしてください。'
                  : 'データを かえる まえに、いまの 記録を 自動で 保存します。'}</p>
         <button type="button" data-k="all">🌸 きょうの ①〜④を ぜんぶ 🌸に（🗼 分数の とうが ひらく）</button>
+        <button type="button" data-k="gate">🚪 つぎの とうを 4階から はじめる（すぐ 5階の 関門）</button>
         <button type="button" data-k="tower" class="warn">🗼 とうの さいこう 記録を けす</button>
         <button type="button" data-k="today" class="warn">🔄 きょうの 🌸を まだ に もどす</button>
         <div class="tm-msg"></div><hr>
@@ -6122,6 +6180,7 @@
         tmRefresh();
       };
       ov.querySelector('[data-k="all"]').addEventListener('click', () => run(tmAllDone, 'きょうの ①〜④を ぜんぶ 🌸に しました'));
+      ov.querySelector('[data-k="gate"]').addEventListener('click', () => { tmFloor = 4; msg.textContent = '✅ つぎの とうは 4階から はじまります（記録は かわりません）'; });
       ov.querySelector('[data-k="tower"]').addEventListener('click', () => run(tmTowerClear, 'とうの 記録を けしました'));
       ov.querySelector('[data-k="today"]').addEventListener('click', () => run(tmTodayClear, 'きょうの 🌸を まだ に もどしました'));
       ov.querySelector('[data-k="back"]').addEventListener('click', () => {
