@@ -1511,6 +1511,22 @@
     .tw-fl.gate { border: 3px solid #b45309; }
     .tw-fl.gate:not(.done):not(.now) { background: #fff7ed; color: #b45309; }
     .tw-gtag { display: inline-block; margin-right: 8px; padding: 0 10px; border-radius: 999px; background: #b45309; color: #ffffff; font-size: 0.8em; vertical-align: middle; }
+    /* 🚪 関門の 階：夕やけの 空・パネルの わくが 光る */
+    #prTower.gate-floor { background: linear-gradient(180deg, #7c2d12 0%, #c2410c 45%, #fbbf24 100%); }
+    #prTower.gate-floor .tw-left > .pr-q { color: #ffffff; text-shadow: 0 2px 4px rgba(0, 0, 0, 0.35); }
+    #prTower.gate-floor .tw-left > .pr-q .pr-qsub { color: #fde68a; }
+    #prTower.gate-floor .pr-svgwrap, #prTower.gate-floor .pr-bigfrac, #prTower.gate-floor .tw-head, #prTower.gate-floor .tw-ansbox {
+      border-color: #f59e0b; animation: twGateGlow 1.6s ease-in-out infinite;
+    }
+    #prTower.gate-floor .tw-floorname { color: #b45309; }
+    @keyframes twGateGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0); } 50% { box-shadow: 0 0 14px 4px rgba(251, 191, 36, 0.75); } }
+    .tw-gate-in { text-align: center; color: #ffffff; font-weight: 900; animation: twGateIn 0.7s ease-out; }
+    .tw-gate-in .door { font-size: 110px; line-height: 1; display: block; animation: twDoor 1.2s ease-in-out infinite; }
+    .tw-gate-in .t { display: block; font-size: 48px; text-shadow: 0 3px 8px rgba(0, 0, 0, 0.45); }
+    .tw-gate-in small { display: block; margin-top: 10px; font-size: 24px; color: #fde68a; text-shadow: 0 2px 6px rgba(0, 0, 0, 0.45); }
+    .tw-ov.gate-in { background: rgba(67, 20, 7, 0.72); }
+    @keyframes twGateIn { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+    @keyframes twDoor { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
     .tw-pop.gate { border-color: #b45309; background: #fff7ed; color: #b45309; }
     .tw-card .tw-title { font-size: 20px; color: #b45309; }
     .tw-card .tw-title.new { font-size: 26px; animation: prPop 0.6s ease-out; }
@@ -5650,8 +5666,28 @@
       const SKY = ['#e0f2fe', '#ede9fe', '#fce7f3', '#dcfce7', '#fef3c7', '#c7d2fe'];
       const sky = SKY[Math.floor((tw.f - 1) / TW_GATE) % SKY.length];
       document.getElementById('prTower').style.setProperty('--tw-sky', sky);
+      const gate = twIsGate(tw.f);
+      document.getElementById('prTower').classList.toggle('gate-floor', gate);
       twRenderStack();
+      if (!gate) { twLoadQ(); return; }
+      // 🚪 関門の 階：はじめに 予告を 出してから 問題へ（予告の あいだは 時間を はからない）
       twLoadQ();
+      clearInterval(tw.timer);
+      tw.timer = null;
+      tw.locked = true;
+      const ov = document.getElementById('twOv');
+      ov.innerHTML = `<div class="tw-gate-in"><span class="door">🚪</span><span class="t">${tw.f}階は 関門！</span>
+        <small>図を 見て ${KARI}分数 → 帯分数 の 2だん問題が ${TW_GATE_PER}問</small></div>`;
+      ov.className = 'tw-ov show gate-in';
+      tw.wait = setTimeout(() => {
+        ov.className = 'tw-ov';
+        ov.innerHTML = '';
+        tw.locked = false;
+        tw.limit = twLimitMs(tw.q.kind, tw.f);
+        tw.t0 = performance.now();
+        twTick();
+        tw.timer = setInterval(twTick, 100);
+      }, 2600);
     }
 
     /* ---- 1問 ---- */
