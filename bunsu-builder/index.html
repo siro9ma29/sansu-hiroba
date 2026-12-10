@@ -932,15 +932,6 @@
     .pr-tbox.tried { border-color: #fbbf24; background: #fffbeb; }
     .pr-tbox.new { animation: prPop 0.6s ease-out; }
     @keyframes prPop { 0% { transform: scale(0.4); } 70% { transform: scale(1.15); } 100% { transform: scale(1); } }
-    .pr-days { display: flex; gap: 6px; align-items: center; font-size: 15px; font-weight: 800; color: var(--text-sub); }
-    .pr-day {
-      width: 40px; height: 40px; border-radius: 10px; border: 2px solid #e2e8f0; background: #ffffff;
-      display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05;
-      font-size: 12px; font-weight: 800; color: var(--text-sub);
-    }
-    .pr-day b { font-size: 18px; }
-    .pr-day.full { border-color: #f472b6; background: #fdf2f8; }
-    .pr-day.now { outline: 3px solid #0ea5e9; outline-offset: 1px; }
     .pr-card .today { letter-spacing: 0; font-size: 18px; font-weight: 900; color: var(--text-sub); }
     .pr-card .today.done { color: #be185d; }
 
@@ -3295,7 +3286,6 @@
        ・下の 8日の カードは、練習した日だけ 1つずつ すすむ（授業の ない日は とばす）
        ・記録は localStorage「bunsu-builder_days」：{ 'YYYY-MM-DD': { zu: { lv, pass }, ... } } */
     const PR_DAY_KEY = 'bunsu-builder_days';
-    const PR_DAYS = 8;
     function prToday() {
       const d = new Date();
       return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
@@ -3324,22 +3314,9 @@
         if (st) return `<div class="pr-tbox tried"><span class="ic">✏️</span>${m.no}</div>`;
         return `<div class="pr-tbox"><span class="ic">${m.no}</span>まだ</div>`;
       }).join('');
-      // 8日の カード：練習した日を じゅんに ならべる（きょうは まだ やっていなくても 1日として 見せる）
-      const dates = Object.keys(log).filter(k => log[k] && Object.keys(log[k]).length).sort();
-      if (!dates.includes(today)) dates.push(today);
-      const shown = dates.slice(-PR_DAYS);
-      const offset = dates.length - shown.length;
-      let days = '';
-      for (let i = 0; i < PR_DAYS; i++) {
-        const k = shown[i];
-        if (!k) { days += `<div class="pr-day">${offset + i + 1}日目<b>&nbsp;</b></div>`; continue; }
-        const c = prDayCount(log[k] || {});
-        days += `<div class="pr-day${c === 4 ? ' full' : ''}${k === today ? ' now' : ''}">${offset + i + 1}日目<b>${c === 4 ? '🌸' : c + '/4'}</b></div>`;
-      }
       const msg = n === 4 ? 'ぜんぶ できた！ 🗼 とうに ちょうせん できるよ' : `あと ${4 - n}つ`;  // とうの 入口は twGateHtml が きめる
       return `<div class="pr-today-h">きょうの 🌸<small>${msg}</small></div>
-        <div class="pr-today-row">${boxes}<span class="pr-tarrow">▶</span>${twGateHtml()}</div>
-        <div class="pr-days">${days}</div>`;
+        <div class="pr-today-row">${boxes}<span class="pr-tarrow">▶</span>${twGateHtml()}</div>`;
     }
 
     /* ---- 画面の切りかえ ---- */
