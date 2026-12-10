@@ -1494,6 +1494,8 @@
     .pr-tarrow { align-self: center; font-size: 20px; color: #cbd5e1; }
     .pr-tbox.tw-gate { width: 108px; appearance: none; font-family: inherit; cursor: default; padding: 0; }
     .pr-tbox.tw-gate small { font-size: 12px; font-weight: 800; }
+    .pr-tbox.tw-gate { line-height: 1.15; }
+    .pr-tbox.tw-gate.open.fix { border-color: #f97316; color: #c2410c; background: #fff7ed; box-shadow: 0 4px 0 #f97316; animation: none; }
     .pr-tbox.tw-gate.open {
       border: 3px solid #8b5cf6; background: #f5f3ff; color: #5b21b6; cursor: pointer;
       box-shadow: 0 4px 0 #8b5cf6; animation: twGlow 1.8s ease-in-out infinite; touch-action: manipulation;
@@ -1876,7 +1878,7 @@
     <div class="pr-bar">
       <button class="pr-btn" id="prBackBtn" onclick="prBack()">◀ もどる</button>
       <div class="pr-title" id="prTitle">分数の 練習</div>
-      <span class="pr-ver" id="prVer">v1.0</span>
+      <span class="pr-ver" id="prVer">v1.1</span>
       <button class="pr-btn" id="prTeacherBtn" onclick="closePractice()">先生モードへ</button>
     </div>
 
@@ -1956,7 +1958,7 @@
       </div>
     </section>
 
-    <!-- 🗼 分数の とう（きょうの 🌸が 4つ そろった日だけ） -->
+    <!-- 🗼 分数の とう（はじめは 🌸 4つで ひらく → 毎日 ウォーミングアップ → まちがえたら ふくしゅう） -->
     <section class="pr-tower" id="prTower">
       <div class="tw-side" id="twStack"></div>
       <div class="tw-left">
@@ -1978,7 +1980,7 @@
         <div class="pr-keypad" id="twKeypad"></div>
         <div class="tw-choices" id="twChoices"></div>
         <button class="pr-btn primary tw-btn" id="twCheckBtn" onclick="twCheck()">こたえる</button>
-        <button class="pr-btn tw-purple tw-btn" id="twEndBtn" style="display:none" onclick="twEnd()">けっかを 見る ▶</button>
+        <button class="pr-btn tw-purple tw-btn" id="twEndBtn" style="display:none" onclick="twAfterMiss()">けっかを 見る ▶</button>
       </div>
       <div class="tw-ov" id="twOv"></div>
     </section>
@@ -3244,6 +3246,7 @@
     const PR_KEY = 'bunsu-builder_practice';
     const PR_TOTAL = 5;   // 1回の問題数（2026-12-09 に 10問から 5問へ）
     const PR_PASS = 4;    // 🌸スタンプがもらえる正解数（5問中4問）
+    const PR_REVIEW_N = 3; // 🗼 とうで まちがえた ときの ミニふくしゅうの 問題数（3問 ぜんぶ できたら とうが また ひらく）
     const KARI = '<ruby>仮<rt>か</rt></ruby>';  // 「仮」は5年の漢字なのでルビをつける
     const PR_MODES = [
       { id: 'zu', no: '①', title: '図を見て 分数を 答えよう', ready: true,
@@ -3267,6 +3270,7 @@
       slot: 'den', input: { num: '', den: '' }, picked: {}, m: null,
       phase: 'kari', tai: { whole: '', num: '' }, kariClean: true, kariFailed: false,  // ①★5
       fb: { html: '', cls: '' }, backTimer: null,
+      review: false, total: PR_TOTAL,  // review：🗼 とうの ミニふくしゅう中（total＝その回の 問題数）
       // ①：分子と 分母の 両方を まちがえたら、2問 つづけて できるまで「タップして 数える」問題に する
       zHelp: { on: false, streak: 0 }, qStep: false, qHelp: false, prevStep: false
     };
@@ -3332,9 +3336,9 @@
         const c = prDayCount(log[k] || {});
         days += `<div class="pr-day${c === 4 ? ' full' : ''}${k === today ? ' now' : ''}">${offset + i + 1}日目<b>${c === 4 ? '🌸' : c + '/4'}</b></div>`;
       }
-      const msg = n === 4 ? 'ぜんぶ できた！ 🗼 とうに ちょうせん できるよ' : `あと ${4 - n}つ`;
+      const msg = n === 4 ? 'ぜんぶ できた！ 🗼 とうに ちょうせん できるよ' : `あと ${4 - n}つ`;  // とうの 入口は twGateHtml が きめる
       return `<div class="pr-today-h">きょうの 🌸<small>${msg}</small></div>
-        <div class="pr-today-row">${boxes}<span class="pr-tarrow">▶</span>${twGateHtml(n === 4)}</div>
+        <div class="pr-today-row">${boxes}<span class="pr-tarrow">▶</span>${twGateHtml()}</div>
         <div class="pr-days">${days}</div>`;
     }
 
@@ -3364,7 +3368,8 @@
       document.getElementById('prTitle').innerHTML = name === 'tower' ? '🗼 分数の とう'
         : (name === 'home' || !pr.mode)
         ? '分数の 練習'
-        : pr.mode.no + ' ' + pr.mode.title + (name === 'level' ? '' : '　' + '★'.repeat(pr.level));
+        : pr.mode.no + ' ' + pr.mode.title + (name === 'level' ? '' : '　' + '★'.repeat(pr.level))
+          + (pr.review && name === 'quiz' ? '　🔧 ふくしゅう' : '');
 
       if (name === 'home') prRenderMenu();
       if (name === 'level') prRenderLevels();
@@ -3386,11 +3391,11 @@
           return;
         }
         if (pr.screen === 'tower') { twStop('quit'); return; }
-        prShow('level');
+        prShow(pr.review ? 'home' : 'level');
         return;
       }
       if (pr.screen === 'level') prShow('home');
-      else if (pr.screen === 'result') prShow('level');
+      else if (pr.screen === 'result') prShow(pr.review ? 'home' : 'level');
     }
 
     function prRenderMenu() {
@@ -3509,7 +3514,7 @@
         } while (tries < 40 && list.some(p => p.type === q.type && p.whole === q.whole && p.num === q.num && p.den === q.den));
         list.push(q);
       });
-      return list;
+      return list.slice(0, pr.total);
     }
 
     function prMakeSet(level) {
@@ -3518,7 +3523,7 @@
       if (pr.mode.id === 'toImproper') return prMakeImpSet(level);
       const list = [];
       let guard = 0;
-      while (list.length < PR_TOTAL && guard < 500) {
+      while (list.length < pr.total && guard < 500) {
         guard++;
         const q = prMakeZu(level);
         // 同じ分数は1回に1度だけ。同じ図が続きすぎないようにする
@@ -3530,7 +3535,10 @@
       return list;
     }
 
-    function prStart(level) {
+    // review＝true：🗼 とうで まちがえた 種類の ミニふくしゅう（3問。ヒントも 使える。きょうの 🌸には かぞえない）
+    function prStart(level, review) {
+      pr.review = !!review;
+      pr.total = review ? PR_REVIEW_N : PR_TOTAL;
       pr.level = level;
       pr.qs = prMakeSet(level);
       pr.idx = 0;
@@ -3768,7 +3776,7 @@
       pr.zHelp.streak = r === 'ng' ? 0 : pr.zHelp.streak + 1;
       if (pr.zHelp.streak < 2) return '';
       pr.zHelp = { on: false, streak: 0 };
-      return pr.idx < PR_TOTAL - 1 ? '<br>2問 つづけて できたね！ つぎは 図を 見て 答えよう' : '';
+      return pr.idx < pr.total - 1 ? '<br>2問 つづけて できたね！ つぎは 図を 見て 答えよう' : '';
     }
 
     function prZMulti(q) { return q.num > q.den; }
@@ -4485,7 +4493,7 @@
     function prRenderProgress() {
       const box = document.getElementById('prProgress');
       box.innerHTML = '';
-      for (let i = 0; i < PR_TOTAL; i++) {
+      for (let i = 0; i < pr.total; i++) {
         const r = pr.results[i];
         const dot = document.createElement('div');
         dot.className = 'pr-dot' + (r ? ' ' + r : (i === pr.idx ? ' now' : ''));
@@ -4577,7 +4585,7 @@
       document.getElementById('prActions').style.display = 'none';
       const next = document.getElementById('prNextBtn');
       next.style.display = 'block';
-      next.textContent = pr.idx === PR_TOTAL - 1 ? '結果を 見る ▶' : '次の 問題 ▶';
+      next.textContent = pr.idx === pr.total - 1 ? '結果を 見る ▶' : '次の 問題 ▶';
       document.getElementById('prHintMsg').innerHTML = '';
       prRenderSlots();
       prRenderTai();
@@ -4587,12 +4595,13 @@
     function prNext() {
       if (!pr.locked) return;
       pr.idx++;
-      if (pr.idx >= PR_TOTAL) prShowResult();
+      if (pr.idx >= pr.total) prShowResult();
       else prLoadQuestion();
     }
 
     /* ---- 結果 ---- */
     function prShowResult() {
+      if (pr.review) { twReviewResult(); return; }
       const correct = pr.results.filter(r => r === 'great' || r === 'ok').length;
       const great = pr.results.filter(r => r === 'great').length;
       const data = prLoad();
@@ -4618,10 +4627,12 @@
       log[today][mid] = st;
       prDaySave(log);
       const firstToday = pass && !(before && before.pass);
+      // その 種類で 5問中4問 できたら、とうの ふくしゅう（同じ 種類）も すんだ ことに する
+      if (pass) { const tdat = twLoad(); if (tdat.review && tdat.review.kind === mid) { delete tdat.review; twSave(tdat); } }
       const n = prDayCount(log[today]);
 
       let stampText;
-      if (firstToday) stampText = n === 4 ? '🌸 きょうの 🌸が ぜんぶ そろった！ 🗼 分数の とうが ひらいたよ' : '🌸 きょうの 🌸 ゲット！';
+      if (firstToday) stampText = n === 4 ? '🌸 きょうの 🌸が ぜんぶ そろった！ 🗼 分数の とうに 入れるよ' : '🌸 きょうの 🌸 ゲット！';
       else if (pass) stampText = '🌸 きょうの 🌸（もう もっているよ）';
       else stampText = `あと ${PR_PASS - correct}問で きょうの 🌸`;
 
@@ -4663,7 +4674,7 @@
     function prMakeMixedSet(level) {
       // ★3は5問のうち1問を、答えが整数になる問題（6/3 など）にする
       const plan = [];
-      for (let i = 0; i < PR_TOTAL; i++) plan.push(level === 3 && i < 1);
+      for (let i = 0; i < pr.total; i++) plan.push(level === 3 && i < 1 && pr.total === PR_TOTAL);
       for (let i = plan.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
         [plan[i], plan[j]] = [plan[j], plan[i]];
@@ -5217,7 +5228,7 @@
     function prMakeImpSet(level) {
       const list = [];
       let guard = 0;
-      while (list.length < PR_TOTAL && guard < 400) {
+      while (list.length < pr.total && guard < 400) {
         guard++;
         const q = prMakeImpQ(level);
         // 同じ問題は1回に1度だけ（★1は10通りしかないので、足りないときだけ重ねる）
@@ -5484,13 +5495,20 @@
 
 
     /* =========================================================================
-       🗼 分数の とう（きょうの ①〜④の 🌸が 4つ そろった日だけ 入れる）
+       🗼 分数の とう
+       ・入り方（2026-12-10 に かえた。毎日 同じ ことの くりかえしで やる気が へらないように）
+           はじめて：その日の ①〜④の 🌸を 4つ そろえて ひらく（いちど ひらいたら、ずっと ひらいた まま）
+           毎日の 入口：その日 さいしょに「🔥 ウォーミングアップ」4問（①〜④が 1問ずつ・時間なし）。
+                        その日に 🌸を 4つ そろえた ときは、ウォーミングアップは なしで 入れる
+           まちがえたら：とう・ウォーミングアップで まちがえた 種類の「🔧 ふくしゅう」3問（練習モードの 画面で、ヒントも 使える）を
+                        ぜんぶ できるまで、とうは しまる。その 種類の 🌸を とったときも、ふくしゅうは すんだ ことに する
+           前から とうが ひらいていた 子（🌸 4つの 日が ある・とうの 記録が ある）は、ウォーミングアップから はじまる
        ・1階 4問（①〜④が 1問ずつ。じゅんばんは まぜる）。スモールステップ・ヒント・式の作業は なしで、答えだけ 入れる
        ・③④も 分母と 分子を 入れる（分母は はじめから 入れておかない。2026-12-09）
        ・上の階ほど 1問の 時間が みじかく なり、数も 大きく なる（1〜3階／4〜6階／7階から の 3だん）
        ・1回 まちがえたら（時間ぎれも）おわり。正しい答えを 見せてから けっかへ
-       ・つぎの日は、また 🌸を 4つ そろえてから 入る（毎日 ①〜④に 取り組む ねらいは そのまま）
-       ・記録は localStorage「bunsu-builder_tower」：{ best: のぼった 階の さいこう, date: その日, play: 回数 }
+       ・記録は localStorage「bunsu-builder_tower」：{ best: のぼった 階の さいこう, date: その日, play: 回数,
+           warm: ウォーミングアップを すませた 日, review: { kind: ふくしゅうする 練習, lv: ★ } }
        ========================================================================= */
     const TW_KEY = 'bunsu-builder_tower';
     const TW_PER = 4;  // 1階の 問題数
@@ -5502,21 +5520,48 @@
       toImproper: { s0: 30, step: 2,   min: 10 }
     };
     const TW_KINDS = ['zu', 'name', 'toMixed', 'toImproper'];
-    const tw = { live: false, f: 1, i: 0, order: [], q: null, input: {}, slots: [], slot: '', locked: false, t0: 0, limit: 0, timer: null, wait: null, res: [], reason: '' };
+    const tw = { warm: false, miss: [], live: false, f: 1, i: 0, order: [], q: null, input: {}, slots: [], slot: '', locked: false, t0: 0, limit: 0, timer: null, wait: null, res: [], reason: '' };
 
     function twLoad() { try { return JSON.parse(localStorage.getItem(TW_KEY)) || {}; } catch (e) { return {}; } }
     function twSave(d) { try { localStorage.setItem(TW_KEY, JSON.stringify(d)); } catch (e) { /* 保存できなくても続ける */ } }
-    function twIsOpen() { return prDayCount(prDayLoad()[prToday()] || {}) === PR_MODES.length; }
+    // いちど ひらいたか（🌸が 4つ そろった 日が ある・とうの 記録が ある）
+    function twUnlocked(d) {
+      if ((d.best || 0) > 0 || (d.play || 0) > 0) return true;
+      const log = prDayLoad();
+      return Object.keys(log).some(k => prDayCount(log[k] || {}) === PR_MODES.length);
+    }
+    // 'mission'（まだ ひらいていない）／'review'（ふくしゅう まち）／'warm'（きょうの ウォーミングアップ まち）／'open'
+    function twState() {
+      const d = twLoad();
+      if (!twUnlocked(d)) return 'mission';
+      if (d.review) return 'review';
+      const all4 = prDayCount(prDayLoad()[prToday()] || {}) === PR_MODES.length;
+      if (d.warm !== prToday() && !all4) return 'warm';
+      return 'open';
+    }
+    function twIsOpen() { return twState() === 'open'; }
+    function twModeOf(kind) { return PR_MODES.find(m => m.id === kind); }
+    // まちがえた 問題から、ふくしゅうする 練習と ★を きめる
+    function twReviewOf(q) {
+      let lv = 1;
+      if (q.kind === 'zu') lv = q.shape === 'numberline' ? 3 : q.num > q.den ? 2 : 1;
+      else if (q.kind === 'name') lv = (q.type === 'kari' && q.num % q.den === 0) || q.whole === 2 ? 2 : 1;
+      else if (q.kind === 'toMixed') lv = q.num % q.den === 0 ? 3 : q.num < q.den * 2 ? 1 : 2;
+      else lv = q.whole === 1 ? 1 : 2;
+      return { kind: q.kind, lv };
+    }
     function twTier(f) { return f <= 3 ? 1 : f <= 6 ? 2 : 3; }
     function twLimitMs(kind, f) { const t = TW_TIME[kind]; return Math.round(Math.max(t.min, t.s0 - (f - 1) * t.step) * 10) * 100; }
 
-    // きょうの カードの 右はしの 入口（🌸が 4つで ひらく）
-    function twGateHtml(open) {
-      const best = twLoad().best || 0;
+    // きょうの カードの 右はしの 入口（twState で かわる）
+    function twGateHtml() {
+      const d = twLoad(), st = twState();
+      const best = d.best || 0;
       const rec = best ? `<small>さいこう ${best}階</small>` : '';
-      return open
-        ? `<button class="pr-tbox tw-gate open" onclick="twOpen()"><span class="ic">🗼</span>とうへ${rec}</button>`
-        : `<button class="pr-tbox tw-gate" disabled><span class="ic">🔒</span>4つで ひらく${rec}</button>`;
+      if (st === 'open') return `<button class="pr-tbox tw-gate open" onclick="twOpen()"><span class="ic">🗼</span>とうへ${rec}</button>`;
+      if (st === 'warm') return `<button class="pr-tbox tw-gate open" onclick="twWarmStart()"><span class="ic">🔥</span>ウォーミング<br>アップ</button>`;
+      if (st === 'review') return `<button class="pr-tbox tw-gate open fix" onclick="twReviewStart()"><span class="ic">🔧</span>${twModeOf(d.review.kind).no} ふくしゅう<small>3問</small></button>`;
+      return `<button class="pr-tbox tw-gate" disabled><span class="ic">🔒</span>4つで ひらく${rec}</button>`;
     }
 
     /* ---- 問題づくり（階が 上がるほど 数が 大きく なる） ---- */
@@ -5555,7 +5600,23 @@
       twStart();
     }
     function twStart() {
+      if (!twIsOpen()) { prShow('home'); return; }
       twClear();
+      tw.warm = false;
+      tw.live = true;
+      tw.f = 1;
+      tw.reason = '';
+      document.getElementById('twOv').className = 'tw-ov';
+      document.getElementById('twOv').innerHTML = '';
+      twNewFloor();
+    }
+    // 🔥 ウォーミングアップ：1階と 同じ 4問（①〜④が 1問ずつ）。時間は なし。まちがえても 4問 さいごまで やる
+    function twWarmStart() {
+      if (twState() !== 'warm') { prShow('home'); return; }
+      prShow('tower');
+      twClear();
+      tw.warm = true;
+      tw.miss = [];
       tw.live = true;
       tw.f = 1;
       tw.reason = '';
@@ -5624,7 +5685,10 @@
       }
       twRenderAns();
       twRenderHead();
-      // 時間を はかる
+      // 時間を はかる（ウォーミングアップは 時間なし）
+      document.querySelector('#prTower .tw-timer').style.visibility = tw.warm ? 'hidden' : '';
+      document.getElementById('twStack').style.visibility = tw.warm ? 'hidden' : '';
+      if (tw.warm) return;
       tw.limit = twLimitMs(q.kind, tw.f);
       tw.t0 = performance.now();
       twTick();
@@ -5690,7 +5754,8 @@
     }
 
     function twRenderHead() {
-      document.getElementById('twFloor').innerHTML = `🗼 ${tw.f}階<small>1問 ${twLimitMs(tw.q.kind, tw.f) / 1000}びょう</small>`;
+      document.getElementById('twFloor').innerHTML = tw.warm ? '🔥 ウォーミングアップ'
+        : `🗼 ${tw.f}階<small>1問 ${twLimitMs(tw.q.kind, tw.f) / 1000}びょう</small>`;
       let d = '';
       for (let i = 0; i < TW_PER; i++) {
         const r = tw.res[i];
@@ -5795,6 +5860,7 @@
       tw.wait = setTimeout(() => {
         tw.i++;
         if (tw.i < TW_PER) { twLoadQ(); return; }
+        if (tw.warm) { twWarmEnd(); return; }
         // 1階 クリア
         const ov = document.getElementById('twOv');
         ov.innerHTML = `<div class="tw-pop">🎉 ${tw.f}階 クリア！<small>つぎは ${tw.f + 1}階。時間が 少し みじかく なるよ</small></div>`;
@@ -5829,12 +5895,102 @@
       twFb((reason === 'time' ? '⏰ 時間ぎれ。' : 'おしい！') + ` 答えは ${ansText}`, 'ng');
       twRenderHead();
       document.getElementById('twCheckBtn').style.display = 'none';
-      document.getElementById('twEndBtn').style.display = '';
+      const eb = document.getElementById('twEndBtn');
+      eb.style.display = '';
+      if (tw.warm) {
+        tw.miss.push(q);
+        eb.textContent = tw.i < TW_PER - 1 ? 'つぎの 問題 ▶' : 'おわり ▶';
+      } else {
+        // とうで まちがえたら、その 種類の ふくしゅうが すむまで とうを しめる（時間ぎれも おなじ）
+        const d = twLoad();
+        d.review = twReviewOf(q);
+        twSave(d);
+        eb.textContent = 'けっかを 見る ▶';
+      }
+    }
+    // まちがえた あとの ボタン：ウォーミングアップは つぎの 問題へ、とうは けっかへ
+    function twAfterMiss() {
+      if (!tw.warm) { twEnd(); return; }
+      tw.i++;
+      if (tw.i < TW_PER) twLoadQ(); else twWarmEnd();
+    }
+
+    function twResetBack() {
+      clearTimeout(pr.backTimer);
+      pr.backTimer = null;
+      const back = document.getElementById('prBackBtn');
+      back.textContent = '◀ もどる';
+      back.classList.remove('armed');
+    }
+
+    function twWarmEnd() {
+      twClear();
+      tw.live = false;
+      twResetBack();
+      const d = twLoad();
+      d.warm = prToday();
+      if (tw.miss.length) d.review = twReviewOf(tw.miss[0]);  // まちがえた うちの さいしょの 種類を ふくしゅう
+      twSave(d);
+      const ok = TW_PER - tw.miss.length;
+      const ov = document.getElementById('twOv');
+      const body = tw.miss.length
+        ? `<div class="tw-big">🔥 ${ok} / ${TW_PER} できた</div>
+           <div class="tw-rec">🔧 ${twModeOf(d.review.kind).no}を 3問 ふくしゅう したら、🗼 とうに 入れるよ</div>
+           <div class="pr-result-btns">
+             <button class="pr-btn tw-purple" onclick="twReviewStart()">🔧 ふくしゅう 3問へ</button>
+             <button class="pr-btn" onclick="prShow('home')">練習の メニューへ</button>
+           </div>`
+        : `<div class="tw-big">🔥 ${TW_PER} / ${TW_PER} ぜんぶ できた！</div>
+           <div class="tw-rec">じゅんび OK！ 🗼 とうに ちょうせん しよう</div>
+           <div class="pr-result-btns">
+             <button class="pr-btn tw-purple" onclick="twStart()">🗼 とうへ</button>
+             <button class="pr-btn" onclick="prShow('home')">練習の メニューへ</button>
+           </div>`;
+      ov.innerHTML = `<div class="tw-card">${body}</div>`;
+      ov.className = 'tw-ov show';
+    }
+
+    // 🔧 ふくしゅう：練習モードの 画面で 3問（ヒントや スモールステップも そのまま 使える）
+    function twReviewStart() {
+      const r = twLoad().review;
+      if (!r) { prShow('home'); return; }
+      twClear();
+      tw.live = false;
+      pr.mode = twModeOf(r.kind);
+      prStart(r.lv, true);
+    }
+    function twReviewResult() {
+      const total = pr.total;
+      const correct = pr.results.filter(r => r === 'great' || r === 'ok').length;
+      const done = correct === total;
+      if (done) { const d = twLoad(); delete d.review; twSave(d); }
+      const st = twState();
+      const dots = pr.results.map(r =>
+        `<div class="pr-dot ${r}">${r === 'great' ? '◎' : r === 'ok' ? '○' : '△'}</div>`).join('');
+      const msg = !done ? `あと ${total - correct}問。ヒントを 使っても いいよ。もう一度 やってみよう`
+        : st === 'open' ? '🔧 ふくしゅう できた！ 🗼 とうが また ひらいたよ'
+        : st === 'warm' ? '🔧 ふくしゅう できた！ 🔥 ウォーミングアップを したら とうに 入れるよ'
+        : '🔧 ふくしゅう できた！';
+      const go = !done ? `<button class="pr-btn primary" onclick="twReviewStart()">もう一度 ふくしゅう</button>`
+        : st === 'open' ? `<button class="pr-btn tw-purple" onclick="twOpen()">🗼 とうへ</button>`
+        : st === 'warm' ? `<button class="pr-btn tw-purple" onclick="twWarmStart()">🔥 ウォーミングアップへ</button>`
+        : st === 'review' ? `<button class="pr-btn primary" onclick="twReviewStart()">🔧 つぎの ふくしゅうへ</button>` : '';
+      document.getElementById('prResult').innerHTML = `
+        <div class="pr-h">🔧 ${pr.mode.no} ふくしゅう おわり！　せいかい <b>${correct}</b> / ${total}</div>
+        <div class="pr-progress">${dots}</div>
+        <div class="pr-stamp">${msg}</div>
+        <div class="pr-today">${prTodayHtml()}</div>
+        <div class="pr-result-btns">
+          ${go}
+          <button class="pr-btn" onclick="prShow('home')">練習の メニューへ</button>
+        </div>`;
+      prShow('result');
     }
 
     // 「◀ もどる」を 2回 おして やめたとき
     function twStop() {
       if (!tw.live) { prShow('home'); return; }
+      if (tw.warm) { twClear(); tw.live = false; prShow('home'); return; }  // ウォーミングアップは やめても 記録しない
       twClear();
       tw.locked = true;
       tw.reason = 'quit';
@@ -5844,12 +6000,7 @@
     function twEnd() {
       twClear();
       tw.live = false;
-      // 「やめる？」の 表示を もとに もどす
-      clearTimeout(pr.backTimer);
-      pr.backTimer = null;
-      const back = document.getElementById('prBackBtn');
-      back.textContent = '◀ もどる';
-      back.classList.remove('armed');
+      twResetBack();  // 「やめる？」の 表示を もとに もどす
       const cleared = tw.f - 1;
       const d = twLoad();
       const old = d.best || 0;
@@ -5865,9 +6016,11 @@
       ov.innerHTML = `<div class="tw-card">
           <div class="tw-big">${big}</div>
           ${rec ? `<div class="tw-rec">${rec}</div>` : ''}
-          <div class="pr-sub">${tw.reason === 'quit' ? 'とちゅうで やめたよ' : 'また ちょうせん しよう'}</div>
+          <div class="pr-sub">${tw.reason === 'quit' ? 'とちゅうで やめたよ'
+            : d.review ? `🔧 ${twModeOf(d.review.kind).no}を 3問 ふくしゅう したら、また のぼれるよ` : 'また ちょうせん しよう'}</div>
           <div class="pr-result-btns">
-            ${twIsOpen() ? '<button class="pr-btn tw-purple" onclick="twStart()">もう一度 のぼる</button>' : ''}
+            ${twIsOpen() ? '<button class="pr-btn tw-purple" onclick="twStart()">もう一度 のぼる</button>'
+              : twState() === 'review' ? '<button class="pr-btn tw-purple" onclick="twReviewStart()">🔧 ふくしゅう 3問へ</button>' : ''}
             <button class="pr-btn" onclick="prShow('home')">練習の メニューへ</button>
           </div>
         </div>`;
@@ -5894,7 +6047,7 @@
        ========================================================================= */
     const TM_PASS = '9981';                       // パスワード（かえる ときは ここだけ）
     const TM_BAK_KEY = 'bunsu-builder_testbak';
-    const TM_VER = 'v1.0';
+    const TM_VER = 'v1.1';
     function tmHasBak() { try { return localStorage.getItem(TM_BAK_KEY) !== null; } catch (e) { return false; } }
     function tmBadge() {
       const v = document.getElementById('prVer'), t = tmHasBak();
