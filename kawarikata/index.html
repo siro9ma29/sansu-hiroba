@@ -141,7 +141,66 @@ table.vt tr.mid td,table.vt tr.mid th{height:44px}
 .res{flex:1;max-width:760px;margin:0 auto;width:100%;display:flex;flex-direction:column;justify-content:center;text-align:center}
 .res h2{font-size:34px;margin:0}
 .res .row{font-size:20px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:6px 0;text-align:left}
-@media (max-width:900px),(orientation:portrait){#app{height:auto;min-height:100vh}.game{grid-template-columns:1fr}}
+
+/* ✨ぜんぶ・とうの 入口 */
+.kind.all{border-color:#f59f00}
+.kind.all.on{background:#fff9db;border-color:#f08c00}
+.kind.lock{color:var(--sub);background:var(--soft);font-size:17px}
+.ck{color:var(--ok);margin-left:6px;font-weight:bold}
+.twdoor{margin-top:4px}
+.tdoor{min-height:64px;min-width:340px;font-size:24px;font-weight:bold;border-radius:18px;border:3px solid var(--line);background:#fff;color:var(--sub);padding:8px 20px;box-shadow:0 4px 0 var(--line)}
+.tdoor small{display:block;font-size:15px;font-weight:normal;margin-top:2px}
+.tdoor.open{border-color:#7048e8;color:#5f3dc4;background:#f3f0ff;box-shadow:0 4px 0 #b197fc}
+.tdoor.fix{border-color:#f08c00;color:#d9480f;background:#fff4e6;box-shadow:0 4px 0 #ffc078}
+.tdoor:active{transform:translateY(3px);box-shadow:none}
+.ver{position:fixed;right:10px;bottom:8px;font-size:13px;color:#94a3b8;padding:4px 8px;cursor:default}
+/* 🗼 とう */
+.tower{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--sky);margin:-10px -14px;padding:10px 14px;transition:background .6s}
+.tower.gatefl{background:#0b0b0f}
+.tower.gatefl .twhead{color:#fde68a}
+.tower.gatefl .card{border-color:#f59f00;box-shadow:0 0 18px rgba(245,159,0,.5)}
+.twhead{font-size:26px;font-weight:bold}
+.twhead small{font-size:15px;color:var(--sub);margin-left:10px;font-weight:normal}
+.twtime{margin-left:auto;display:flex;align-items:center;gap:8px;font-size:18px;font-weight:bold}
+.tower.gatefl .twtime{color:#fff}
+.twbarw{width:260px;height:18px;border-radius:9px;background:#fff;border:2px solid var(--line);overflow:hidden}
+.twbar{height:100%;width:100%;background:#4dabf7;transition:width .1s linear}
+.twbar.low{background:#ff8787}
+.twbody{flex:1;min-height:0;display:grid;grid-template-columns:64px 1.1fr 1fr;gap:12px;margin-top:10px}
+.twstack{display:flex;flex-direction:column;gap:4px;justify-content:flex-end}
+.fl{height:40px;border-radius:8px;background:#fff;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-weight:bold;color:var(--sub);font-size:15px}
+.fl.done{background:#d3f9d8;border-color:#8ce99a;color:var(--ok)}
+.fl.now{background:#ffe066;border-color:#f59f00;color:#7a4b00;font-size:18px}
+.fl.gate{border-style:dashed}
+.twq .scene{font-size:21px;margin-bottom:10px}
+.twnum{font-size:16px;color:var(--sub);margin-bottom:4px}
+.twq table.vt td.dots{color:var(--sub);border-left-style:dashed;min-width:30px}
+.eq.small{font-size:24px;min-height:40px;margin:2px 0}
+.eq.small .tok.sym{font-size:26px}
+.unit2{font-size:22px}
+.twpop{position:fixed;inset:0;z-index:50;background:rgba(15,23,42,.45);display:flex;align-items:center;justify-content:center}
+.twpop>div{background:#fff;border-radius:22px;padding:26px 40px;text-align:center;animation:pop .4s ease-out;box-shadow:0 8px 30px rgba(0,0,0,.3)}
+.twpop .psign,.twpop .gsign{font-size:40px;font-weight:bold;margin-bottom:6px}
+.twpop small{font-size:19px;color:var(--sub)}
+.twpop.gatein{background:rgba(0,0,0,.85)}
+.twpop.gatein>div{background:#14141c;color:#fde68a;border:3px solid #f59f00}
+.gdoor{display:flex;justify-content:center;margin:12px auto;width:160px;height:130px;background:radial-gradient(circle,#fff3bf,#f59f00 70%);border-radius:80px 80px 6px 6px;overflow:hidden}
+.gdoor i{display:block;width:50%;height:100%;background:#5c3c00;border:3px solid #f59f00;animation:dopen 1.4s .6s ease-in forwards}
+.gdoor i:first-child{transform-origin:left;border-radius:80px 0 0 6px}
+.gdoor i:last-child{transform-origin:right;border-radius:0 80px 6px 0}
+@keyframes dopen{to{transform:scaleX(.08)}}
+.tm-ov{position:fixed;inset:0;z-index:300;background:rgba(15,23,42,.55);display:flex;align-items:center;justify-content:center}
+.tm-box{background:#fff;border-radius:14px;padding:14px 16px;width:min(92vw,440px);max-height:92vh;overflow:auto}
+.tm-box h2{margin:0 0 6px;text-align:center;color:#c92a2a;font-size:22px}
+.tm-box p{margin:6px 0;font-size:15px;line-height:1.5}
+.tm-box input{font:inherit;font-size:22px;width:100%;padding:8px;border:2px solid #adb5bd;border-radius:8px;text-align:center;letter-spacing:.3em}
+.tm-box button{font:inherit;font-size:16px;font-weight:bold;border:none;border-radius:8px;padding:10px 8px;margin:3px 0;width:100%;background:#e7f5ff;color:#1864ab}
+.tm-box button.warn{background:#fff4e6;color:#d9480f}
+.tm-box button.back{background:#ebfbee;color:#2b8a3e}
+.tm-box button.close{background:#f1f3f5;color:#495057}
+.tm-box button:disabled{opacity:.4}
+.tm-msg{min-height:22px;font-size:15px;font-weight:bold;color:#2b8a3e;text-align:center}
+@media (max-width:900px),(orientation:portrait){#app{height:auto;min-height:100vh}.game{grid-template-columns:1fr}.twbody{grid-template-columns:50px 1fr}.twa{grid-column:2}}
 </style>
 </head>
 <body>
@@ -281,8 +340,9 @@ const STEP_NAME = {table:'表', rule:'きまり', word:'言葉の式', conv:'□
 const RULE_OP = {sum:'+', diff:'-', prod:'/'};
 const RULE_ROW = {'+':'たすと', '-':'たす数', '/':'かける数'};
 
-function makeProblem(type, sc, level){
-  const p = {c: sc.gen()};
+function makeProblem(type, sc, level, opt){
+  opt = opt || {};
+  const p = {c: opt.c!=null ? opt.c : sc.gen()};
   const c = p.c;
   const f = type==='sum' ? x=>c-x : type==='diff' ? x=>x+c : x=>x*c;
   const nc = type==='sum' ? Math.min(6,c-1) : 6;
@@ -291,7 +351,9 @@ function makeProblem(type, sc, level){
   // 下の段は最初の数だけ入れておく。最後の数は入れない（先を見て「ふえる」と予想して入れてしまわないように）
   const last = cols.length-1;
   const blanks = level===1 ? cand : [last].concat(shuffle(cand.filter(i=>i!==last)).slice(0, level===2?2:1)).sort((a,b)=>a-b);
-  const qx = type==='sum' ? rand(7,c-1) : type==='diff' ? rand(8,15) : (sc.B==='代金' ? rand(7,9) : rand(7,12));
+  let qx = type==='sum' ? rand(7,c-1) : type==='diff' ? rand(8,15) : (sc.B==='代金' ? rand(7,9) : rand(7,12));
+  if(opt.cols){ cols.length = 0; opt.cols.forEach(v=>cols.push(v)); blanks.length = 0; }
+  if(opt.qx!=null) qx = opt.qx;
   return {type, sc, p, c, f, cols, blanks, filled:{}, sel:blanks[0],
     rule:{op:null, tried:[], vals:{}, done:false, bad:false}, ruleText:'',
     eq:{a:null, op:null, b:null, c:null}, wordStr:'', conv:{}, symStr:'',
@@ -299,16 +361,17 @@ function makeProblem(type, sc, level){
 }
 
 /* ===== 状態 ===== */
-const S = {screen:'title', level:1, kind:'all', probs:[], pi:0, si:0, target:null, kp:'', msg:null, hintLv:0, sel:null, stepDone:false};
+const S = {screen:'title', level:1, kind:'sum', review:false, probs:[], pi:0, si:0, target:null, kp:'', msg:null, hintLv:0, sel:null, stepDone:false};
 const P = () => S.probs[S.pi];
 const step = () => STEPS[S.level][S.si];
 const nm = (k, P) => k==='x' ? P.sc.A : P.sc.B;
 
 function startGame(level){
   S.level = level;
+  if(!S.review && S.kind==='all' && !allOpen()) S.kind = 'sum';
   let list;
   if(S.kind==='all') list = shuffle(['sum','diff','prod']).map(t => [t, pick(SC[t])]);
-  else list = shuffle(SC[S.kind]).slice(0,3).map(sc => [S.kind, sc]);
+  else list = shuffle(SC[S.kind]).slice(0, S.review ? TW_REVIEW_N : 3).map(sc => [S.kind, sc]);
   S.probs = list.map(([t,sc]) => makeProblem(t, sc, level));
   S.pi = 0; S.screen = 'game';
   enterStep(0);
@@ -337,7 +400,13 @@ function finish(){
   r[k] = r[k] || {clear:0, perfect:0};
   r[k].clear++;
   if(S.probs.every(p => p.hints===0 && p.miss===0)) r[k].perfect++;
+  r.kinds = r.kinds || {};
+  r.kinds[S.kind] = true;
+  if(S.kind==='all' && S.level===3) r.allL3 = today();   // ぜんぶを レベル3で クリア → とうが ひらく（その日は ウォーミングアップなし）
   saveRec(r);
+  const d = twLoad();
+  if(d.review && (S.review || d.review.kind===S.kind || S.kind==='all')){ delete d.review; twSave(d); }
+  S.review = false;
   S.screen = 'result'; render();
 }
 
@@ -453,6 +522,7 @@ function commit(){
   render();
 }
 function checkBuild(){
+  if(S.screen==='tower') return twEqCheck();
   const p = P(), mode = step()==='sym' ? 'sym' : 'word';
   if(S.target && S.target.startsWith('slot:') && S.kp!=='') commit();
   const r = checkEq(p, mode);
@@ -546,9 +616,16 @@ function getHints(){
   return [];
 }
 function onAct(a){
+  if(a==='vertap') return tmTap();
+  if(a==='twopen') return twStart(false);
+  if(a==='twwarm') return twStart(true);
+  if(a==='twreview'){ const d=twLoad(); if(!d.review) return; S.kind=d.review.kind; S.review=true; return startGame(2); }
+  if(a==='twquit') return twEnd('quit');
+  if(a==='twhome'){ S.screen='title'; return render(); }
+  if(S.screen==='tower' && a.startsWith('key:')) return twKey(a.slice(4));
   if(a.startsWith('start:')) return startGame(+a.slice(6));
   if(a.startsWith('kind:')){ S.kind = a.slice(5); return render(); }
-  if(a==='home'){ S.screen='title'; return render(); }
+  if(a==='home'){ S.screen='title'; S.review=false; return render(); }
   if(a.startsWith('key:')) return onKey(a.slice(4));
   if(a==='ok') return commit();
   if(a==='hint'){ const h=getHints(); if(!h.length) return;
@@ -562,11 +639,279 @@ function onAct(a){
   if(a==='redo') return resetStep();
 }
 
+/* =========================================================================
+   🗼 変わり方の とう（タイムアタック。分数ビルダーの「分数の とう」と 同じ 考え方）
+   ・ひらき方：はじめて＝「✨ぜんぶ」を レベル3で クリア（いちど ひらいたら、ずっと ひらいた まま）
+       毎日の 入口：その日 さいしょに「🔥 ウォーミングアップ」3問（3つの 形が 1問ずつ・時間なし・まちがえても さいごまで）
+                    その日に「ぜんぶ」を レベル3で クリアした ときは、ウォーミングアップなしで 入れる
+       まちがえたら：まちがえた 形の「🔧 ふくしゅう」（レベル2・2問。ヒントも 使える）を すませるまで、とうは しまる
+   ・1階 3問（3つの 形が 1問ずつ。じゅんばんは まぜる）。表と 問題文だけを 見て、○の 答えだけ 入れる
+   ・上の階ほど 1問の 時間が みじかく、数も 大きく なる（1〜3階／4〜6階／7階から の 3だん）
+   ・1回 まちがえたら（時間ぎれも）おわり。正しい 答えを 見せてから けっかへ
+   ・🚪 関門：5階ごと（上限なし）。2だん問題 2問（□と○の式を カードで つくる → その式で ○を 求める）。
+       時間は だんごとに はかる。こえると しょうごうが かわり、空の 色も 5階ずつ かわる。関門の 階は 背景が 黒
+   ・記録：localStorage「kawarikata_tower」{ best, play, warm: ウォーミングアップを すませた 日, review: {kind} }
+   ========================================================================= */
+const TW_KEY = 'kawarikata_tower';
+const TW_GATE = 5, TW_GATE_PER = 2, TW_REVIEW_N = 2;
+const TW_TIME = { ans:{s0:30, step:2, min:10}, eq:{s0:40, step:2, min:15} };
+const TW_TITLES = ['きまり みならい', 'きまり名人', 'きまりの 達人', '変わり方はかせ', '変わり方の 王さま', 'でんせつの きまり王'];
+const TW_SKY = ['#e7f5ff', '#fff4e6', '#f3f0ff', '#ebfbee', '#fff0f6', '#fff9db'];
+const today = () => { const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; };
+function twLoad(){ try{ return JSON.parse(localStorage.getItem(TW_KEY)) || {}; }catch(e){ return {}; } }
+function twSave(d){ try{ localStorage.setItem(TW_KEY, JSON.stringify(d)); }catch(e){} }
+let tmFloor = 0;
+const tw = {warm:false, f:1, i:0, order:[], q:null, stage:0, live:false, t0:0, limit:0, timer:null, kp:'', miss:[], pop:null, reason:'', locked:false, warmRes:[]};
+
+function twUnlocked(){ const r = loadRec(), d = twLoad(); return !!(r.allL3 || (d.best||0) > 0 || (d.play||0) > 0); }
+function twState(){
+  const d = twLoad();
+  if(!twUnlocked()) return 'mission';
+  if(d.review) return 'review';
+  if(d.warm !== today() && loadRec().allL3 !== today()) return 'warm';
+  return 'open';
+}
+function twDoorHTML(){
+  const st = twState(), d = twLoad(), best = d.best ? `<small>さいこう ${d.best}階${twTitle(d.best)?'・'+twTitle(d.best):''}</small>` : '';
+  if(st==='open') return `<button class="tdoor open" data-act="twopen">🗼 変わり方の とう${best}</button>`;
+  if(st==='warm') return `<button class="tdoor open" data-act="twwarm">🔥 ウォーミングアップ<small>3問 → とうへ</small></button>`;
+  if(st==='review') return `<button class="tdoor fix" data-act="twreview">🔧 ふくしゅう<small>${KINDS[d.review.kind]} 2問</small></button>`;
+  return `<button class="tdoor" disabled>🔒 変わり方の とう<small>✨ぜんぶを レベル3で クリアすると ひらく</small></button>`;
+}
+const twTier = f => f<=3 ? 1 : f<=6 ? 2 : 3;
+const twIsGate = f => !tw.warm && f % TW_GATE === 0;
+const twTitle = f => { const n = Math.floor((f||0)/TW_GATE); return n ? TW_TITLES[Math.min(n, TW_TITLES.length)-1] : ''; };
+const twLimit = (kind, f) => { const t = TW_TIME[kind]; return Math.round(Math.max(t.min, t.s0 - (f-1)*t.step)*10)*100; };
+
+// とうの 問題：表（ぜんぶ うまっている）と 問題文。上の 階ほど 数が 大きい
+function twMakeQ(type, tier){
+  const sc = pick(SC[type]);
+  let c = null, cols, qx;
+  const varC = type==='sum' || (type==='diff' && sc.A!=='正三角形の数');
+  if(varC && tier>1) c = type==='sum' ? (tier===2 ? rand(15,30) : rand(30,60)) : (tier===2 ? rand(5,15) : rand(10,30));
+  const c0 = c!=null ? c : sc.gen();
+  if(tier===1){ cols = [1,2,3,4]; }
+  else if(tier===2){ const st = rand(1,3); cols = [st,st+1,st+2,st+3]; }
+  else { cols = shuffle([1,2,3,4,5,6,7,8,9]).slice(0,3).sort((a,b)=>a-b); }
+  if(type==='sum'){ const lo = Math.max(...cols)+1; qx = rand(Math.min(lo, c0-1), c0-1); }
+  else if(type==='diff') qx = tier===1 ? rand(7,12) : tier===2 ? rand(10,30) : rand(20,60);
+  else qx = sc.B==='代金' ? (tier===1 ? rand(6,9) : tier===2 ? rand(8,15) : rand(10,20)) : (tier===1 ? rand(7,12) : tier===2 ? rand(10,25) : rand(15,40));
+  const q = makeProblem(type, sc, 3, {c:c0, cols, qx});
+  q.numCards = makeNumCards(q);
+  return q;
+}
+function twStart(warm){
+  const st = twState();
+  if(warm ? st!=='warm' : st!=='open') return render();
+  tw.warm = warm; tw.f = warm ? 1 : (tmFloor || 1); tmFloor = 0;
+  tw.miss = []; tw.warmRes = []; tw.reason = ''; tw.pop = null;
+  if(!warm){ const d = twLoad(); d.play = (d.play||0)+1; twSave(d); }
+  S.screen = 'tower'; S.level = 3; S.si = 1; S.pi = 0; S.sel = null; S.msg = null;
+  twFloor();
+}
+function twFloor(){
+  const gate = twIsGate(tw.f), tier = twTier(tw.f);
+  const types = shuffle(['sum','diff','prod']);
+  tw.order = (gate ? types.slice(0, TW_GATE_PER) : types).map(t => twMakeQ(t, gate ? Math.max(1, tier-1) : tier));
+  tw.i = 0;
+  if(gate){
+    tw.pop = {gate:true, html:`<div class="gsign">🚪 ${tw.f}階 関門</div><div class="gdoor"><i></i><i></i></div><small>□と○の式を つくって、○を 求めよう</small>`};
+    tw.live = false; render();
+    setTimeout(() => { tw.pop = null; twQ(); }, 2600);
+  } else twQ();
+}
+function twQ(){
+  const q = tw.order[tw.i];
+  tw.q = q; S.probs = [q]; S.pi = 0; S.stepDone = false; S.msg = null; S.sel = null; tw.kp = ''; tw.locked = false;
+  tw.stage = twIsGate(tw.f) ? 1 : 2;
+  twTimerStart();
+  render();
+}
+function twTimerStart(){
+  clearInterval(tw.timer); tw.live = true;
+  if(tw.warm){ tw.limit = 0; return; }
+  tw.limit = twLimit(tw.stage===1 ? 'eq' : 'ans', tw.f); tw.t0 = Date.now();
+  tw.timer = setInterval(() => {
+    if(!tw.live){ clearInterval(tw.timer); return; }
+    const left = tw.limit - (Date.now()-tw.t0);
+    if(left <= 0){ clearInterval(tw.timer); twWrong('time'); return; }
+    twTick();
+  }, 100);
+}
+function twTick(){
+  const bar = document.getElementById('twbar'); if(!bar || !tw.limit) return;
+  const left = Math.max(0, tw.limit - (Date.now()-tw.t0));
+  bar.style.width = (left/tw.limit*100)+'%';
+  bar.classList.toggle('low', left < 4000);
+  const t = document.getElementById('twsec'); if(t) t.textContent = Math.ceil(left/1000);
+}
+function twKey(k){
+  if(!tw.live || tw.locked || tw.stage!==2) return;
+  if(k==='del'){ tw.kp = tw.kp.slice(0,-1); return render(); }
+  if(tw.kp.length>=4) return;
+  tw.kp = (tw.kp + k).replace(/^0+(?=\d)/,'');
+  const ans = String(tw.q.f(tw.q.qx));
+  if(tw.kp===ans) return twRight();
+  if(!ans.startsWith(tw.kp)) return twWrong('miss');
+  render();
+}
+function twEqCheck(){
+  if(!tw.live || tw.locked) return;
+  const r = checkEq(tw.q, 'sym');
+  if(r.ok){
+    tw.q.symStr = eqText(tw.q.eq,'sym',tw.q); tw.stage = 2; tw.kp = '';
+    S.msg = {t:'ok', s:'○ 式が できた！ つぎは ○を 求めよう'};
+    twTimerStart(); render();
+  } else twWrong('eq', r.msg);
+}
+function twRight(){
+  tw.locked = true; clearInterval(tw.timer);
+  S.msg = {t:'ok', s:'○ せいかい！'};
+  if(tw.warm) tw.warmRes.push({kind:tw.q.type, ok:true});
+  render();
+  setTimeout(twNext, 600);
+}
+function twNext(){
+  tw.i++;
+  if(tw.i < tw.order.length) return twQ();
+  if(tw.warm) return twWarmEnd();
+  // 1階 クリア
+  const d = twLoad(); d.best = Math.max(d.best||0, tw.f); twSave(d);
+  const gate = twIsGate(tw.f);
+  tw.live = false;
+  tw.pop = {gate:false, html: gate ? `<div class="psign">🚪 ${tw.f}階の 関門 とっぱ！</div><small>しょうごう「${twTitle(tw.f)}」</small>`
+    : `<div class="psign">🎉 ${tw.f}階 クリア！</div><small>つぎは ${tw.f+1}階。${twIsGate(tw.f+1) ? '🚪 関門だよ' : '時間が 少し みじかく なるよ'}</small>`};
+  render();
+  setTimeout(() => { tw.pop = null; tw.f++; twFloor(); }, gate ? 2400 : 1600);
+}
+function twWrong(reason, why){
+  tw.locked = true; clearInterval(tw.timer);
+  const q = tw.q, ans = q.f(q.qx);
+  if(tw.warm){
+    tw.warmRes.push({kind:q.type, ok:false});
+    S.msg = {t:'ng', s: (reason==='time' ? '時間ぎれ。' : '× おしい。') + `答えは ${ans}${q.sc.ub}（${canon(q,'sym')}）`};
+    render(); setTimeout(twNext, 2200); return;
+  }
+  tw.reason = reason; tw.missKind = q.type;
+  S.msg = {t:'ng', s: reason==='time' ? `時間ぎれ。答えは ${ans}${q.sc.ub}` : reason==='eq' ? `× ${why} れい：${canon(q,'sym')}` : `× 答えは ${ans}${q.sc.ub}（${canon(q,'sym')}）`};
+  render();
+  setTimeout(() => twEnd(reason), 2400);
+}
+function twWarmEnd(){
+  const d = twLoad(); d.warm = today();
+  const bad = tw.warmRes.find(r => !r.ok);
+  if(bad) d.review = {kind: bad.kind};
+  twSave(d);
+  tw.live = false; tw.reason = bad ? 'warmbad' : 'warmok'; S.screen = 'twres'; render();
+}
+function twEnd(reason){
+  clearInterval(tw.timer); tw.live = false;
+  if(reason==='quit' && tw.warm){ S.screen = 'title'; return render(); }
+  const d = twLoad();
+  if(reason!=='quit' && tw.missKind) d.review = {kind: tw.missKind};
+  twSave(d);
+  tw.reason = reason; tw.missKind = null; S.screen = 'twres'; render();
+}
+function twResultHTML(){
+  const d = twLoad();
+  if(tw.reason==='warmok' || tw.reason==='warmbad'){
+    const ok = tw.reason==='warmok';
+    return `<div class="res"><h2>🔥 ウォーミングアップ おわり</h2><div class="big">${ok?'○':'△'}</div>
+      <div class="row">${ok ? 'ぜんぶ できたね！ 🗼 とうに ちょうせん できるよ。' : `「${KINDS[d.review.kind]}」の 形を ふくしゅう してから、とうに 入ろう。`}</div>
+      <div style="margin-top:16px;display:flex;gap:12px;justify-content:center">
+      ${ok ? '<button class="btn go" data-act="twopen">🗼 とうへ</button>' : '<button class="btn go" data-act="twreview">🔧 ふくしゅう</button>'}
+      <button class="btn" data-act="twhome">⌂ さいしょから</button></div></div>`;
+  }
+  const up = tw.f - 1, title = twTitle(d.best);
+  return `<div class="res"><h2>🗼 ${up}階まで のぼった！</h2>
+    <div class="row">さいこう記録：${d.best||0}階${title ? `　しょうごう「${title}」` : ''}</div>
+    ${d.review ? `<div class="row">つぎは「${KINDS[d.review.kind]}」の ふくしゅう（2問）を してから、また ちょうせん しよう。</div>` : ''}
+    <div style="margin-top:16px;display:flex;gap:12px;justify-content:center">
+    ${d.review ? '<button class="btn go" data-act="twreview">🔧 ふくしゅう</button>' : '<button class="btn go" data-act="twopen">もう一度</button>'}
+    <button class="btn" data-act="twhome">⌂ さいしょから</button></div></div>`;
+}
+function twTableHTML(q){
+  return `<table class="vt"><tr><th>${q.sc.A}<span class="unit">（${q.sc.ua}）</span><span class="symk">□</span></th>${q.cols.map(x=>`<td>${x}</td>`).join('')}<td class="dots">…</td></tr>
+    <tr><th>${q.sc.B}<span class="unit">（${q.sc.ub}）</span><span class="symk">○</span></th>${q.cols.map(x=>`<td>${q.f(x)}</td>`).join('')}<td class="dots">…</td></tr></table>`;
+}
+function twStackHTML(){
+  const top = tw.f + 2, lo = Math.max(1, tw.f - 4), best = twLoad().best || 0; let h = '';
+  for(let f=top; f>=lo; f--) h += `<div class="fl ${f===tw.f?'now':f<tw.f?'done':''} ${f%TW_GATE===0?'gate':''}">${f%TW_GATE===0?'🚪':''}${f}${f===best&&f>=tw.f?'🏆':''}</div>`;
+  return h;
+}
+function towerHTML(){
+  const q = tw.q, gate = twIsGate(tw.f);
+  const sky = TW_SKY[Math.floor((tw.f-1)/TW_GATE) % TW_SKY.length];
+  const head = tw.warm ? '🔥 ウォーミングアップ' : `${gate?'🚪':'🗼'} ${tw.f}階${gate?' 関門':''}`;
+  const timer = tw.warm ? '' : `<div class="twtime"><div class="twbarw"><div id="twbar" class="twbar"></div></div><span id="twsec"></span>びょう</div>`;
+  let body = '';
+  if(q){
+    const n = tw.order.length;
+    const ask = `${q.sc.A}（<span class="qs">□</span>）が ${q.qx}${q.sc.ua}のとき、${q.sc.B}（<span class="qs">○</span>）は 何${q.sc.ub}？`;
+    let work;
+    if(tw.stage===1){
+      work = `<div class="prompt">□と○の 式を つくろう</div>${buildHTML(q,'sym')}`;
+    } else {
+      work = `<div class="prompt">${ask}</div>${q.symStr ? `<div class="eq small"><span class="tok sym">${q.symStr}</span></div>` : ''}
+        <div class="eq"><span class="tok sym">○</span><span class="op">＝</span><span class="slot act">${tw.kp||'？'}</span><span class="unit2">${q.sc.ub}</span></div>
+        <div class="kp">${['7','8','9','4','5','6','1','2','3'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}<button class="del" data-act="key:del">けす</button><button data-act="key:0" style="grid-column:2/4">0</button></div>`;
+    }
+    body = `<div class="twq card"><div class="twnum">${tw.i+1} / ${n}問</div><div class="scene">${q.sc.text(q.p)}</div>${twTableHTML(q)}</div>
+      <div class="card twa">${work}<div class="msg ${S.msg?S.msg.t:''}">${S.msg?S.msg.s:''}</div></div>`;
+  }
+  const pop = tw.pop ? `<div class="twpop ${tw.pop.gate?'gatein':''}"><div>${tw.pop.html}</div></div>` : '';
+  return `<div class="tower ${gate?'gatefl':''}" style="--sky:${sky}">
+    <div class="top"><button class="btn" data-act="twquit">✕ やめる</button><div class="twhead">${head}${!tw.warm&&q?`<small>1問 ${tw.limit/1000}びょう</small>`:''}</div>${timer}</div>
+    <div class="twbody"><div class="twstack">${tw.warm?'':twStackHTML()}</div>${body}</div>${pop}</div>`;
+}
+
+/* ===== 先生用テストモード（分数ビルダー・九九チャレンジと 同じ：右下の バージョンを 3びょう いないに 5回 タッチ → パスワード） ===== */
+const TM_PASS = '9981', TM_BAK_KEY = 'kawarikata_testbak', TM_VER = 'v1.1';
+function tmHasBak(){ try{ return localStorage.getItem(TM_BAK_KEY)!==null; }catch(e){ return false; } }
+function tmKeys(){ const r=[]; try{ for(let i=0;i<localStorage.length;i++){ const k=localStorage.key(i); if(k && k.indexOf('kawarikata_')===0 && k!==TM_BAK_KEY) r.push(k); } }catch(e){} return r; }
+function tmBackup(){ if(tmHasBak()) return true; try{ const o={}; tmKeys().forEach(k=>{o[k]=localStorage.getItem(k);}); localStorage.setItem(TM_BAK_KEY, JSON.stringify({at:new Date().toLocaleString(), data:o})); return true; }catch(e){ return false; } }
+function tmRestore(){ try{ const b=JSON.parse(localStorage.getItem(TM_BAK_KEY)||'null'); if(!b||!b.data) return false; tmKeys().forEach(k=>localStorage.removeItem(k)); Object.keys(b.data).forEach(k=>localStorage.setItem(k,b.data[k])); localStorage.removeItem(TM_BAK_KEY); return true; }catch(e){ return false; } }
+let tmTaps = [];
+function tmTap(){ const now=Date.now(); tmTaps=tmTaps.filter(t=>now-t<3000); tmTaps.push(now); if(tmTaps.length>=5){ tmTaps=[]; tmOpen(); } }
+function tmOpen(){
+  if(document.querySelector('.tm-ov')) return;
+  const ov = document.createElement('div'); ov.className='tm-ov'; document.body.appendChild(ov);
+  ov.innerHTML = `<div class="tm-box"><h2>🔑 先生用</h2><p>パスワードを 入れてください</p><input type="password" inputmode="numeric" autocomplete="off" id="tmPw"><div class="tm-msg"></div><button type="button" id="tmOk">OK</button><button type="button" class="close" id="tmNo">とじる</button></div>`;
+  const pw = ov.querySelector('#tmPw'), msg = ov.querySelector('.tm-msg');
+  const ok = () => { if(pw.value===TM_PASS) tmMenu(ov); else { msg.textContent='ちがいます'; msg.style.color='#c92a2a'; pw.value=''; pw.focus(); } };
+  ov.querySelector('#tmOk').addEventListener('click', ok);
+  pw.addEventListener('keydown', e => { e.stopPropagation(); if(e.key==='Enter') ok(); });
+  ov.querySelector('#tmNo').addEventListener('click', () => ov.remove());
+  setTimeout(() => pw.focus(), 50);
+}
+function tmMenu(ov){
+  let bak=null; try{ bak=JSON.parse(localStorage.getItem(TM_BAK_KEY)||'null'); }catch(e){}
+  ov.innerHTML = `<div class="tm-box"><h2>🧪 テストモード</h2>
+    <p>${bak ? '💾 '+bak.at+' の 記録を 保存 ずみ。<br>テストが おわったら「もとの 記録に もどす」を おしてください。' : 'データを かえる まえに、いまの 記録を 自動で 保存します。'}</p>
+    <button type="button" data-k="kinds">✓ 3つの 形を クリアずみに（✨ぜんぶ が 出る）</button>
+    <button type="button" data-k="all">🗼 ぜんぶを レベル3で クリアずみに（とうが ひらく）</button>
+    <button type="button" data-k="gate">🚪 つぎの とうを 4階から はじめる（すぐ 5階の 関門）</button>
+    <button type="button" data-k="tower" class="warn">🗼 とうの 記録を けす</button>
+    <div class="tm-msg"></div><hr>
+    <button type="button" data-k="back" class="back"${bak?'':' disabled'}>↩️ もとの 記録に もどす（テスト おわり）</button>
+    <button type="button" data-k="close" class="close">とじる</button></div>`;
+  const msg = ov.querySelector('.tm-msg');
+  const run = (f, t) => { if(!tmBackup()){ msg.textContent='保存 できなかったので 中止しました'; return; } f(); msg.textContent='✅ '+t; ov.querySelector('[data-k="back"]').disabled=false; render(); };
+  ov.querySelector('[data-k="kinds"]').addEventListener('click', () => run(() => { const r=loadRec(); r.kinds=Object.assign(r.kinds||{}, {sum:true,diff:true,prod:true}); saveRec(r); }, '3つの 形を クリアずみに しました'));
+  ov.querySelector('[data-k="all"]').addEventListener('click', () => run(() => { const r=loadRec(); r.kinds=Object.assign(r.kinds||{}, {sum:true,diff:true,prod:true,all:true}); r.allL3=today(); saveRec(r); const d=twLoad(); delete d.review; twSave(d); }, 'とうが ひらきました'));
+  ov.querySelector('[data-k="gate"]').addEventListener('click', () => { tmFloor=4; msg.textContent='✅ つぎの とうは 4階から はじまります（記録は かわりません）'; });
+  ov.querySelector('[data-k="tower"]').addEventListener('click', () => run(() => { try{ localStorage.removeItem(TW_KEY); }catch(e){} }, 'とうの 記録を けしました'));
+  ov.querySelector('[data-k="back"]').addEventListener('click', () => { msg.textContent = tmRestore() ? '↩️ もとの 記録に もどしました' : 'もどせませんでした'; render(); setTimeout(()=>ov.remove(), 700); });
+  ov.querySelector('[data-k="close"]').addEventListener('click', () => { ov.remove(); render(); });
+}
+
 /* ===== 画面 ===== */
 const app = document.getElementById('app');
 function render(){
   if(S.screen==='title') app.innerHTML = titleHTML();
   else if(S.screen==='result') app.innerHTML = resultHTML();
+  else if(S.screen==='tower') { app.innerHTML = towerHTML(); twTick(); }
+  else if(S.screen==='twres') app.innerHTML = twResultHTML();
   else { app.innerHTML = gameHTML(); autoNext(); }
 }
 function autoNext(){
@@ -574,13 +919,21 @@ function autoNext(){
   S.autoSet = true; const pi = S.pi, si = S.si;
   setTimeout(() => { if(S.screen==='game' && S.pi===pi && S.si===si && S.stepDone) nextStep(); }, 1600);
 }
+function allOpen(){ const k = loadRec().kinds || {}; return !!(k.sum && k.diff && k.prod); }
 function titleHTML(){
-  const r = loadRec();
+  const r = loadRec(), open = allOpen();
+  if(S.kind==='all' && !open) S.kind = 'sum';
   const lv = (L, name, n) => `<button class="lv lv${L}" data-act="start:${L}"><div class="n">${L}</div><div class="nm">${name}</div><div class="dots">${'●'.repeat(n)}</div><div class="rec">${r['L'+L] ? '★ '+r['L'+L].clear : ''}</div></button>`;
+  const kc = k => (r.kinds||{})[k] ? '<span class="ck">✓</span>' : '';
+  const kinds = ['sum','diff','prod'].map(k=>`<button class="kind ${S.kind===k?'on':''}" data-act="kind:${k}">${KINDS[k]}${kc(k)}</button>`).join('')
+    + (open ? `<button class="kind all ${S.kind==='all'?'on':''}" data-act="kind:all">✨ ${KINDS.all}${kc('all')}</button>`
+            : `<button class="kind lock" disabled>🔒 3つ クリアで ひらく</button>`);
   return `<div class="title"><h1>変わり方調べ</h1>
   <div class="flow"><span>表</span>▶<span>言葉の式</span>▶<span>□と○の式</span>▶<span>○を 求める</span></div>
-  <div class="kinds">${Object.keys(KINDS).map(k=>`<button class="kind ${S.kind===k?'on':''}" data-act="kind:${k}">${KINDS[k]}</button>`).join('')}</div>
-  <div class="levels">${lv(1,'ていねい',5)}${lv(2,'ふつう',4)}${lv(3,'じぶんで',3)}</div></div>`;
+  <div class="kinds">${kinds}</div>
+  <div class="levels">${lv(1,'ていねい',5)}${lv(2,'ふつう',4)}${lv(3,'じぶんで',3)}</div>
+  <div class="twdoor">${twDoorHTML()}</div></div>
+  <span class="ver" id="ver" data-act="vertap">${tmHasBak() ? '🧪 テスト中' : TM_VER}</span>`;
 }
 function resultHTML(){
   const rows = S.probs.map((p,i) => `<div class="row">${i+1}. ${p.sc.text(p.p)}<br><b>${p.symStr}</b>　${p.hints===0&&p.miss===0 ? '◎ ばっちり！' : '○ できた！'}${p.hints ? `（ヒント ${p.hints}回）` : ''}</div>`).join('');
@@ -650,7 +1003,7 @@ function buildHTML(p, mode){
   let h = `<div class="eq">${slotHTML(p,'a',mode)}${opHTML(p,fixed)}${slotHTML(p,'b',mode)}<span class="op">＝</span>${slotHTML(p,'c',mode)}</div>`;
   if(S.stepDone) return h;
   h += '<div class="tray">';
-  if(mode==='sym') h += `<div class="trow"><span class="tl">記号</span>${['x','y'].map(k=>card(k,SYM[k],'symchip')).join('')}</div>`;
+  if(mode==='sym') h += `<div class="trow"><span class="tl">□○</span>${['x','y'].map(k=>card(k,SYM[k],'symchip')).join('')}</div>`;
   else h += `<div class="trow"><span class="tl">言葉</span><span class="tnote">表の 言葉を うごかそう ↖</span></div>`;
   h += `<div class="trow"><span class="tl">数</span>${p.numCards.map(v=>card('n:'+v, v, 'numchip')).join('')}</div>`;
   if(!fixed) h += `<div class="trow"><span class="tl">記号</span>${Object.keys(OPS).map(o=>card('o:'+o, OPS[o], 'opchip')).join('')}</div>`;
@@ -804,6 +1157,7 @@ document.addEventListener('click', e => {
 });
 /* キーボードでも入力できるように（PC） */
 document.addEventListener('keydown', e => {
+  if(S.screen==='tower'){ if(/^[0-9]$/.test(e.key)) twKey(e.key); else if(e.key==='Backspace') twKey('del'); return; }
   if(S.screen!=='game') return;
   if(/^[0-9]$/.test(e.key)) onKey(e.key);
   else if(e.key==='Backspace') onKey('del');
