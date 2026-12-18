@@ -63,6 +63,20 @@ table.vt tr.rr td,table.vt tr.rr th{background:#f3f0ff}
 table.vt tr.rr td.act{background:var(--nowL)}
 table.vt td.auto{font-size:13px;color:var(--sub)}
 table.vt td.same{color:#7048e8;font-weight:bold}
+.vt1,.vt2,.vt3{position:relative}
+table.vt td.vt1{box-shadow:inset 4px 0 0 #7048e8,inset -4px 0 0 #7048e8,inset 0 4px 0 #7048e8}
+table.vt td.vt2{box-shadow:inset 4px 0 0 #7048e8,inset -4px 0 0 #7048e8}
+table.vt td.vt3{box-shadow:inset 4px 0 0 #7048e8,inset -4px 0 0 #7048e8,inset 0 -4px 0 #7048e8}
+table.vt td.vt1,table.vt td.vt2,table.vt td.vt3{animation:vpulse 1.6s ease-in-out infinite}
+@keyframes vpulse{50%{background-color:#efe9ff}}
+.vhint{font-size:17px;color:#7048e8;font-weight:bold}
+.tray{background:var(--soft);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
+.trow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.tl{font-size:14px;color:var(--sub);width:2.6em}
+.tnote{font-size:16px;color:var(--sub)}
+.chip.numchip{font-size:26px;min-width:64px;text-align:center;padding:6px 12px}
+.chip.opchip{font-size:28px;min-width:56px;text-align:center;padding:2px 12px}
+.opslot{min-width:62px;font-size:30px}
 .symk{display:inline-block;margin-left:4px;font-size:22px;color:var(--now);font-weight:bold}
 .unit{font-size:14px;color:var(--sub)}
 .rule{margin-top:8px;background:#f3f0ff;border-radius:10px;padding:6px 12px;font-size:18px}
@@ -81,7 +95,7 @@ table.vt td.same{color:#7048e8;font-weight:bold}
 .qs{color:var(--now);font-size:1.15em}
 .sub2{font-size:17px;color:var(--sub);margin-top:2px}
 .work{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
-.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:30px;margin:8px 0;min-height:64px}
+.eq{display:flex;flex-wrap:nowrap;align-items:center;justify-content:center;gap:6px;font-size:30px;margin:8px 0;min-height:64px}
 .slot{min-width:80px;min-height:58px;border:3px dashed #9aa8ba;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;background:var(--soft);font-size:22px;cursor:pointer}
 .slot.fill{border-style:solid;border-color:var(--accent);background:var(--accentL);font-weight:bold}
 .slot.sym{font-size:34px}
@@ -114,7 +128,7 @@ table.vt td.same{color:#7048e8;font-weight:bold}
 @keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
 .ctrl{display:flex;gap:10px;align-items:center}
 .ctrl .go{margin-left:auto}
-.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.kp{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
 .kp button{font-size:28px;height:54px;border-radius:12px;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line)}
 .kp button:active{transform:translateY(3px);box-shadow:none}
 .kp .ok{background:var(--accent);border-color:var(--accent);color:#fff;font-size:21px;font-weight:bold;grid-row:span 2;height:auto;box-shadow:0 3px 0 #1d4fa8}
@@ -299,6 +313,8 @@ function enterStep(i){
   S.si = i; S.stepDone = false; S.target = null; S.kp = ''; S.msg = null; S.hintLv = 0; S.sel = null;
   const p = P(), st = step();
   if(st==='table'){ p.sel = p.blanks[0]; S.target = 'cell:'+p.sel; }
+  S.autoSet = false;
+  if(st==='word' || st==='sym') p.numCards = makeNumCards(p);
   if(st==='word'){ p.eq = {a:null, op: S.level===1 ? {sum:'+',diff:'+',prod:'*'}[p.type] : null, b:null, c:null}; }
   if(st==='conv'){ p.conv = {}; }
   if(st==='sym'){ p.eq = {a:null, op:null, b:null, c:null}; }
@@ -416,7 +432,7 @@ function commit(){
       const nx = p.blanks.find(b => !p.filled[b]);
       if(nx===undefined){ S.target=null; S.stepDone=true; S.msg={t:'ok', s:'○ 表が かんせいしたね！'}; }
       else { S.target='cell:'+nx; p.sel=nx; S.msg={t:'ok', s:'○ そのとおり！ つぎの ところも 考えよう。'}; }
-    }else{ p.miss++; S.msg={t:'ng', s:'× おしい！ 図を もう一度 見てみよう。'}; }
+    }else{ p.miss++; S.msg={t:'ng', s:`× ${v}では ないみたい。図を もう一度 見てみよう。`}; }
   }else if(t.startsWith('rule:')){
     const i = +t.slice(5), x = p.cols[i], r = ruleCalc(p.rule.op, x, p.f(x));
     S.kp = '';
@@ -447,12 +463,18 @@ function checkBuild(){
 /* ===== ドロップ・タップ ===== */
 function onDrop(id, pay){
   const p = P(), st = step();
-  if(id.startsWith('slot:') && (st==='word' || st==='sym') && !S.stepDone && (pay==='x'||pay==='y')){
+  if(id.startsWith('slot:') && (st==='word' || st==='sym') && !S.stepDone){
     const s = id.slice(5);
-    ['a','b','c'].forEach(k => { if(p.eq[k] && p.eq[k].k===pay) p.eq[k]=null; });
-    p.eq[s] = {k:pay};
-    if(S.target===id){ S.target=null; S.kp=''; }
+    if(s==='op'){
+      if(!pay.startsWith('o:')){ S.msg = {t:'info', s:'ここには ＋ − × ÷ の カードを 入れよう。'}; return render(); }
+      p.eq.op = pay.slice(2);
+    }else{
+      if(pay.startsWith('o:')){ S.msg = {t:'info', s:'＋ − × ÷ は、まん中の ますに 入れよう。'}; return render(); }
+      if(pay==='x' || pay==='y') ['a','b','c'].forEach(k => { if(p.eq[k] && p.eq[k].k===pay) p.eq[k]=null; });
+      p.eq[s] = pay.startsWith('n:') ? {k:'n', v:+pay.slice(2)} : {k:pay};
+    }
     S.msg = null;
+    if(p.eq.a && p.eq.b && p.eq.c && p.eq.op) return checkBuild();
   }else if(id.startsWith('conv:') && st==='conv' && !S.stepDone){
     const s = id.slice(5), tok = p.eq[s];
     if(tok.k===pay){
@@ -475,17 +497,25 @@ function onTap(id){
     p.sel = i; S.target = id; S.kp = ''; S.hintLv = 0;
   }else if(id.startsWith('rule:')){ return; }
   else if(id.startsWith('slot:') && (st==='word' || st==='sym') && !S.stepDone){
-    S.target = id; S.kp = '';
+    S.msg = {t:'info', s:'カードを ここに ドラッグしよう。（カードを タップしてから、ここを タップしても 入るよ）'};
   }else if(id==='ans' && p.subst && !p.done){ S.target='ans'; }
   else return;
   render();
 }
+function expected(){
+  const p = P(), t = S.target; if(!t) return null;
+  if(t.startsWith('cell:')) return p.f(p.cols[+t.slice(5)]);
+  if(t.startsWith('rule:')){ const x=p.cols[+t.slice(5)]; return ruleCalc(p.rule.op, x, p.f(x)).v; }
+  if(t==='ans') return p.f(p.qx);
+  return null;
+}
 function onKey(k){
   if(!S.target) return;
-  if(k==='del'){
-    if(S.kp==='' && S.target.startsWith('slot:')){ P().eq[S.target.slice(5)] = null; }
-    S.kp = S.kp.slice(0,-1);
-  }else if(S.kp.length < 3){ S.kp = (S.kp + k).replace(/^0+(?=\d)/,''); }
+  if(k==='del'){ S.kp = S.kp.slice(0,-1); return render(); }
+  if(S.kp.length >= 4) return;
+  S.kp = (S.kp + k).replace(/^0+(?=\d)/,'');
+  const e = expected();
+  if(e!==null){ const es = String(e); if(S.kp===es || !es.startsWith(S.kp)) return commit(); }
   render();
 }
 function getHints(){
@@ -500,10 +530,10 @@ function getHints(){
       return [`色の ついた たての 2つの数で、${r.expr} を 計算しよう。`, `答えは ${r.v}だよ。`]; }
     return ['「つぎへ」で すすもう。'];
   }
-  if(st==='word') return [`表の 左にある「${A}」「${B}」を、式の あいている所に ドラッグしよう。数は、あいている所を タップして キーパッドで 入れよう。`,
+  if(st==='word') return [`表の 左の「${A}」「${B}」と、下の 数の カードを、式の □に うごかそう。`,
     S.level===1 ? `きまり：${p.ruleText}。` : ruleHint(p), `れい：${canon(p,'word')}`];
   if(st==='conv') return [`□を「${A}」の上に、○を「${B}」の上に ドラッグしよう。`];
-  if(st==='sym') return [`${A}が □、${B}が ○だよ。□と○を、式の あいている所に ドラッグしよう。`, ruleHint(p), `れい：${canon(p,'sym')}`];
+  if(st==='sym') return [`${A}が □、${B}が ○だよ。下の カードを、式の □に うごかそう。`, ruleHint(p), `れい：${canon(p,'sym')}`];
   if(st==='solve'){
     if(!p.subst) return [`「${p.qx}」を、式の □の上に ドラッグしよう。`];
     const first = S.level===3 ? `式の □に ${p.qx}を 入れると：${eqText(p.eq,'sym',p).replace('□',p.qx)}` : '式の ○に 入る数を 考えよう。';
@@ -533,7 +563,12 @@ const app = document.getElementById('app');
 function render(){
   if(S.screen==='title') app.innerHTML = titleHTML();
   else if(S.screen==='result') app.innerHTML = resultHTML();
-  else app.innerHTML = gameHTML();
+  else { app.innerHTML = gameHTML(); autoNext(); }
+}
+function autoNext(){
+  if(!S.stepDone || S.autoSet || S.si >= STEPS[S.level].length-1) return;
+  S.autoSet = true; const pi = S.pi, si = S.si;
+  setTimeout(() => { if(S.screen==='game' && S.pi===pi && S.si===si && S.stepDone) nextStep(); }, 1600);
 }
 function titleHTML(){
   const r = loadRec();
@@ -561,9 +596,12 @@ function labelHTML(k, p){
 }
 function tableHTML(p){
   const st = step(), fc = figCol(p);
-  let h = `<div class="vtw"><table class="vt"><tr><th>${labelHTML('x',p)}</th>${p.cols.map((x,i)=>`<td class="${i===fc&&st==='table'?'hl':''}">${x}</td>`).join('')}</tr>`;
+  const vb = st==='rule' && !p.rule.done;
+  const hasRR = !!(p.rule.op || p.rule.done);
+  const vc = (row) => vb ? (row==='x' ? ' vt1' : (row==='y' && !hasRR) || row==='r' ? ' vt3' : ' vt2') : '';
+  let h = `<div class="vtw"><table class="vt"><tr><th>${labelHTML('x',p)}</th>${p.cols.map((x,i)=>`<td class="${i===fc&&st==='table'?'hl':''}${vc('x')}">${x}</td>`).join('')}</tr>`;
   h += `<tr><th>${labelHTML('y',p)}</th>${p.cols.map((x,i)=>{
-    if(cellShown(p,i)) return `<td class="${p.blanks.includes(i)?'got':''} ${i===fc&&st==='table'?'hl':''}">${p.f(x)}</td>`;
+    if(cellShown(p,i)) return `<td class="${p.blanks.includes(i)?'got':''} ${i===fc&&st==='table'?'hl':''}${vc('y')}">${p.f(x)}</td>`;
     if(S.target==='cell:'+i) return `<td class="act">${S.kp||'？'}</td>`;
     return `<td class="blank" data-drop="cell:${i}"></td>`;
   }).join('')}</tr>`;
@@ -571,34 +609,46 @@ function tableHTML(p){
     const op = p.rule.done ? RULE_OP[p.type] : p.rule.op;
     h += `<tr class="rr"><th>${RULE_ROW[op]}</th>${p.cols.map((x,i)=>{
       if(p.rule.done) return `<td class="same">${ruleCalc(op,x,p.f(x)).v}</td>`;
-      if(i>1) return '<td></td>';
+      const r = vc('r');
+      if(i>1) return `<td class="${r}"></td>`;
       const v = p.rule.vals[i];
-      if(v && v.auto) return `<td class="auto">${v.auto}</td>`;
-      if(v) return `<td class="got">${v.v}</td>`;
+      if(v && v.auto) return `<td class="auto${r}">${v.auto}</td>`;
+      if(v) return `<td class="got${r}">${v.v}</td>`;
       if(S.target==='rule:'+i) return `<td class="act">${S.kp||'？'}</td>`;
-      return '<td class="blank"></td>';
+      return `<td class="blank${r}"></td>`;
     }).join('')}</tr>`;
   }
   return h + '</table></div>';
 }
 function slotHTML(p, s, mode){
-  const t = p.eq[s], act = S.target==='slot:'+s;
-  if(act) return `<span class="slot act" data-drop="slot:${s}">${S.kp||'？'}</span>`;
+  const t = p.eq[s];
   if(!t) return `<span class="slot" data-drop="slot:${s}"></span>`;
   const txt = t.k==='n' ? t.v : (mode==='sym' ? SYM[t.k] : nm(t.k,p));
   return `<span class="slot fill ${mode==='sym'&&t.k!=='n'?'sym':''}" data-drop="slot:${s}">${txt}</span>`;
 }
 function opHTML(p, fixed){
-  if(fixed || p.eq.op) return `<span class="op">${OPS[p.eq.op]}</span>`;
-  return `<span class="op empty">？</span>`;
+  if(fixed) return `<span class="op">${OPS[p.eq.op]}</span>`;
+  if(p.eq.op) return `<span class="slot fill opslot" data-drop="slot:op">${OPS[p.eq.op]}</span>`;
+  return `<span class="slot opslot" data-drop="slot:op"></span>`;
 }
+function card(pay, txt, cls=''){ return `<span class="chip ${cls} ${S.sel===pay?'selected':''}" data-drag="${pay}">${txt}</span>`; }
 function buildHTML(p, mode){
   const fixed = mode==='word' && S.level===1;
   let h = `<div class="eq">${slotHTML(p,'a',mode)}${opHTML(p,fixed)}${slotHTML(p,'b',mode)}<span class="op">＝</span>${slotHTML(p,'c',mode)}</div>`;
-  if(!fixed && !S.stepDone) h += `<div class="opbtns">${Object.keys(OPS).map(o=>`<button class="${p.eq.op===o?'on':''}" data-act="op:${o}">${OPS[o]}</button>`).join('')}</div>`;
-  if(mode==='sym' && !S.stepDone) h += `<div class="chips">${['x','y'].map(k=>`<span class="chip symchip ${S.sel===k?'selected':''}" data-drag="${k}">${SYM[k]}</span>`).join('')}</div>`;
-  if(!S.stepDone) h += `<div class="center"><button class="btn main" data-act="check">たしかめる</button></div>`;
-  return h;
+  if(S.stepDone) return h;
+  h += '<div class="tray">';
+  if(mode==='sym') h += `<div class="trow"><span class="tl">記号</span>${['x','y'].map(k=>card(k,SYM[k],'symchip')).join('')}</div>`;
+  else h += `<div class="trow"><span class="tl">言葉</span><span class="tnote">表の 言葉を うごかそう ↖</span></div>`;
+  h += `<div class="trow"><span class="tl">数</span>${p.numCards.map(v=>card('n:'+v, v, 'numchip')).join('')}</div>`;
+  if(!fixed) h += `<div class="trow"><span class="tl">記号</span>${Object.keys(OPS).map(o=>card('o:'+o, OPS[o], 'opchip')).join('')}</div>`;
+  return h + '</div>';
+}
+function makeNumCards(p){
+  const c = p.c, set = new Set([c]);
+  const cand = shuffle([c+1, c-1, c*2, p.f(p.cols[0]), p.f(p.cols[1]), c+2].filter(v => v>0 && v!==c));
+  const want = S.level===1 ? 2 : 3;
+  for(const v of cand){ if(set.size>=want) break; set.add(v); }
+  return [...set].sort((a,b)=>a-b);
 }
 function convHTML(p){
   const tok = s => { const t=p.eq[s];
@@ -646,22 +696,24 @@ function gameHTML(){
     if(!S.stepDone && S.level>1) sub = 'あいている ますを タップして えらべるよ';
   }else if(st==='rule'){
     prompt = 'たてに 見て、きまりを 見つけよう';
+    sub = '<span class="vhint">むらさきの わくの 中の 2つの 数を くらべよう</span>';
     if(!p.rule.op && !p.rule.done){
       work = `<div class="rbtns">${[['+','たしてみる'],['-','ひいてみる'],['/','わってみる']].map(([o,l])=>`<button data-act="rop:${o}" ${p.rule.tried.includes(o)?'disabled':''}>${l}</button>`).join('')}</div>`;
     }else if(p.rule.bad){
       work = `<div class="center"><button class="btn main" data-act="retryrule">ほかの しらべ方に する</button></div>`;
     }else if(!p.rule.done){
-      sub = `色の ますに、${RULE_ROW[p.rule.op]} いくつか 入れよう`;
+      sub = `<span class="vhint">わくの 中の 2つの 数を ${RULE_ROW[p.rule.op]} いくつ？</span>`;
     }
   }else if(st==='word'){
-    prompt = '表の 言葉を、式に うごかそう';
-    sub = '数は、ますを タップして 入れる';
+    prompt = '言葉の式を つくろう';
+    sub = '表の 言葉と、下の カードを、□に うごかそう';
     work = buildHTML(p,'word');
   }else if(st==='conv'){
     prompt = '□と○に おきかえよう';
     work = map + convHTML(p);
   }else if(st==='sym'){
     prompt = '□と○の 式を つくろう';
+    sub = '下の カードを、□に うごかそう';
     work = map + buildHTML(p,'sym');
   }else if(st==='solve'){
     prompt = `${A}（<span class="qs">□</span>）が ${p.qx}${p.sc.ua}のとき、${B}（<span class="qs">○</span>）は 何${p.sc.ub}ですか？`;
@@ -671,10 +723,9 @@ function gameHTML(){
   const last = S.si===steps.length-1;
   const nextLabel = !last ? 'つぎへ ▶' : (S.pi<S.probs.length-1 ? 'つぎの もんだい ▶' : 'おわり ▶');
   const kpOff = !S.target;
-  const kp = `<div class="kp ${kpOff?'off':''}">${['7','8','9'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}<button class="del" data-act="key:del">けす</button>
-    ${['4','5','6'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}<button class="ok" data-act="ok">けってい</button>
-    ${['1','2','3'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}
-    <button data-act="key:0" style="grid-column:1/4">0</button></div>`;
+  const useKp = st==='table' || st==='rule' || (st==='solve' && p.subst);
+  const kp = !useKp ? '' : `<div class="kp ${kpOff?'off':''}">${['7','8','9','4','5','6','1','2','3'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}
+    <button class="del" data-act="key:del">けす</button><button data-act="key:0" style="grid-column:2/4">0</button></div>`;
   const right = `<div class="card"><div class="prompt">${prompt}</div>${sub?`<div class="sub2">${sub}</div>`:''}<div class="work">${work}</div>
     <div class="msg ${S.msg?S.msg.t:''}">${S.msg?S.msg.s:''}</div>
     <div class="ctrl"><button class="btn" data-act="redo">↺ やりなおす</button><button class="btn hint" data-act="hint" ${S.stepDone?'disabled':''}>💡 ヒント</button>${S.stepDone?`<button class="btn go" data-act="next">${nextLabel}</button>`:''}</div>
