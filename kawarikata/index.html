@@ -277,7 +277,7 @@ const KINDS = {all:'ぜんぶ', sum:'□＋○＝10', diff:'□＋3＝○', prod
 const STEPS = {1:['table','rule','word','conv','solve'], 2:['table','word','conv','solve'], 3:['table','sym','solve']};
 const STEP_NAME = {table:'表', rule:'きまり', word:'言葉の式', conv:'□と○の式', sym:'□と○の式', solve:'○を 求める'};
 const RULE_OP = {sum:'+', diff:'-', prod:'/'};
-const RULE_ROW = {'+':'たすと', '-':'ひくと', '/':'わると'};
+const RULE_ROW = {'+':'たすと', '-':'ひくと', '/':'かける数'};
 
 function makeProblem(type, sc, level){
   const p = {c: sc.gen()};
@@ -372,11 +372,11 @@ function canon(p, mode){
 }
 function ruleSentence(p){
   const A=p.sc.A, B=p.sc.B;
-  return p.type==='sum' ? `${A}と ${B}を たすと、いつも ${p.c}` : p.type==='diff' ? `${B}は ${A}より、いつも ${p.c} 大きい` : `${B}は ${A}の、いつも ${p.c}倍`;
+  return p.type==='sum' ? `${A}と ${B}を たすと、いつも ${p.c}` : p.type==='diff' ? `${B}は ${A}より、いつも ${p.c} 大きい` : `${A}に、いつも ${p.c}を かけると ${B}`;
 }
 function ruleHint(p){
   const A=p.sc.A, B=p.sc.B;
-  return p.type==='sum' ? `表を たてに 見て、${A}と ${B}を たしてみよう。` : p.type==='diff' ? `表を たてに 見よう。${B}は ${A}より いくつ 大きいかな？` : `表を たてに 見よう。${B}は ${A}の 何倍かな？`;
+  return p.type==='sum' ? `表を たてに 見て、${A}と ${B}を たしてみよう。` : p.type==='diff' ? `表を たてに 見よう。${B}は ${A}より いくつ 大きいかな？` : `表を たてに 見よう。${A}に 何を かけると ${B}に なるかな？`;
 }
 function solveHint(p){
   const e=p.eq, x=p.qx, v = t => t.k==='x' ? x : t.v;
@@ -393,7 +393,7 @@ function solveHint(p){
 function ruleCalc(op, x, y){
   if(op==='+') return {v:x+y, expr:`${x}＋${y}`};
   if(op==='-') return y-x < 0 ? {auto:'ひけない'} : {v:y-x, expr:`${y}−${x}`};
-  return y % x !== 0 ? {auto:'わりきれない'} : {v:y/x, expr:`${y}÷${x}`};
+  return y % x !== 0 ? {auto:'ぴったりの 数が ない'} : {v:y/x, expr:`${x}×？＝${y} の ？`};
 }
 function chooseRuleOp(op){
   const p = P(); p.rule.op = op; p.rule.vals = {}; p.rule.bad = false;
@@ -524,7 +524,7 @@ function getHints(){
     return ['図を 見て、数えてみよう。', p.sc.hint(x,y,p), `答えは ${y}${p.sc.ub}だよ。キーパッドで 入れてみよう。`]; }
   if(st==='rule'){
     if(!p.rule.op) return [`${A}が 1ふえると、${B}は どう 変わるかな？ 表を たてに 見よう。`,
-      {sum:'たしてみよう。', diff:'ひいてみよう。', prod:'わってみよう（何倍に なっているかな）。'}[p.type]];
+      {sum:'たしてみよう。', diff:'ひいてみよう。', prod:'「何を かけると？」を ためしてみよう。'}[p.type]];
     if(p.rule.bad) return ['「ほかの しらべ方を ためす」を おして、べつの しらべ方を えらぼう。'];
     if(S.target){ const i=+S.target.slice(5), x=p.cols[i], r=ruleCalc(p.rule.op,x,p.f(x));
       return [`色の ついた たての 2つの数で、${r.expr} を 計算しよう。`, `答えは ${r.v}だよ。`]; }
@@ -698,11 +698,11 @@ function gameHTML(){
     prompt = 'たてに 見て、きまりを 見つけよう';
     sub = '<span class="vhint">むらさきの わくの 中の 2つの 数を くらべよう</span>';
     if(!p.rule.op && !p.rule.done){
-      work = `<div class="rbtns">${[['+','たしてみる'],['-','ひいてみる'],['/','わってみる']].map(([o,l])=>`<button data-act="rop:${o}" ${p.rule.tried.includes(o)?'disabled':''}>${l}</button>`).join('')}</div>`;
+      work = `<div class="rbtns">${[['+','たしてみる'],['-','ひいてみる'],['/','何を かけると？']].map(([o,l])=>`<button data-act="rop:${o}" ${p.rule.tried.includes(o)?'disabled':''}>${l}</button>`).join('')}</div>`;
     }else if(p.rule.bad){
       work = `<div class="center"><button class="btn main" data-act="retryrule">ほかの しらべ方に する</button></div>`;
     }else if(!p.rule.done){
-      sub = `<span class="vhint">わくの 中の 2つの 数を ${RULE_ROW[p.rule.op]} いくつ？</span>`;
+      sub = `<span class="vhint">${p.rule.op==='/' ? `わくの 中の 上の 数に、何を かけると 下の 数に なる？` : `わくの 中の 2つの 数を ${RULE_ROW[p.rule.op]} いくつ？`}</span>`;
     }
   }else if(st==='word'){
     prompt = '言葉の式を つくろう';
