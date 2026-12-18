@@ -286,7 +286,9 @@ function makeProblem(type, sc, level){
   const nc = type==='sum' ? Math.min(6,c-1) : 6;
   const cols = []; for(let i=1;i<=nc;i++) cols.push(i);
   const cand = cols.map((_,i)=>i).slice(1);
-  const blanks = level===1 ? [1,2,3,4] : shuffle(cand).slice(0, level===2?3:2).sort((a,b)=>a-b);
+  // 下の段は最初の数だけ入れておく。最後の数は入れない（先を見て「ふえる」と予想して入れてしまわないように）
+  const last = cols.length-1;
+  const blanks = level===1 ? cand : [last].concat(shuffle(cand.filter(i=>i!==last)).slice(0, level===2?2:1)).sort((a,b)=>a-b);
   const qx = type==='sum' ? rand(7,c-1) : type==='diff' ? rand(8,15) : (sc.B==='代金' ? rand(7,9) : rand(7,12));
   return {type, sc, p, c, f, cols, blanks, filled:{}, sel:blanks[0],
     rule:{op:null, tried:[], vals:{}, done:false, bad:false}, ruleText:'',
