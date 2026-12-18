@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>変わり方調べ</title>
+<style>
+:root{--ink:#2b3a55;--sub:#6b7a90;--line:#d6dee8;--accent:#2f6fde;--accentL:#e8f0fd;--now:#e8590c;--nowL:#fff4e6;--ok:#2f9e44;--okL:#ebfbee;--soft:#f4f7fb}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;height:100%}
+body{font-family:"Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo","Yu Gothic",sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;font-size:19px;
+ background-color:#fbfcfe;background-image:linear-gradient(#e9eff7 1px,transparent 1px),linear-gradient(90deg,#e9eff7 1px,transparent 1px);background-size:24px 24px}
+button{font-family:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+#app{max-width:1280px;margin:0 auto;padding:10px 14px;height:100vh;display:flex;flex-direction:column}
+/* ボタン共通 */
+.btn{min-height:52px;font-size:19px;padding:8px 18px;border-radius:12px;border:2px solid var(--line);background:#fff;box-shadow:0 3px 0 var(--line);transition:transform .05s}
+.btn:active{transform:translateY(3px);box-shadow:none}
+.btn.main{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:bold;box-shadow:0 3px 0 #1d4fa8}
+.btn.go{background:var(--now);border-color:var(--now);color:#fff;font-weight:bold;font-size:22px;padding:8px 26px;box-shadow:0 3px 0 #b8440a}
+.btn.hint{background:#fff9db;border-color:#f2d675;box-shadow:0 3px 0 #f2d675}
+.btn[disabled]{opacity:.35;pointer-events:none}
+/* タイトル */
+.title{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:22px}
+.title h1{font-size:52px;margin:0;letter-spacing:.08em}
+.flow{display:flex;align-items:center;gap:8px;font-size:20px;color:var(--sub)}
+.flow span{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px 14px;color:var(--ink)}
+.kinds{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+.kind{min-height:56px;font-size:22px;padding:6px 20px;border-radius:14px;border:3px solid var(--line);background:#fff}
+.kind.on{border-color:var(--accent);background:var(--accentL);font-weight:bold}
+.kind:active,.lv:active{transform:translateY(3px)}
+.levels{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+.lv{width:230px;padding:18px 10px;border-radius:20px;border:3px solid var(--line);background:#fff;box-shadow:0 4px 0 var(--line)}
+.lv .n{font-size:46px;font-weight:bold;line-height:1}
+.lv .nm{font-size:24px;font-weight:bold;margin:6px 0}
+.lv .dots{letter-spacing:4px;font-size:18px}
+.lv .rec{font-size:17px;color:var(--sub);margin-top:6px;min-height:1.2em}
+.lv1 .n,.lv1 .dots{color:#2f9e44}.lv2 .n,.lv2 .dots{color:#e67700}.lv3 .n,.lv3 .dots{color:#c2255c}
+/* ゲーム画面 */
+.top{display:flex;align-items:center;gap:12px}
+.top .btn{white-space:nowrap}
+.top .pn{margin-left:auto;font-size:19px;color:var(--sub);white-space:nowrap}
+.steps{display:flex;align-items:center;gap:4px;font-size:16px;flex-wrap:wrap}
+.st{padding:5px 11px;border-radius:999px;background:#fff;border:2px solid var(--line);color:var(--sub)}
+.st.done{border-color:#b2f2bb;background:var(--okL);color:var(--ok)}
+.st.now{border-color:var(--now);background:var(--now);color:#fff;font-weight:bold}
+.arr{color:#c5cfdb;font-size:12px}
+.game{flex:1;min-height:0;display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-top:10px}
+.card{background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;min-height:0;display:flex;flex-direction:column}
+.scene{font-size:20px;line-height:1.55}
+.figsvg{width:100%;height:24vh;max-height:180px;display:block;margin:4px 0}
+.figsvg text{font-size:17px;fill:var(--ink);font-family:inherit}
+.figsvg .fb{fill:var(--now);font-weight:bold}
+.figsvg .fa{fill:var(--accent);font-weight:bold}
+/* 表 */
+table.vt{border-collapse:collapse;font-size:23px;width:100%;background:#fff}
+table.vt th,table.vt td{border:2px solid #9aa8ba;text-align:center;padding:4px;min-width:46px;height:50px}
+table.vt th{background:var(--soft);font-size:17px;text-align:left;white-space:nowrap;padding:3px 8px}
+table.vt td.hl{background:#fff9db}
+table.vt td.blank{background:#eef2f7;cursor:pointer}
+table.vt td.act{background:var(--nowL);box-shadow:inset 0 0 0 4px var(--now);color:var(--now);font-weight:bold}
+table.vt td.got{color:var(--accent);font-weight:bold}
+table.vt tr.rr td,table.vt tr.rr th{background:#f3f0ff}
+table.vt tr.rr td.act{background:var(--nowL)}
+table.vt td.auto{font-size:13px;color:var(--sub)}
+table.vt td.same{color:#7048e8;font-weight:bold}
+.symk{display:inline-block;margin-left:4px;font-size:22px;color:var(--now);font-weight:bold}
+.unit{font-size:14px;color:var(--sub)}
+.rule{margin-top:8px;background:#f3f0ff;border-radius:10px;padding:6px 12px;font-size:18px}
+.note{margin-top:6px;font-size:18px}
+.note div{background:var(--soft);border-radius:10px;padding:4px 10px;margin-top:4px}
+.note b{color:var(--sub);font-size:14px;margin-right:8px}
+/* チップ・式 */
+.chip{display:inline-block;padding:4px 10px;border-radius:10px;background:#fff;border:2px solid var(--line);font-weight:bold;font-size:18px}
+[data-drag]{touch-action:none;cursor:grab;background:var(--accentL);border:2px solid var(--accent);box-shadow:0 3px 0 #9dbcf0}
+[data-drag]:active{transform:translateY(2px);box-shadow:none}
+[data-drag].selected{background:var(--nowL);border-color:var(--now);box-shadow:0 3px 0 #ffc078}
+[data-drag].dragging{opacity:.3}
+.ghost{position:fixed;z-index:999;pointer-events:none;transform:translate(-50%,-60%) scale(1.12);opacity:.95}
+.symchip{font-size:34px;padding:0 22px;min-height:56px;line-height:52px}
+.prompt{font-size:22px;line-height:1.5;font-weight:bold}
+.sub2{font-size:17px;color:var(--sub);margin-top:2px}
+.work{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
+.eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:30px;margin:8px 0;min-height:64px}
+.slot{min-width:80px;min-height:58px;border:3px dashed #9aa8ba;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;padding:4px 10px;background:var(--soft);font-size:22px;cursor:pointer}
+.slot.fill{border-style:solid;border-color:var(--accent);background:var(--accentL);font-weight:bold}
+.slot.sym{font-size:34px}
+.slot.act{border:3px solid var(--now);background:var(--nowL);color:var(--now)}
+.slot.over,.tok.over{background:#ffe8cc;border-color:var(--now)}
+.tok{display:inline-flex;align-items:center;padding:4px 10px;border-radius:12px;font-weight:bold}
+.tok.word{border:3px dashed var(--now);background:var(--nowL);font-size:21px;min-height:56px;cursor:pointer}
+.tok.sym{font-size:36px;color:var(--now)}
+.tok.num{color:var(--accent)}
+.tok.put{color:#c2255c;font-size:34px}
+.op{font-size:30px;font-weight:bold;padding:0 2px}
+.op.empty{color:var(--now);border:3px dashed var(--now);border-radius:10px;padding:0 12px}
+.opbtns{display:flex;justify-content:center;gap:12px;margin:4px 0}
+.opbtns button{font-size:28px;width:60px;height:52px;border-radius:12px;border:2px solid var(--line);background:#fff;box-shadow:0 3px 0 var(--line)}
+.opbtns button:active{transform:translateY(3px);box-shadow:none}
+.opbtns button.on{border-color:var(--now);background:var(--nowL)}
+.chips{display:flex;justify-content:center;gap:18px;margin:6px 0}
+.map{display:flex;justify-content:center;gap:16px;font-size:18px;color:var(--sub);margin-top:4px}
+.map b{color:var(--now);font-size:24px}
+.center{text-align:center}
+.rbtns{display:flex;flex-direction:column;gap:10px}
+.rbtns button{min-height:56px;font-size:20px;border-radius:12px;border:2px solid #b197fc;background:#f8f5ff;box-shadow:0 3px 0 #d0bfff}
+.rbtns button:active{transform:translateY(3px);box-shadow:none}
+.rbtns button[disabled]{opacity:.35}
+.msg{min-height:50px;border-radius:12px;padding:8px 12px;font-size:19px;line-height:1.45;margin:6px 0}
+.msg.ok{background:var(--okL);color:var(--ok);font-weight:bold;animation:pop .35s ease-out}
+.msg.ng{background:#fff8f0;color:#a14a00}
+.msg.hint{background:#fff9db;color:#5c3c00}
+.msg.info{background:var(--accentL);color:#1d4fa8}
+@keyframes pop{0%{transform:scale(.96)}60%{transform:scale(1.02)}100%{transform:scale(1)}}
+.ctrl{display:flex;gap:10px;align-items:center}
+.ctrl .go{margin-left:auto}
+.kp{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px}
+.kp button{font-size:28px;height:54px;border-radius:12px;background:#fff;border:2px solid var(--line);box-shadow:0 3px 0 var(--line)}
+.kp button:active{transform:translateY(3px);box-shadow:none}
+.kp .ok{background:var(--accent);border-color:var(--accent);color:#fff;font-size:21px;font-weight:bold;grid-row:span 2;height:auto;box-shadow:0 3px 0 #1d4fa8}
+.kp .del{font-size:19px;background:var(--soft)}
+.kp.off button{opacity:.35;pointer-events:none}
+.big{font-size:56px;text-align:center;color:var(--ok);font-weight:bold;line-height:1;animation:pop .4s ease-out}
+/* 結果 */
+.res{flex:1;max-width:760px;margin:0 auto;width:100%;display:flex;flex-direction:column;justify-content:center;text-align:center}
+.res h2{font-size:34px;margin:0}
+.res .row{font-size:20px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:6px 0;text-align:left}
+@media (max-width:900px),(orientation:portrait){#app{height:auto;min-height:100vh}.game{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+'use strict';
+/* ===== 保存（localStorage） ===== */
+const LS_KEY = 'kawarikata_record';
+function loadRec(){ try{ return JSON.parse(localStorage.getItem(LS_KEY)) || {}; }catch(e){ return {}; } }
+function saveRec(r){ try{ localStorage.setItem(LS_KEY, JSON.stringify(r)); }catch(e){} }
+
+/* ===== 小道具 ===== */
+const rand = (a,b) => a + Math.floor(Math.random()*(b-a+1));
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; };
+const OPS = {'+':'＋','-':'−','*':'×','/':'÷'};
+const SYM = {x:'□', y:'○'};
+
+/* ===== 図（SVG） ===== */
+const W = s => `<svg viewBox="0 0 320 175" class="figsvg">${s}</svg>`;
+const T = (x,y,s,o='') => `<text x="${x}" y="${y}" ${o}>${s}</text>`;
+function figTeam(x,y,show,p){
+  const n=p.c, gap=25, st=(320-n*gap)/2+12; let s='';
+  for(let i=0;i<n;i++) s+=person2(st+i*gap, i<x?'#ff8787':'#fff');
+  const c1=st+(x-1)*gap/2, c2=st+(x+n-1)*gap/2;
+  return W(T(160,30,`ぜんぶで ${n}人`,'text-anchor="middle"')+s
+    + T(c1,132,`赤 ${x}人`,'text-anchor="middle" class="fa"') + T(c2,132,`白 ${show?y:'？'}人`,'text-anchor="middle" class="fb"'));
+}
+function person2(cx,col){ return `<circle cx="${cx}" cy="64" r="8" fill="#ffe8cc" stroke="#555"/><rect x="${cx-9}" y="74" width="18" height="30" rx="6" fill="${col}" stroke="#555"/>`; }
+function figTriSide(x,y,show,p){
+  const s=Math.min(26, 120/x), w=x*s, h=w*0.866, ox=(320-w)/2, top=12;
+  return W(`<polygon points="${ox},${top+h} ${ox+w},${top+h} ${ox+w/2},${top}" fill="#d0ebff" stroke="#2f6fde" stroke-width="3"/>`
+    + T(ox+w/4-12,top+h/2+4,`${x}cm`,'text-anchor="end" class="fa"') + T(160,top+h+30,`まわり ${show?y:'？'}cm`,'text-anchor="middle" class="fb"'));
+}
+function figCandy(x,y,show,p){
+  const n=p.c, gap=25, st=(320-n*gap)/2+12; let s='';
+  for(let i=0;i<n;i++) s+=`<circle cx="${st+i*gap}" cy="80" r="11" fill="${i<x?'#ff8fab':'#74c0fc'}" stroke="#555"/>`;
+  const c1=st+(x-1)*gap/2, c2=st+(x+n-1)*gap/2;
+  s+=`<path d="M${st-10} 100 v8 h${(x-1)*gap+20} v-8" fill="none" stroke="#e64980" stroke-width="2"/>`;
+  s+=`<path d="M${st+x*gap-10} 100 v8 h${(n-x-1)*gap+20} v-8" fill="none" stroke="#1c7ed6" stroke-width="2"/>`;
+  return W(T(160,40,`ぜんぶで ${n}こ`,'text-anchor="middle"')+s
+    + T(c1,132,`姉 ${x}こ`,'text-anchor="middle" class="fa"') + T(c2,132,`妹 ${show?y:'？'}こ`,'text-anchor="middle" class="fb"'));
+}
+function figPaper(x,y,show,p){
+  const n=p.c, gap=25, st=(320-n*gap)/2+2; let s='';
+  for(let i=0;i<n;i++){
+    const X=st+i*gap;
+    s+=`<rect x="${X}" y="68" width="20" height="20" fill="${i<x?'#dee2e6':'#ffa8a8'}" stroke="#555"/>`;
+    if(i<x) s+=`<path d="M${X+3} 71 l14 14 M${X+17} 71 l-14 14" stroke="#868e96" stroke-width="2"/>`;
+  }
+  const c1=st+x*gap/2-2, c2=st+(x+n)*gap/2-2;
+  return W(T(160,40,`ぜんぶで ${n}まい`,'text-anchor="middle"')+s
+    + T(c1,124,`使った ${x}まい`,'text-anchor="middle" class="fa"') + T(c2,150,`のこり ${show?y:'？'}まい`,'text-anchor="middle" class="fb"'));
+}
+function person(cx,h,col){ const top=150-h; return `<circle cx="${cx}" cy="${top+14}" r="14" fill="#ffe8cc" stroke="#555"/><rect x="${cx-16}" y="${top+30}" width="32" height="${h-30}" rx="10" fill="${col}" stroke="#555"/>`; }
+function figAge(x,y,show,p){
+  return W(person(100,80,'#74c0fc')+person(220,110,'#63e6be')
+    + T(100,170,`弟 ${x}才`,'text-anchor="middle" class="fa"') + T(220,170,`兄 ${show?y:'？'}才`,'text-anchor="middle" class="fb"')
+    + T(160,24,`兄は 弟より ${p.c}才 年上`,'text-anchor="middle"'));
+}
+function figTri(x,y,show,p){
+  const s=Math.min(60, 560/(x+1)), h=s*0.866, ox=(320-(x+1)/2*s)/2, top=40, bot=top+h; let g='';
+  for(let i=0;i<x;i++){
+    const k=Math.floor(i/2);
+    if(i%2===0) g+=`<polygon points="${ox+k*s},${bot} ${ox+k*s+s},${bot} ${ox+k*s+s/2},${top}" fill="#d0ebff" stroke="#1c7ed6" stroke-width="2"/>`;
+    else g+=`<polygon points="${ox+k*s+s/2},${top} ${ox+k*s+s*1.5},${top} ${ox+k*s+s},${bot}" fill="#fff3bf" stroke="#1c7ed6" stroke-width="2"/>`;
+  }
+  return W(g + T(160,bot+30,`正三角形 ${x}こ`,'text-anchor="middle" class="fa"') + T(160,bot+56,`まわり ${show?y:'？'}cm`,'text-anchor="middle" class="fb"'));
+}
+function figSeal(x,y,show,p){
+  const k=p.c, n=k+x, per=Math.min(n,10), gap=28, st=(320-per*gap)/2+14; let s='';
+  for(let i=0;i<n;i++){
+    const r=Math.floor(i/10), c=i%10;
+    s+= i<k ? `<circle cx="${st+c*gap}" cy="${60+r*32}" r="12" fill="#ced4da" stroke="#555"/>`
+            : `<polygon points="${st+c*gap},${48+r*32} ${st+c*gap+12},${70+r*32} ${st+c*gap-12},${70+r*32}" fill="#ffa94d" stroke="#555"/>`;
+  }
+  return W(s + T(20,130,`はじめ ${k}まい（●）`,'') + T(20,152,`もらった ${x}まい（▲）`,'class="fa"') + T(300,152,`ぜんぶ ${show?y:'？'}まい`,'text-anchor="end" class="fb"'));
+}
+function figStairs(x,y,show,p){
+  const s=Math.min(24, 120/x), ox=110, top=20; let g='';
+  for(let r=0;r<x;r++) for(let c=0;c<=r;c++) g+=`<rect x="${ox+c*s}" y="${top+r*s}" width="${s}" height="${s}" fill="#d3f9d8" stroke="#2b8a3e" stroke-width="2"/>`;
+  return W(g + T(100,top+x*s/2+6,`${x}だん`,'text-anchor="end" class="fa"') + T(160,top+x*s+28,`まわり ${show?y:'？'}cm`,'text-anchor="middle" class="fb"'));
+}
+function figGum(x,y,show,p){
+  const gap=48, st=(320-x*gap)/2+4; let s='';
+  for(let i=0;i<x;i++) s+=`<rect x="${st+i*gap}" y="50" width="40" height="40" rx="8" fill="#ffdeeb" stroke="#555"/>`+T(st+i*gap+20,76,`${p.c}`,'text-anchor="middle" style="font-size:14px"');
+  return W(T(160,30,`1こ ${p.c}円`,'text-anchor="middle"') + s + T(160,120,`${x}こ 買う`,'text-anchor="middle" class="fa"') + T(160,148,`代金 ${show?y:'？'}円`,'text-anchor="middle" class="fb"'));
+}
+function figSquare(x,y,show,p){
+  const s=Math.min(20, 110/x), w=x*s, ox=(320-w)/2, oy=30;
+  return W(`<rect x="${ox}" y="${oy}" width="${w}" height="${w}" fill="#e5dbff" stroke="#7048e8" stroke-width="3"/>`
+    + T(ox-8,oy+w/2+6,`${x}cm`,'text-anchor="end" class="fa"') + T(160,oy+w+28,`まわり ${show?y:'？'}cm`,'text-anchor="middle" class="fb"'));
+}
+
+/* ===== 場面 ===== */
+const SC = {
+  sum: [
+    {A:'赤組の人数', B:'白組の人数', ua:'人', ub:'人', gen:()=>rand(9,12),
+     text:p=>`${p.c}人で、赤組と 白組に 分かれます。`,
+     hint:(x,y,p)=>`ぜんぶで ${p.c}人。赤組が ${x}人なら、白組は のこりだね。`, fig:figTeam},
+    {A:'姉の数', B:'妹の数', ua:'こ', ub:'こ', gen:()=>rand(9,12),
+     text:p=>`${p.c}この あめを、姉と 妹で 分けます。`,
+     hint:(x,y,p)=>`ぜんぶで ${p.c}こ。姉が ${x}こなら、妹は のこりだね。`, fig:figCandy},
+    {A:'使った数', B:'のこりの数', ua:'まい', ub:'まい', gen:()=>rand(9,12),
+     text:p=>`色紙が ${p.c}まい あります。何まいか 使います。`,
+     hint:(x,y,p)=>`${p.c}まいから ${x}まい 使うと、のこりは？`, fig:figPaper}
+  ],
+  diff: [
+    {A:'弟の年れい', B:'兄の年れい', ua:'才', ub:'才', gen:()=>rand(2,6),
+     text:p=>`兄は 弟より ${p.c}才 年上です。`,
+     hint:(x,y,p)=>`兄は 弟より ${p.c}才 上。弟が ${x}才なら？`, fig:figAge},
+    {A:'正三角形の数', B:'まわりの長さ', ua:'こ', ub:'cm', gen:()=>2,
+     text:p=>`1辺が 1cmの 正三角形を、1列に ならべます。`,
+     hint:(x,y,p)=>`図の まわりの 辺を、1cmずつ 数えよう。`, fig:figTri},
+    {A:'もらった数', B:'ぜんぶの数', ua:'まい', ub:'まい', gen:()=>rand(3,9),
+     text:p=>`シールを ${p.c}まい 持っています。何まいか もらいます。`,
+     hint:(x,y,p)=>`はじめの ${p.c}まいと、もらった ${x}まいを 合わせると？`, fig:figSeal}
+  ],
+  prod: [
+    {A:'だんの数', B:'まわりの長さ', ua:'だん', ub:'cm', gen:()=>4,
+     text:p=>`1辺が 1cmの 正方形を ならべて、だんの 形を つくります。`,
+     hint:(x,y,p)=>`図の まわりの 辺を、1cmずつ 数えよう。`, fig:figStairs},
+    {A:'買った数', B:'代金', ua:'こ', ub:'円', gen:()=>[20,30,40,50][rand(0,3)],
+     text:p=>`1こ ${p.c}円の ガムを 買います。`,
+     hint:(x,y,p)=>`${p.c}円が ${x}こ分だね。`, fig:figGum},
+    {A:'1辺の長さ', B:'まわりの長さ', ua:'cm', ub:'cm', gen:()=>4,
+     text:p=>`正方形の 1辺の長さを 変えていきます。`,
+     hint:(x,y,p)=>`正方形は、4つの 辺の長さが 同じだよ。`, fig:figSquare},
+    {A:'1辺の長さ', B:'まわりの長さ', ua:'cm', ub:'cm', gen:()=>3,
+     text:p=>`正三角形の 1辺の長さを 変えていきます。`,
+     hint:(x,y,p)=>`正三角形は、3つの 辺の長さが 同じだよ。`, fig:figTriSide}
+  ]
+};
+const KINDS = {all:'ぜんぶ', sum:'□＋○＝10', diff:'□＋3＝○', prod:'□×4＝○'};
+const STEPS = {1:['table','rule','word','conv','solve'], 2:['table','word','conv','solve'], 3:['table','sym','solve']};
+const STEP_NAME = {table:'表', rule:'きまり', word:'言葉の式', conv:'□と○の式', sym:'□と○の式', solve:'○を 求める'};
+const RULE_OP = {sum:'+', diff:'-', prod:'/'};
+const RULE_ROW = {'+':'たすと', '-':'ひくと', '/':'わると'};
+
+function makeProblem(type, sc, level){
+  const p = {c: sc.gen()};
+  const c = p.c;
+  const f = type==='sum' ? x=>c-x : type==='diff' ? x=>x+c : x=>x*c;
+  const nc = type==='sum' ? Math.min(6,c-1) : 6;
+  const cols = []; for(let i=1;i<=nc;i++) cols.push(i);
+  const cand = cols.map((_,i)=>i).slice(1);
+  const blanks = level===1 ? [1,2,3,4] : shuffle(cand).slice(0, level===2?3:2).sort((a,b)=>a-b);
+  const qx = type==='sum' ? rand(7,c-1) : type==='diff' ? rand(8,15) : (sc.B==='代金' ? rand(7,9) : rand(7,12));
+  return {type, sc, p, c, f, cols, blanks, filled:{}, sel:blanks[0],
+    rule:{op:null, tried:[], vals:{}, done:false, bad:false}, ruleText:'',
+    eq:{a:null, op:null, b:null, c:null}, wordStr:'', conv:{}, symStr:'',
+    qx, subst:false, done:false, hints:0, miss:0};
+}
+
+/* ===== 状態 ===== */
+const S = {screen:'title', level:1, kind:'all', probs:[], pi:0, si:0, target:null, kp:'', msg:null, hintLv:0, sel:null, stepDone:false};
+const P = () => S.probs[S.pi];
+const step = () => STEPS[S.level][S.si];
+const nm = (k, P) => k==='x' ? P.sc.A : P.sc.B;
+
+function startGame(level){
+  S.level = level;
+  let list;
+  if(S.kind==='all') list = shuffle(['sum','diff','prod']).map(t => [t, pick(SC[t])]);
+  else list = shuffle(SC[S.kind]).slice(0,3).map(sc => [S.kind, sc]);
+  S.probs = list.map(([t,sc]) => makeProblem(t, sc, level));
+  S.pi = 0; S.screen = 'game';
+  enterStep(0);
+}
+function enterStep(i){
+  S.si = i; S.stepDone = false; S.target = null; S.kp = ''; S.msg = null; S.hintLv = 0; S.sel = null;
+  const p = P(), st = step();
+  if(st==='table'){ p.sel = p.blanks[0]; S.target = 'cell:'+p.sel; }
+  if(st==='word'){ p.eq = {a:null, op: S.level===1 ? {sum:'+',diff:'+',prod:'*'}[p.type] : null, b:null, c:null}; }
+  if(st==='conv'){ p.conv = {}; }
+  if(st==='sym'){ p.eq = {a:null, op:null, b:null, c:null}; }
+  if(st==='solve'){ if(S.level>=2){ p.subst = true; S.target = 'ans'; } }
+  render();
+}
+function nextStep(){
+  if(S.si < STEPS[S.level].length-1) enterStep(S.si+1);
+}
+function nextProblem(){
+  if(S.pi < S.probs.length-1){ S.pi++; enterStep(0); }
+  else finish();
+}
+function finish(){
+  const r = loadRec(), k = 'L'+S.level;
+  r[k] = r[k] || {clear:0, perfect:0};
+  r[k].clear++;
+  if(S.probs.every(p => p.hints===0 && p.miss===0)) r[k].perfect++;
+  saveRec(r);
+  S.screen = 'result'; render();
+}
+
+/* ===== 式の判定 ===== */
+const tv = (t,x,y) => t.k==='x' ? x : t.k==='y' ? y : t.v;
+const ap = (a,op,b) => op==='+' ? a+b : op==='-' ? a-b : op==='*' ? a*b : a/b;
+const fmtv = v => Number.isInteger(v) ? String(v) : 'わりきれない数';
+function checkEq(p, mode){
+  const e = p.eq;
+  if(!e.a || !e.b || !e.c) return {ok:false, msg:'あいている ところが あるよ。'};
+  if(!e.op) return {ok:false, msg:'＋ − × ÷ から 1つ えらぼう。'};
+  const ts = [e.a, e.b, e.c];
+  const n = k => ts.filter(t => t.k===k).length;
+  const name = k => mode==='sym' ? SYM[k] : `「${nm(k,p)}」`;
+  if(n('x')!==1 || n('y')!==1) return {ok:false, msg:`${name('x')}と ${name('y')}を、1つずつ 使おう。`};
+  for(const x of p.cols.concat([p.qx])){
+    const y = p.f(x);
+    const l = ap(tv(e.a,x,y), e.op, tv(e.b,x,y)), r = tv(e.c,x,y);
+    if(Math.abs(l-r) > 1e-9){
+      const xx = p.cols.includes(x) ? x : p.cols[0], yy = p.f(xx);
+      const L = ap(tv(e.a,xx,yy), e.op, tv(e.b,xx,yy)), R = tv(e.c,xx,yy);
+      if(Math.abs(L-R) <= 1e-9) return {ok:false, msg:'表の 数では 合うけれど、ほかの 数では 合わないよ。もう一度 考えよう。'};
+      return {ok:false, msg:`表の 数で たしかめよう。${p.sc.A}が ${xx}、${p.sc.B}が ${yy}のとき、左は ${tv(e.a,xx,yy)}${OPS[e.op]}${tv(e.b,xx,yy)}で ${fmtv(L)}、右は ${R}。同じに ならないね。`};
+    }
+  }
+  return {ok:true};
+}
+function eqText(eq, mode, p){
+  const t = tk => tk.k==='n' ? tk.v : (mode==='sym' ? SYM[tk.k] : nm(tk.k,p));
+  return `${t(eq.a)} ${OPS[eq.op]} ${t(eq.b)} ＝ ${t(eq.c)}`;
+}
+function canon(p, mode){
+  const X={k:'x'}, Y={k:'y'}, N={k:'n',v:p.c};
+  const e = p.type==='sum' ? {a:X,op:'+',b:Y,c:N} : p.type==='diff' ? {a:X,op:'+',b:N,c:Y} : {a:X,op:'*',b:N,c:Y};
+  return eqText(e, mode, p);
+}
+function ruleSentence(p){
+  const A=p.sc.A, B=p.sc.B;
+  return p.type==='sum' ? `${A}と ${B}を たすと、いつも ${p.c}` : p.type==='diff' ? `${B}は ${A}より、いつも ${p.c} 大きい` : `${B}は ${A}の、いつも ${p.c}倍`;
+}
+function ruleHint(p){
+  const A=p.sc.A, B=p.sc.B;
+  return p.type==='sum' ? `表を たてに 見て、${A}と ${B}を たしてみよう。` : p.type==='diff' ? `表を たてに 見よう。${B}は ${A}より いくつ 大きいかな？` : `表を たてに 見よう。${B}は ${A}の 何倍かな？`;
+}
+function solveHint(p){
+  const e=p.eq, x=p.qx, v = t => t.k==='x' ? x : t.v;
+  if(e.c.k==='y') return `○は、${v(e.a)}${OPS[e.op]}${v(e.b)} を 計算すれば 求められるよ。`;
+  if(e.a.k==='y'){ const R=v(e.b), C=v(e.c);
+    const inv = {'+':`${C}−${R}`,'-':`${C}＋${R}`,'*':`${C}÷${R}`,'/':`${C}×${R}`}[e.op];
+    return `○${OPS[e.op]}${R}＝${C} だから、○は ${inv} で 求められるよ。`; }
+  const L=v(e.a), C=v(e.c);
+  const inv = {'+':`${C}−${L}`,'-':`${L}−${C}`,'*':`${C}÷${L}`,'/':`${L}÷${C}`}[e.op];
+  return `${L}${OPS[e.op]}○＝${C} だから、○は ${inv} で 求められるよ。`;
+}
+
+/* ===== きまり（たてに見る） ===== */
+function ruleCalc(op, x, y){
+  if(op==='+') return {v:x+y, expr:`${x}＋${y}`};
+  if(op==='-') return y-x < 0 ? {auto:'ひけない'} : {v:y-x, expr:`${y}−${x}`};
+  return y % x !== 0 ? {auto:'わりきれない'} : {v:y/x, expr:`${y}÷${x}`};
+}
+function chooseRuleOp(op){
+  const p = P(); p.rule.op = op; p.rule.vals = {}; p.rule.bad = false;
+  [0,1].forEach(i => { const x=p.cols[i], r=ruleCalc(op,x,p.f(x)); if(r.auto) p.rule.vals[i] = {auto:r.auto}; });
+  S.hintLv = 0; S.msg = null;
+  const nx = [0,1].find(i => !p.rule.vals[i]);
+  S.target = nx===undefined ? null : 'rule:'+nx;
+  if(nx===undefined) judgeRule();
+  render();
+}
+function judgeRule(){
+  const p = P(), v0 = p.rule.vals[0], v1 = p.rule.vals[1];
+  if(v0.v!==undefined && v1.v!==undefined && v0.v===v1.v){
+    p.rule.done = true; p.ruleText = ruleSentence(p); S.stepDone = true; S.target = null;
+    S.msg = {t:'ok', s:`○ 見つけた！ ${p.ruleText}。`};
+  }else{
+    p.rule.bad = true; S.target = null;
+    S.msg = {t:'info', s:'たての 2つで、答えが かわって しまうね。この しらべ方では、きまりが 見つからないよ。'};
+  }
+}
+
+/* ===== 入力の決定 ===== */
+function commit(){
+  const p = P(), t = S.target; if(!t) return;
+  const v = parseInt(S.kp, 10);
+  if(t.startsWith('slot:')){
+    if(isNaN(v)) return;
+    p.eq[t.slice(5)] = {k:'n', v}; S.target = null; S.kp = ''; render(); return;
+  }
+  if(isNaN(v)) return;
+  if(t.startsWith('cell:')){
+    const i = +t.slice(5), y = p.f(p.cols[i]);
+    S.kp = '';
+    if(v===y){
+      p.filled[i] = true; S.hintLv = 0;
+      const nx = p.blanks.find(b => !p.filled[b]);
+      if(nx===undefined){ S.target=null; S.stepDone=true; S.msg={t:'ok', s:'○ 表が かんせいしたね！'}; }
+      else { S.target='cell:'+nx; p.sel=nx; S.msg={t:'ok', s:'○ そのとおり！ つぎの ところも 考えよう。'}; }
+    }else{ p.miss++; S.msg={t:'ng', s:'× おしい！ 図を もう一度 見てみよう。'}; }
+  }else if(t.startsWith('rule:')){
+    const i = +t.slice(5), x = p.cols[i], r = ruleCalc(p.rule.op, x, p.f(x));
+    S.kp = '';
+    if(v===r.v){
+      p.rule.vals[i] = {v}; S.hintLv = 0; S.msg = {t:'ok', s:`○ ${r.expr}＝${v}`};
+      const nx = [0,1].find(j => !p.rule.vals[j]);
+      if(nx===undefined) judgeRule(); else S.target='rule:'+nx;
+    }else{ p.miss++; S.msg={t:'ng', s:`× もう一度 計算してみよう（${r.expr}）。`}; }
+  }else if(t==='ans'){
+    const y = p.f(p.qx); S.kp = '';
+    if(v===y){ p.done=true; S.stepDone=true; S.target=null; S.msg={t:'ok', s:`○ せいかい！ ${p.sc.B}は ${y}${p.sc.ub}です。`}; }
+    else { p.miss++; S.msg={t:'ng', s:'× おしい！ ヒントを 見て、計算を たしかめよう。'}; }
+  }
+  render();
+}
+function checkBuild(){
+  const p = P(), mode = step()==='sym' ? 'sym' : 'word';
+  if(S.target && S.target.startsWith('slot:') && S.kp!=='') commit();
+  const r = checkEq(p, mode);
+  if(r.ok){
+    S.stepDone = true; S.target = null; S.hintLv = 0;
+    if(mode==='word'){ p.wordStr = eqText(p.eq,'word',p); p.wordEq = JSON.parse(JSON.stringify(p.eq)); S.msg={t:'ok', s:'○ 言葉の式が できたね！'}; }
+    else { p.symStr = eqText(p.eq,'sym',p); S.msg={t:'ok', s:'○ □と○の式が できたね！'}; }
+  }else{ p.miss++; S.msg={t:'ng', s:'× '+r.msg}; }
+  render();
+}
+
+/* ===== ドロップ・タップ ===== */
+function onDrop(id, pay){
+  const p = P(), st = step();
+  if(id.startsWith('slot:') && (st==='word' || st==='sym') && !S.stepDone && (pay==='x'||pay==='y')){
+    const s = id.slice(5);
+    ['a','b','c'].forEach(k => { if(p.eq[k] && p.eq[k].k===pay) p.eq[k]=null; });
+    p.eq[s] = {k:pay};
+    if(S.target===id){ S.target=null; S.kp=''; }
+    S.msg = null;
+  }else if(id.startsWith('conv:') && st==='conv' && !S.stepDone){
+    const s = id.slice(5), tok = p.eq[s];
+    if(tok.k===pay){
+      p.conv[s] = true; S.msg = {t:'ok', s:`○ ${nm(tok.k,p)}は ${SYM[tok.k]}`};
+      if(['a','b','c'].every(k => p.eq[k].k==='n' || p.conv[k])){
+        p.symStr = eqText(p.eq,'sym',p); S.stepDone = true;
+        S.msg = {t:'ok', s:'○ □と○の式に なったね！'};
+      }
+    }else{ p.miss++; S.msg = {t:'ng', s:`× ${nm(tok.k,p)}は ${SYM[tok.k]}で 表すよ。`}; }
+  }else if(id==='subst' && pay==='q' && st==='solve'){
+    p.subst = true; S.target = 'ans'; S.kp = ''; S.hintLv = 0;
+    S.msg = {t:'ok', s:`○ □に ${p.qx}を 入れたね。つぎは ○を 求めよう。`};
+  }else{ onTap(id); return; }
+  render();
+}
+function onTap(id){
+  const p = P(), st = step();
+  if(id.startsWith('cell:') && st==='table' && !S.stepDone){
+    const i = +id.slice(5); if(S.level===1 || p.filled[i]) return;
+    p.sel = i; S.target = id; S.kp = ''; S.hintLv = 0;
+  }else if(id.startsWith('rule:')){ return; }
+  else if(id.startsWith('slot:') && (st==='word' || st==='sym') && !S.stepDone){
+    S.target = id; S.kp = '';
+  }else if(id==='ans' && p.subst && !p.done){ S.target='ans'; }
+  else return;
+  render();
+}
+function onKey(k){
+  if(!S.target) return;
+  if(k==='del'){
+    if(S.kp==='' && S.target.startsWith('slot:')){ P().eq[S.target.slice(5)] = null; }
+    S.kp = S.kp.slice(0,-1);
+  }else if(S.kp.length < 3){ S.kp = (S.kp + k).replace(/^0+(?=\d)/,''); }
+  render();
+}
+function getHints(){
+  const p = P(), st = step(), A=p.sc.A, B=p.sc.B;
+  if(st==='table'){ const x=p.cols[p.sel], y=p.f(x);
+    return ['図を 見て、数えてみよう。', p.sc.hint(x,y,p), `答えは ${y}${p.sc.ub}だよ。キーパッドで 入れてみよう。`]; }
+  if(st==='rule'){
+    if(!p.rule.op) return [`${A}が 1ふえると、${B}は どう 変わるかな？ 表を たてに 見よう。`,
+      {sum:'たしてみよう。', diff:'ひいてみよう。', prod:'わってみよう（何倍に なっているかな）。'}[p.type]];
+    if(p.rule.bad) return ['「ほかの しらべ方を ためす」を おして、べつの しらべ方を えらぼう。'];
+    if(S.target){ const i=+S.target.slice(5), x=p.cols[i], r=ruleCalc(p.rule.op,x,p.f(x));
+      return [`色の ついた たての 2つの数で、${r.expr} を 計算しよう。`, `答えは ${r.v}だよ。`]; }
+    return ['「つぎへ」で すすもう。'];
+  }
+  if(st==='word') return [`表の 左にある「${A}」「${B}」を、式の あいている所に ドラッグしよう。数は、あいている所を タップして キーパッドで 入れよう。`,
+    S.level===1 ? `きまり：${p.ruleText}。` : ruleHint(p), `れい：${canon(p,'word')}`];
+  if(st==='conv') return [`□を「${A}」の上に、○を「${B}」の上に ドラッグしよう。`];
+  if(st==='sym') return [`${A}が □、${B}が ○だよ。□と○を、式の あいている所に ドラッグしよう。`, ruleHint(p), `れい：${canon(p,'sym')}`];
+  if(st==='solve'){
+    if(!p.subst) return [`「${p.qx}」を、式の □の上に ドラッグしよう。`];
+    const first = S.level===3 ? `式の □に ${p.qx}を 入れると：${eqText(p.eq,'sym',p).replace('□',p.qx)}` : '式の ○に 入る数を 考えよう。';
+    return [first, solveHint(p), `答えは ${p.f(p.qx)}だよ。`];
+  }
+  return [];
+}
+function onAct(a){
+  if(a.startsWith('start:')) return startGame(+a.slice(6));
+  if(a.startsWith('kind:')){ S.kind = a.slice(5); return render(); }
+  if(a==='home'){ S.screen='title'; return render(); }
+  if(a.startsWith('key:')) return onKey(a.slice(4));
+  if(a==='ok') return commit();
+  if(a==='hint'){ const h=getHints(); if(!h.length) return;
+    const i=Math.min(S.hintLv, h.length-1); S.msg={t:'hint', s:'💡 '+h[i]};
+    if(S.hintLv < h.length){ S.hintLv++; P().hints++; } return render(); }
+  if(a==='next') return S.si < STEPS[S.level].length-1 ? nextStep() : nextProblem();
+  if(a.startsWith('rop:')) return chooseRuleOp(a.slice(4));
+  if(a==='retryrule'){ const p=P(); p.rule.tried.push(p.rule.op); p.rule.op=null; p.rule.vals={}; p.rule.bad=false; S.msg=null; S.hintLv=0; return render(); }
+  if(a.startsWith('op:')){ if(!S.stepDone){ P().eq.op = a.slice(3); S.msg=null; } return render(); }
+  if(a==='check') return checkBuild();
+  if(a==='redo') return resetStep();
+}
+
+/* ===== 画面 ===== */
+const app = document.getElementById('app');
+function render(){
+  if(S.screen==='title') app.innerHTML = titleHTML();
+  else if(S.screen==='result') app.innerHTML = resultHTML();
+  else app.innerHTML = gameHTML();
+}
+function titleHTML(){
+  const r = loadRec();
+  const lv = (L, name, n) => `<button class="lv lv${L}" data-act="start:${L}"><div class="n">${L}</div><div class="nm">${name}</div><div class="dots">${'●'.repeat(n)}</div><div class="rec">${r['L'+L] ? '★ '+r['L'+L].clear : ''}</div></button>`;
+  return `<div class="title"><h1>変わり方調べ</h1>
+  <div class="flow"><span>表</span>▶<span>言葉の式</span>▶<span>□と○の式</span>▶<span>○を 求める</span></div>
+  <div class="kinds">${Object.keys(KINDS).map(k=>`<button class="kind ${S.kind===k?'on':''}" data-act="kind:${k}">${KINDS[k]}</button>`).join('')}</div>
+  <div class="levels">${lv(1,'ていねい',5)}${lv(2,'ふつう',4)}${lv(3,'じぶんで',3)}</div></div>`;
+}
+function resultHTML(){
+  const rows = S.probs.map((p,i) => `<div class="row">${i+1}. ${p.sc.text(p.p)}<br><b>${p.symStr}</b>　${p.hints===0&&p.miss===0 ? '◎ ばっちり！' : '○ できた！'}${p.hints ? `（ヒント ${p.hints}回）` : ''}</div>`).join('');
+  return `<div class="res"><h2>レベル${S.level} できた！</h2><div class="big">○</div>${rows}
+   <div style="margin-top:16px;display:flex;gap:12px;justify-content:center">
+   <button class="btn go" data-act="start:${S.level}">もう一度</button><button class="btn" data-act="home">⌂ さいしょから</button></div></div>`;
+}
+function figCol(p){ const st=step(); return st==='table' ? p.sel : 2; }
+function cellShown(p,i){ return !p.blanks.includes(i) || p.filled[i]; }
+function labelHTML(k, p){
+  const st = step(), name = nm(k,p), u = k==='x' ? p.sc.ua : p.sc.ub;
+  const chip = (st==='word' && !S.stepDone) ? `<span class="chip ${S.sel===k?'selected':''}" data-drag="${k}">${name}</span>` : `<span>${name}</span>`;
+  const si = S.si, steps = STEPS[S.level];
+  const symIdx = steps.indexOf(steps.includes('conv') ? 'conv' : 'sym');
+  const showSym = si > symIdx || (si===symIdx && (step()==='sym' || p.conv[['a','b','c'].find(s=>p.eq[s]&&p.eq[s].k===k)]));
+  return `${chip}<span class="unit">（${u}）</span>${showSym ? `<span class="symk">${SYM[k]}</span>` : ''}`;
+}
+function tableHTML(p){
+  const st = step(), fc = figCol(p);
+  let h = `<div class="vtw"><table class="vt"><tr><th>${labelHTML('x',p)}</th>${p.cols.map((x,i)=>`<td class="${i===fc&&st==='table'?'hl':''}">${x}</td>`).join('')}</tr>`;
+  h += `<tr><th>${labelHTML('y',p)}</th>${p.cols.map((x,i)=>{
+    if(cellShown(p,i)) return `<td class="${p.blanks.includes(i)?'got':''} ${i===fc&&st==='table'?'hl':''}">${p.f(x)}</td>`;
+    if(S.target==='cell:'+i) return `<td class="act">${S.kp||'？'}</td>`;
+    return `<td class="blank" data-drop="cell:${i}"></td>`;
+  }).join('')}</tr>`;
+  if(p.rule.op || p.rule.done){
+    const op = p.rule.done ? RULE_OP[p.type] : p.rule.op;
+    h += `<tr class="rr"><th>${RULE_ROW[op]}</th>${p.cols.map((x,i)=>{
+      if(p.rule.done) return `<td class="same">${ruleCalc(op,x,p.f(x)).v}</td>`;
+      if(i>1) return '<td></td>';
+      const v = p.rule.vals[i];
+      if(v && v.auto) return `<td class="auto">${v.auto}</td>`;
+      if(v) return `<td class="got">${v.v}</td>`;
+      if(S.target==='rule:'+i) return `<td class="act">${S.kp||'？'}</td>`;
+      return '<td class="blank"></td>';
+    }).join('')}</tr>`;
+  }
+  return h + '</table></div>';
+}
+function slotHTML(p, s, mode){
+  const t = p.eq[s], act = S.target==='slot:'+s;
+  if(act) return `<span class="slot act" data-drop="slot:${s}">${S.kp||'？'}</span>`;
+  if(!t) return `<span class="slot" data-drop="slot:${s}"></span>`;
+  const txt = t.k==='n' ? t.v : (mode==='sym' ? SYM[t.k] : nm(t.k,p));
+  return `<span class="slot fill ${mode==='sym'&&t.k!=='n'?'sym':''}" data-drop="slot:${s}">${txt}</span>`;
+}
+function opHTML(p, fixed){
+  if(fixed || p.eq.op) return `<span class="op">${OPS[p.eq.op]}</span>`;
+  return `<span class="op empty">？</span>`;
+}
+function buildHTML(p, mode){
+  const fixed = mode==='word' && S.level===1;
+  let h = `<div class="eq">${slotHTML(p,'a',mode)}${opHTML(p,fixed)}${slotHTML(p,'b',mode)}<span class="op">＝</span>${slotHTML(p,'c',mode)}</div>`;
+  if(!fixed && !S.stepDone) h += `<div class="opbtns">${Object.keys(OPS).map(o=>`<button class="${p.eq.op===o?'on':''}" data-act="op:${o}">${OPS[o]}</button>`).join('')}</div>`;
+  if(mode==='sym' && !S.stepDone) h += `<div class="chips">${['x','y'].map(k=>`<span class="chip symchip ${S.sel===k?'selected':''}" data-drag="${k}">${SYM[k]}</span>`).join('')}</div>`;
+  if(!S.stepDone) h += `<div class="center"><button class="btn main" data-act="check">たしかめる</button></div>`;
+  return h;
+}
+function convHTML(p){
+  const tok = s => { const t=p.eq[s];
+    if(t.k==='n') return `<span class="tok num">${t.v}</span>`;
+    if(p.conv[s]) return `<span class="tok sym">${SYM[t.k]}</span>`;
+    return `<span class="tok word" data-drop="conv:${s}">${nm(t.k,p)}</span>`; };
+  let h = `<div class="eq">${tok('a')}<span class="op">${OPS[p.eq.op]}</span>${tok('b')}<span class="op">＝</span>${tok('c')}</div>`;
+  if(!S.stepDone) h += `<div class="chips">${['x','y'].filter(k=>!['a','b','c'].some(s=>p.eq[s].k===k&&p.conv[s])).map(k=>`<span class="chip symchip ${S.sel===k?'selected':''}" data-drag="${k}">${SYM[k]}</span>`).join('')}</div>`;
+  return h;
+}
+function solveHTML(p){
+  const ansBox = () => p.done ? `<span class="tok put">${p.f(p.qx)}</span>` : `<span class="slot ${S.target==='ans'?'act':''}" data-drop="ans">${S.target==='ans'?(S.kp||'？'):''}</span>`;
+  const tok = s => { const t=p.eq[s];
+    if(t.k==='n') return `<span class="tok num">${t.v}</span>`;
+    if(t.k==='x'){
+      if(p.subst && S.level<3) return `<span class="tok put">${p.qx}</span>`;
+      if(!p.subst) return `<span class="slot sym" data-drop="subst">□</span>`;
+      return `<span class="tok sym">□</span>`;
+    }
+    if(S.level<3) return ansBox();
+    return `<span class="tok sym">○</span>`; };
+  let h = `<div class="eq">${tok('a')}<span class="op">${OPS[p.eq.op]}</span>${tok('b')}<span class="op">＝</span>${tok('c')}</div>`;
+  if(!p.subst) h += `<div class="chips"><span class="chip symchip ${S.sel==='q'?'selected':''}" data-drag="q">${p.qx}</span></div>`;
+  if(S.level===3) h += `<div class="eq"><span class="tok sym">○</span><span class="op">＝</span>${ansBox()}</div>`;
+  if(p.done) h += `<div class="big">○</div>`;
+  return h;
+}
+function gameHTML(){
+  const p = P(), st = step(), A=p.sc.A, B=p.sc.B, steps = STEPS[S.level];
+  const fc = figCol(p), fx = p.cols[fc];
+  const bar = steps.map((s,i)=>`<span class="st ${i<S.si?'done':i===S.si?'now':''}">${i<S.si?'✓':i+1} ${STEP_NAME[s]}</span>`).join('<span class="arr">▶</span>');
+  let note = '';
+  if(p.wordStr) note += `<div><b>言葉の式</b>${p.wordStr}</div>`;
+  if(p.symStr) note += `<div><b>□と○の式</b>${p.symStr}</div>`;
+  const left = `<div class="card"><div class="scene">${p.sc.text(p.p)}</div>
+    ${p.sc.fig(fx, p.f(fx), cellShown(p,fc), p.p)}
+    ${tableHTML(p)}
+    ${p.ruleText && st!=='rule' ? `<div class="rule">きまり：${p.ruleText}</div>` : ''}
+    ${note ? `<div class="note">${note}</div>` : ''}</div>`;
+  const map = `<div class="map"><span>${A} → <b>□</b></span><span>${B} → <b>○</b></span></div>`;
+  let prompt='', sub='', work='';
+  if(st==='table'){
+    const x = p.cols[p.sel];
+    prompt = S.stepDone ? '表が できたね' : `${A}が ${x}${p.sc.ua}のとき、${B}は？`;
+    if(!S.stepDone && S.level>1) sub = 'あいている ますを タップして えらべるよ';
+  }else if(st==='rule'){
+    prompt = 'たてに 見て、きまりを 見つけよう';
+    if(!p.rule.op && !p.rule.done){
+      work = `<div class="rbtns">${[['+','たしてみる'],['-','ひいてみる'],['/','わってみる']].map(([o,l])=>`<button data-act="rop:${o}" ${p.rule.tried.includes(o)?'disabled':''}>${l}</button>`).join('')}</div>`;
+    }else if(p.rule.bad){
+      work = `<div class="center"><button class="btn main" data-act="retryrule">ほかの しらべ方に する</button></div>`;
+    }else if(!p.rule.done){
+      sub = `色の ますに、${RULE_ROW[p.rule.op]} いくつか 入れよう`;
+    }
+  }else if(st==='word'){
+    prompt = '表の 言葉を、式に うごかそう';
+    sub = '数は、ますを タップして 入れる';
+    work = buildHTML(p,'word');
+  }else if(st==='conv'){
+    prompt = '□と○に おきかえよう';
+    work = map + convHTML(p);
+  }else if(st==='sym'){
+    prompt = '□と○の 式を つくろう';
+    work = map + buildHTML(p,'sym');
+  }else if(st==='solve'){
+    prompt = `${A}が ${p.qx}${p.sc.ua}のとき、${B}は？`;
+    sub = !p.subst ? `${p.qx}を 式の □に うごかそう` : (p.done ? '' : '○に 入る 数を 求めよう');
+    work = solveHTML(p);
+  }
+  const last = S.si===steps.length-1;
+  const nextLabel = !last ? 'つぎへ ▶' : (S.pi<S.probs.length-1 ? 'つぎの もんだい ▶' : 'おわり ▶');
+  const kpOff = !S.target;
+  const kp = `<div class="kp ${kpOff?'off':''}">${['7','8','9'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}<button class="del" data-act="key:del">けす</button>
+    ${['4','5','6'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}<button class="ok" data-act="ok">けってい</button>
+    ${['1','2','3'].map(k=>`<button data-act="key:${k}">${k}</button>`).join('')}
+    <button data-act="key:0" style="grid-column:1/4">0</button></div>`;
+  const right = `<div class="card"><div class="prompt">${prompt}</div>${sub?`<div class="sub2">${sub}</div>`:''}<div class="work">${work}</div>
+    <div class="msg ${S.msg?S.msg.t:''}">${S.msg?S.msg.s:''}</div>
+    <div class="ctrl"><button class="btn" data-act="redo">↺ やりなおす</button><button class="btn hint" data-act="hint" ${S.stepDone?'disabled':''}>💡 ヒント</button>${S.stepDone?`<button class="btn go" data-act="next">${nextLabel}</button>`:''}</div>
+    ${kp}</div>`;
+  return `<div class="top"><button class="btn" data-act="home">⌂ さいしょから</button><div class="steps">${bar}</div><div class="pn">${S.pi+1} / ${S.probs.length}もん</div></div>
+    <div class="game">${left}${right}</div>`;
+}
+function resetStep(){
+  const p = P(), st = step();
+  if(st==='table') p.filled = {};
+  if(st==='rule'){ p.rule = {op:null, tried:[], vals:{}, done:false, bad:false}; p.ruleText=''; }
+  if(st==='word') p.wordStr = '';
+  if(st==='conv' || st==='sym') p.symStr = '';
+  if(st==='conv'){ const e=p.wordEq; if(e) p.eq = JSON.parse(JSON.stringify(e)); }
+  if(st==='solve'){ p.subst = false; p.done = false; }
+  enterStep(S.si);
+}
+
+/* ===== ドラッグ（タッチ・マウス両方） ===== */
+let drag = null, suppress = false, overEl = null;
+function setOver(el){ if(overEl) overEl.classList.remove('over'); overEl = el; if(el) el.classList.add('over'); }
+document.addEventListener('pointerdown', e => {
+  const el = e.target.closest('[data-drag]'); if(!el) return;
+  drag = {el, pay:el.dataset.drag, sx:e.clientX, sy:e.clientY, ghost:null};
+});
+document.addEventListener('pointermove', e => {
+  if(!drag) return;
+  const dx = e.clientX-drag.sx, dy = e.clientY-drag.sy;
+  if(!drag.ghost && dx*dx+dy*dy > 64){
+    const g = drag.el.cloneNode(true); g.classList.add('ghost'); g.removeAttribute('data-drag');
+    document.body.appendChild(g); drag.ghost = g; drag.el.classList.add('dragging');
+  }
+  if(drag.ghost){
+    e.preventDefault();
+    drag.ghost.style.left = e.clientX+'px'; drag.ghost.style.top = e.clientY+'px';
+    const t = document.elementFromPoint(e.clientX, e.clientY);
+    setOver(t ? t.closest('[data-drop]') : null);
+  }
+}, {passive:false});
+function endDrag(e, cancel){
+  if(!drag) return; const d = drag; drag = null; setOver(null);
+  suppress = true; setTimeout(()=>{ suppress=false; }, 60);
+  if(d.ghost){
+    d.ghost.remove(); d.el.classList.remove('dragging');
+    if(cancel) return render();
+    const t = document.elementFromPoint(e.clientX, e.clientY), dz = t && t.closest('[data-drop]');
+    S.sel = null;
+    if(dz) onDrop(dz.dataset.drop, d.pay); else render();
+  }else if(!cancel){
+    S.sel = S.sel===d.pay ? null : d.pay;
+    S.msg = S.sel ? {t:'info', s:'えらんだよ。入れたい ところを タップしてね。'} : null;
+    render();
+  }
+}
+document.addEventListener('pointerup', e => endDrag(e, false));
+document.addEventListener('pointercancel', e => endDrag(e, true));
+document.addEventListener('click', e => {
+  if(suppress) return;
+  const a = e.target.closest('[data-act]');
+  if(a){ if(!a.disabled) onAct(a.dataset.act); return; }
+  const dz = e.target.closest('[data-drop]');
+  if(dz){ if(S.sel){ const pay=S.sel; S.sel=null; onDrop(dz.dataset.drop, pay); } else onTap(dz.dataset.drop); }
+});
+/* キーボードでも入力できるように（PC） */
+document.addEventListener('keydown', e => {
+  if(S.screen!=='game') return;
+  if(/^[0-9]$/.test(e.key)) onKey(e.key);
+  else if(e.key==='Backspace') onKey('del');
+  else if(e.key==='Enter') commit();
+});
+render();
+</script>
+</body>
+</html>
