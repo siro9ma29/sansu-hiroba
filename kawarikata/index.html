@@ -78,6 +78,7 @@ table.vt td.same{color:#7048e8;font-weight:bold}
 .ghost{position:fixed;z-index:999;pointer-events:none;transform:translate(-50%,-60%) scale(1.12);opacity:.95}
 .symchip{font-size:34px;padding:0 22px;min-height:56px;line-height:52px}
 .prompt{font-size:22px;line-height:1.5;font-weight:bold}
+.qs{color:var(--now);font-size:1.15em}
 .sub2{font-size:17px;color:var(--sub);margin-top:2px}
 .work{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center}
 .eq{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;font-size:30px;margin:8px 0;min-height:64px}
@@ -663,7 +664,7 @@ function gameHTML(){
     prompt = '□と○の 式を つくろう';
     work = map + buildHTML(p,'sym');
   }else if(st==='solve'){
-    prompt = `${A}が ${p.qx}${p.sc.ua}のとき、${B}は？`;
+    prompt = `${A}（<span class="qs">□</span>）が ${p.qx}${p.sc.ua}のとき、${B}（<span class="qs">○</span>）は 何${p.sc.ub}ですか？`;
     sub = !p.subst ? `${p.qx}を 式の □に うごかそう` : (p.done ? '' : '○に 入る 数を 求めよう');
     work = solveHTML(p);
   }
