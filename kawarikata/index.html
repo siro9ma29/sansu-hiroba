@@ -69,6 +69,8 @@ table.vt td.vt2{box-shadow:inset 4px 0 0 #7048e8,inset -4px 0 0 #7048e8}
 table.vt td.vt3{box-shadow:inset 4px 0 0 #7048e8,inset -4px 0 0 #7048e8,inset 0 -4px 0 #7048e8}
 table.vt td.vt1,table.vt td.vt2,table.vt td.vt3{animation:vpulse 1.6s ease-in-out infinite}
 @keyframes vpulse{50%{background-color:#efe9ff}}
+.sg{font-size:.7em;margin-right:1px;opacity:.85}
+table.vt tr.mid td,table.vt tr.mid th{height:44px}
 .vhint{font-size:17px;color:#7048e8;font-weight:bold}
 .tray{background:var(--soft);border-radius:12px;padding:8px 10px;display:flex;flex-direction:column;gap:8px}
 .trow{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
@@ -599,28 +601,37 @@ function labelHTML(k, p){
 function tableHTML(p){
   const st = step(), fc = figCol(p);
   const vb = st==='rule' && !p.rule.done;
-  const hasRR = !!(p.rule.op || p.rule.done);
-  const vc = (row) => vb ? (row==='x' ? ' vt1' : (row==='y' && !hasRR) || row==='r' ? ' vt3' : ' vt2') : '';
-  let h = `<div class="vtw"><table class="vt"><tr><th>${labelHTML('x',p)}</th>${p.cols.map((x,i)=>`<td class="${i===fc&&st==='table'?'hl':''}${vc('x')}">${x}</td>`).join('')}</tr>`;
-  h += `<tr><th>${labelHTML('y',p)}</th>${p.cols.map((x,i)=>{
+  const op = p.rule.done ? RULE_OP[p.type] : p.rule.op;
+  const hasRR = !!op;
+  const mid = hasRR && op!=='+';   // 「何を たすと／かけると」は、上の段と下の段のあいだに出す
+  const vc = (row) => {
+    if(!vb) return '';
+    if(row==='x') return ' vt1';
+    const bottom = mid ? 'y' : (hasRR ? 'r' : 'y');
+    return row===bottom ? ' vt3' : ' vt2';
+  };
+  const xRow = `<tr><th>${labelHTML('x',p)}</th>${p.cols.map((x,i)=>`<td class="${i===fc&&st==='table'?'hl':''}${vc('x')}">${x}</td>`).join('')}</tr>`;
+  const yRow = `<tr><th>${labelHTML('y',p)}</th>${p.cols.map((x,i)=>{
     if(cellShown(p,i)) return `<td class="${p.blanks.includes(i)?'got':''} ${i===fc&&st==='table'?'hl':''}${vc('y')}">${p.f(x)}</td>`;
     if(S.target==='cell:'+i) return `<td class="act">${S.kp||'？'}</td>`;
     return `<td class="blank" data-drop="cell:${i}"></td>`;
   }).join('')}</tr>`;
-  if(p.rule.op || p.rule.done){
-    const op = p.rule.done ? RULE_OP[p.type] : p.rule.op;
-    h += `<tr class="rr"><th>${RULE_ROW[op]}</th>${p.cols.map((x,i)=>{
-      if(p.rule.done) return `<td class="same">${ruleCalc(op,x,p.f(x)).v}</td>`;
+  let rRow = '';
+  if(hasRR){
+    const sg = mid ? `<span class="sg">↓${op==='/'?'×':'＋'}</span>` : '';
+    rRow = `<tr class="rr${mid?' mid':''}"><th>${RULE_ROW[op]}</th>${p.cols.map((x,i)=>{
+      if(p.rule.done) return `<td class="same">${sg}${ruleCalc(op,x,p.f(x)).v}</td>`;
       const r = vc('r');
       if(i>1) return `<td class="${r}"></td>`;
       const v = p.rule.vals[i];
       if(v && v.auto) return `<td class="auto${r}">${v.auto}</td>`;
-      if(v) return `<td class="got${r}">${v.v}</td>`;
-      if(S.target==='rule:'+i) return `<td class="act">${S.kp||'？'}</td>`;
+      if(v) return `<td class="got${r}">${sg}${v.v}</td>`;
+      if(S.target==='rule:'+i) return `<td class="act">${sg}${S.kp||'？'}</td>`;
       return `<td class="blank${r}"></td>`;
     }).join('')}</tr>`;
   }
-  return h + '</table></div>';
+  const body = mid ? xRow + rRow + yRow : xRow + yRow + rRow;
+  return `<div class="vtw"><table class="vt">${body}</table></div>`;
 }
 function slotHTML(p, s, mode){
   const t = p.eq[s];
