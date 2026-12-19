@@ -142,6 +142,22 @@ table.vt tr.mid td,table.vt tr.mid th{height:44px}
 .res h2{font-size:34px;margin:0}
 .res .row{font-size:20px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:10px 14px;margin:6px 0;text-align:left}
 
+
+.pats{display:grid;grid-template-columns:repeat(4,200px);gap:16px;justify-content:center}
+.pat{position:relative;padding:18px 8px 14px;border-radius:20px;border:3px solid var(--line);background:#fff;box-shadow:0 4px 0 var(--line)}
+.pat:active{transform:translateY(3px);box-shadow:none}
+.pat .pf{font-size:26px;font-weight:bold;white-space:nowrap}
+.pat .pdots{display:flex;justify-content:center;gap:8px;margin:12px 0 6px}
+.pat .d{width:18px;height:18px;border-radius:50%;background:#e9ecef;border:2px solid #ced4da}
+.pat .d.on{background:var(--ok);border-color:var(--ok)}
+.pat .d.now{background:#fff;border-color:var(--now);box-shadow:0 0 0 3px #ffe8cc}
+.pat .plv{font-size:17px;color:var(--sub)}
+.pat.all{border-color:#f59f00;box-shadow:0 4px 0 #ffd43b}
+.pat.lock{background:var(--soft);color:var(--sub)}
+.pat.lock .pf{font-size:22px}
+.lvup{font-size:26px;font-weight:bold;color:#e67700;background:#fff9db;border-radius:14px;padding:10px;margin:8px 0;animation:pop .5s ease-out}
+.lvstay{font-size:19px;color:var(--sub);margin:6px 0}
+@media (max-width:900px){.pats{grid-template-columns:repeat(2,200px)}}
 /* ✨ぜんぶ・とうの 入口 */
 .kind.all{border-color:#f59f00}
 .kind.all.on{background:#fff9db;border-color:#f08c00}
@@ -403,6 +419,15 @@ function finish(){
   r.kinds = r.kinds || {};
   r.kinds[S.kind] = true;
   if(S.kind==='all' && S.level===3) r.allL3 = today();   // ぜんぶを レベル3で クリア → とうが ひらく（その日は ウォーミングアップなし）
+  // 形ごとの レベル：クリアすると つぎの レベルへ（ヒントが 多かった ときは 同じ レベルを もう一度）
+  r.prog = r.prog || {};
+  const hints = S.probs.reduce((a,p)=>a+p.hints, 0);
+  S.levelUp = 0;
+  if(!S.review){
+    const cur = r.prog[S.kind] || 1;
+    if(S.level===cur && cur<3 && hints<=LEVELUP_HINTS){ r.prog[S.kind] = cur+1; S.levelUp = cur+1; }
+    S.stay = S.level===cur && cur<3 && !S.levelUp;
+  }
   saveRec(r);
   const d = twLoad();
   if(d.review && (S.review || d.review.kind===S.kind || S.kind==='all')){ delete d.review; twSave(d); }
@@ -623,6 +648,7 @@ function onAct(a){
   if(a==='twquit') return twEnd('quit');
   if(a==='twhome'){ S.screen='title'; return render(); }
   if(S.screen==='tower' && a.startsWith('key:')) return twKey(a.slice(4));
+  if(a.startsWith('play:')){ const k=a.slice(5); if(k==='all' && !allOpen()) return; S.kind=k; S.review=false; return startGame(progOf(k)); }
   if(a.startsWith('start:')) return startGame(+a.slice(6));
   if(a.startsWith('kind:')){ S.kind = a.slice(5); return render(); }
   if(a==='home'){ S.screen='title'; S.review=false; return render(); }
@@ -889,6 +915,8 @@ function tmMenu(ov){
   ov.innerHTML = `<div class="tm-box"><h2>🧪 テストモード</h2>
     <p>${bak ? '💾 '+bak.at+' の 記録を 保存 ずみ。<br>テストが おわったら「もとの 記録に もどす」を おしてください。' : 'データを かえる まえに、いまの 記録を 自動で 保存します。'}</p>
     <button type="button" data-k="kinds">✓ 3つの 形を クリアずみに（✨ぜんぶ が 出る）</button>
+    <button type="button" data-k="lv3">⬆ 4つ ぜんぶ レベル3に する</button>
+    <button type="button" data-k="lv1" class="warn">⬇ 4つ ぜんぶ レベル1に もどす</button>
     <button type="button" data-k="all">🗼 ぜんぶを レベル3で クリアずみに（とうが ひらく）</button>
     <button type="button" data-k="gate">🚪 つぎの とうを 4階から はじめる（すぐ 5階の 関門）</button>
     <button type="button" data-k="tower" class="warn">🗼 とうの 記録を けす</button>
@@ -899,6 +927,8 @@ function tmMenu(ov){
   const run = (f, t) => { if(!tmBackup()){ msg.textContent='保存 できなかったので 中止しました'; return; } f(); msg.textContent='✅ '+t; ov.querySelector('[data-k="back"]').disabled=false; render(); };
   ov.querySelector('[data-k="kinds"]').addEventListener('click', () => run(() => { const r=loadRec(); r.kinds=Object.assign(r.kinds||{}, {sum:true,diff:true,prod:true}); saveRec(r); }, '3つの 形を クリアずみに しました'));
   ov.querySelector('[data-k="all"]').addEventListener('click', () => run(() => { const r=loadRec(); r.kinds=Object.assign(r.kinds||{}, {sum:true,diff:true,prod:true,all:true}); r.allL3=today(); saveRec(r); const d=twLoad(); delete d.review; twSave(d); }, 'とうが ひらきました'));
+  ov.querySelector('[data-k="lv3"]').addEventListener('click', () => run(() => { const r=loadRec(); r.prog={sum:3,diff:3,prod:3,all:3}; saveRec(r); }, '4つとも レベル3に しました'));
+  ov.querySelector('[data-k="lv1"]').addEventListener('click', () => run(() => { const r=loadRec(); r.prog={}; saveRec(r); }, '4つとも レベル1に もどしました'));
   ov.querySelector('[data-k="gate"]').addEventListener('click', () => { tmFloor=4; msg.textContent='✅ つぎの とうは 4階から はじまります（記録は かわりません）'; });
   ov.querySelector('[data-k="tower"]').addEventListener('click', () => run(() => { try{ localStorage.removeItem(TW_KEY); }catch(e){} }, 'とうの 記録を けしました'));
   ov.querySelector('[data-k="back"]').addEventListener('click', () => { msg.textContent = tmRestore() ? '↩️ もとの 記録に もどしました' : 'もどせませんでした'; render(); setTimeout(()=>ov.remove(), 700); });
@@ -919,27 +949,32 @@ function autoNext(){
   S.autoSet = true; const pi = S.pi, si = S.si;
   setTimeout(() => { if(S.screen==='game' && S.pi===pi && S.si===si && S.stepDone) nextStep(); }, 1600);
 }
+const LEVELUP_HINTS = 3;   // 1回（3問）で ヒントが これ以下なら レベルアップ
+const LV_NAME = {1:'ていねい', 2:'ふつう', 3:'じぶんで'};
+const progOf = k => (loadRec().prog || {})[k] || 1;
 function allOpen(){ const k = loadRec().kinds || {}; return !!(k.sum && k.diff && k.prod); }
 function titleHTML(){
-  const r = loadRec(), open = allOpen();
-  if(S.kind==='all' && !open) S.kind = 'sum';
-  const lv = (L, name, n) => `<button class="lv lv${L}" data-act="start:${L}"><div class="n">${L}</div><div class="nm">${name}</div><div class="dots">${'●'.repeat(n)}</div><div class="rec">${r['L'+L] ? '★ '+r['L'+L].clear : ''}</div></button>`;
-  const kc = k => (r.kinds||{})[k] ? '<span class="ck">✓</span>' : '';
-  const kinds = ['sum','diff','prod'].map(k=>`<button class="kind ${S.kind===k?'on':''}" data-act="kind:${k}">${KINDS[k]}${kc(k)}</button>`).join('')
-    + (open ? `<button class="kind all ${S.kind==='all'?'on':''}" data-act="kind:all">✨ ${KINDS.all}${kc('all')}</button>`
-            : `<button class="kind lock" disabled>🔒 3つ クリアで ひらく</button>`);
+  const r = loadRec(), open = allOpen(), kc = r.kinds || {};
+  const card = k => {
+    const lv = progOf(k);
+    const dots = [1,2,3].map(i => `<span class="d ${i<lv?'on':i===lv?'now':''}"></span>`).join('');
+    return `<button class="pat ${k==='all'?'all':''}" data-act="play:${k}"><div class="pf">${k==='all'?'✨ ぜんぶ':KINDS[k]}${kc[k]?'<span class="ck">✓</span>':''}</div>
+      <div class="pdots">${dots}</div><div class="plv">レベル${lv} ${LV_NAME[lv]}</div></button>`;
+  };
   return `<div class="title"><h1>変わり方調べ</h1>
   <div class="flow"><span>表</span>▶<span>言葉の式</span>▶<span>□と○の式</span>▶<span>○を 求める</span></div>
-  <div class="kinds">${kinds}</div>
-  <div class="levels">${lv(1,'ていねい',5)}${lv(2,'ふつう',4)}${lv(3,'じぶんで',3)}</div>
+  <div class="pats">${card('sum')}${card('prod')}${card('diff')}${open ? card('all') : `<button class="pat lock" disabled><div class="pf">🔒 ぜんぶ</div><div class="plv">3つ クリアで ひらく</div></button>`}</div>
   <div class="twdoor">${twDoorHTML()}</div></div>
   <span class="ver" id="ver" data-act="vertap">${tmHasBak() ? '🧪 テスト中' : TM_VER}</span>`;
 }
 function resultHTML(){
   const rows = S.probs.map((p,i) => `<div class="row">${i+1}. ${p.sc.text(p.p)}<br><b>${p.symStr}</b>　${p.hints===0&&p.miss===0 ? '◎ ばっちり！' : '○ できた！'}${p.hints ? `（ヒント ${p.hints}回）` : ''}</div>`).join('');
-  return `<div class="res"><h2>レベル${S.level} できた！</h2><div class="big">○</div>${rows}
+  const name = S.kind==='all' ? 'ぜんぶ' : KINDS[S.kind];
+  const head = S.levelUp ? `<div class="lvup">⬆ レベルアップ！ つぎは レベル${S.levelUp}「${LV_NAME[S.levelUp]}」</div>`
+    : S.stay ? `<div class="lvstay">ヒントを 少なくして できたら、レベルアップ！</div>` : '';
+  return `<div class="res"><h2>${name}　レベル${S.level} できた！</h2><div class="big">○</div>${head}${rows}
    <div style="margin-top:16px;display:flex;gap:12px;justify-content:center">
-   <button class="btn go" data-act="start:${S.level}">もう一度</button><button class="btn" data-act="home">⌂ さいしょから</button></div></div>`;
+   <button class="btn go" data-act="play:${S.kind}">${S.levelUp ? 'つぎの レベルへ' : 'もう一度'}</button><button class="btn" data-act="home">⌂ さいしょから</button></div></div>`;
 }
 function figCol(p){ const st=step(); return st==='table' ? p.sel : 2; }
 function cellShown(p,i){ return !p.blanks.includes(i) || p.filled[i]; }
